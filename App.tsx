@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {getConfig} from './constants';
+import {getCardTheme, getPlayerPhotoUrl} from './playerPortraits';
 import BackgroundMusic from './utils/BackgroundMusic';
 import {
   createFixedStepper,
@@ -214,6 +215,59 @@ export const renderMiniFlagSvg = (country: string) => {
           <rect y="15" width="60" height="6" fill="#00205b" />
         </svg>
       );
+    case 'argentina':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="12" fill="#74acdf" />
+          <rect y="12" width="60" height="12" fill="#ffffff" />
+          <rect y="24" width="60" height="12" fill="#74acdf" />
+          <circle cx="30" cy="18" r="4" fill="#f6b40e" />
+        </svg>
+      );
+    case 'croatia':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="12" fill="#ff0000" />
+          <rect y="12" width="60" height="12" fill="#ffffff" />
+          <rect y="24" width="60" height="12" fill="#171796" />
+          <rect x="25" y="10" width="10" height="14" fill="#ff0000" />
+          <rect x="27" y="12" width="6" height="10" fill="#ffffff" />
+        </svg>
+      );
+    case 'iceland':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="36" fill="#02529c" />
+          <rect x="16" width="10" height="36" fill="#ffffff" />
+          <rect y="13" width="60" height="10" fill="#ffffff" />
+          <rect x="18.5" width="5" height="36" fill="#dc1e35" />
+          <rect y="15.5" width="60" height="5" fill="#dc1e35" />
+        </svg>
+      );
+    case 'peru':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="20" height="36" fill="#d91023" />
+          <rect x="20" width="20" height="36" fill="#ffffff" />
+          <rect x="40" width="20" height="36" fill="#d91023" />
+        </svg>
+      );
+    case 'denmark':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="36" fill="#c60c30" />
+          <rect x="16" width="8" height="36" fill="#ffffff" />
+          <rect y="14" width="60" height="8" fill="#ffffff" />
+        </svg>
+      );
+    case 'portugal':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="24" height="36" fill="#006600" />
+          <rect x="24" width="36" height="36" fill="#ff0000" />
+          <circle cx="24" cy="18" r="5" fill="#ffcc00" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -370,11 +424,32 @@ export const COUNTRY_FLAG_CONFIG: Record<
     bg: 'bg-red-950/90',
     border: 'border-blue-400/80',
   },
+  Argentina: {
+    emoji: '🇦🇷',
+    code: 'ARG',
+    label: 'Argentina',
+    bg: 'bg-sky-950/90',
+    border: 'border-sky-400/80',
+  },
+  Iceland: {
+    emoji: '🇮🇸',
+    code: 'ISL',
+    label: 'Iceland',
+    bg: 'bg-blue-950/90',
+    border: 'border-red-400/80',
+  },
+  Peru: {
+    emoji: '🇵🇪',
+    code: 'PER',
+    label: 'Peru',
+    bg: 'bg-red-950/90',
+    border: 'border-white/70',
+  },
 };
 
 /**
  * Prominent Dual Flag Badge Component
- * Displays national flags side-by-side with high-contrast rounded badges.
+ * Displays crisp SVG national flags side-by-side without redundant emoji letters.
  * If player is locked or committed exclusively to active nation, displays solely that nation.
  */
 export function DualFlagBadges({
@@ -384,6 +459,7 @@ export function DualFlagBadges({
   size = 'md',
   isLocked = false,
   primaryNation,
+  bare = false,
 }: {
   dualNations: string;
   className?: string;
@@ -391,6 +467,7 @@ export function DualFlagBadges({
   size?: 'sm' | 'md' | 'lg';
   isLocked?: boolean;
   primaryNation?: 'Nigeria' | 'USA' | 'NIGERIA';
+  bare?: boolean;
 }) {
   const isUsaContext = primaryNation === 'USA' || (!primaryNation && dualNations.toLowerCase().includes('usa'));
   const effectivePrimary = isUsaContext ? 'USA' : 'Nigeria';
@@ -422,22 +499,44 @@ export function DualFlagBadges({
     <div className={`inline-flex items-center gap-1 shrink-0 ${className}`}>
       {nations.map((nation, idx) => {
         const meta = COUNTRY_FLAG_CONFIG[nation] || {
-          emoji: '🏳️',
+          emoji: '',
           code: nation.slice(0, 3).toUpperCase(),
           label: nation,
           bg: 'bg-slate-900/90',
           border: 'border-slate-600',
         };
         const svg = renderMiniFlagSvg(nation);
+        const titleText =
+          isLocked || nation === effectivePrimary
+            ? `${effectivePrimary} International`
+            : `${nation} Eligible`;
+
+        if (bare) {
+          return (
+            <span
+              key={idx}
+              title={titleText}
+              className="inline-flex items-center shrink-0">
+              {svg || (
+                <span className="font-mono text-[8px] font-black px-1 rounded bg-black/30 text-white">
+                  {meta.code}
+                </span>
+              )}
+            </span>
+          );
+        }
 
         return (
           <span
             key={idx}
-            title={isLocked || nation === effectivePrimary ? `${effectivePrimary} International` : `${nation} Eligible`}
+            title={titleText}
             className={`inline-flex items-center ${badgePadding} rounded-md border font-black shadow-sm ${meta.bg} ${meta.border} text-white transition-transform hover:scale-105`}>
-            {svg}
-            <span className="leading-none text-xs">{meta.emoji}</span>
-            {showLabels && (
+            {svg || (
+              <span className="font-mono text-[9px] font-bold text-white/90">
+                {meta.code}
+              </span>
+            )}
+            {showLabels && svg && (
               <span className="font-mono text-[9px] font-bold text-white/90">
                 {meta.code}
               </span>
@@ -462,11 +561,15 @@ export function PlayerFitnessBar({
   injuryWeeks = 0,
   injuryName = '',
   className = '',
+  variant = 'default',
+  inkColor,
 }: {
   fitness?: number;
   injuryWeeks?: number;
   injuryName?: string;
   className?: string;
+  variant?: 'default' | 'card';
+  inkColor?: string;
 }) {
   if (injuryWeeks > 0) {
     return (
@@ -482,16 +585,38 @@ export function PlayerFitnessBar({
   const isGreen = fitness >= 80;
   const isYellow = fitness >= 50 && fitness < 80;
   const barColor = isGreen
-    ? 'bg-emerald-400'
+    ? variant === 'card'
+      ? 'bg-green-600'
+      : 'bg-emerald-400'
     : isYellow
-    ? 'bg-amber-400'
-    : 'bg-red-500';
+    ? 'bg-amber-500'
+    : 'bg-red-600';
   const textColor = isGreen
     ? 'text-emerald-300'
     : isYellow
     ? 'text-amber-300'
     : 'text-red-400';
   const label = isGreen ? 'Fit & Sharp' : isYellow ? 'Fatigued' : 'Exhausted';
+
+  if (variant === 'card') {
+    return (
+      <div
+        className={`w-full flex flex-col gap-0.5 ${className}`}
+        title={`Fitness: ${fitness}% (${label})`}
+        style={inkColor ? {color: inkColor} : undefined}>
+        <div className="w-full flex items-center justify-between text-[8px] font-extrabold leading-none">
+          <span className="opacity-85">Fitness</span>
+          <span className="font-mono font-black">{fitness}%</span>
+        </div>
+        <div className="w-full h-1.5 bg-black/25 rounded-full overflow-hidden">
+          <div
+            className={`h-full ${barColor} rounded-full transition-all duration-300`}
+            style={{width: `${Math.max(6, fitness)}%`}}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -511,21 +636,17 @@ export function PlayerFitnessBar({
 }
 
 /**
- * Dedicated Modern-Vector Player Avatar Component
- * Relies directly on the dedicated modern-vector avatars:
- *   - `avatar_staff`: Fair-skinned / European player avatar
- *   - `avatar_emenalo`: Biracial / dreadlocks player avatar
- *   - `avatar_ruffin`: Athletic dark / biracial player avatar
- *   - `avatar_koleosho`: Dynamic winger avatar
- *   - `avatar_ojea`: Hispanic / olive skin avatar
- *   - `avatar_sanchez`: Hispanic / American midfielder avatar
+ * Player Portrait Component
+ * Prioritizes verified real-player FIFACM headshots, gracefully falling back
+ * to a clean athletic silhouette SVG if an image is unavailable or fails to load.
  */
 export function ImageWithFallback({
   player,
   assets,
   className = '',
-  imgClassName = 'w-full h-full object-cover',
+  imgClassName = 'w-full h-full object-cover object-top',
   alt,
+  allowGeneratedFallback = false,
 }: {
   player: {
     id: string;
@@ -536,23 +657,370 @@ export function ImageWithFallback({
   className?: string;
   imgClassName?: string;
   alt?: string;
+  allowGeneratedFallback?: boolean;
 }) {
-  const assetKey = player.assetKey || 'avatar_emenalo';
-  const imgObj = assets[assetKey] || assets['avatar_emenalo'];
+  const photoUrl = getPlayerPhotoUrl(player.name);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  if (imgObj && imgObj.src) {
+  if (photoUrl && failedUrl !== photoUrl) {
     return (
       <img
-        src={imgObj.src}
+        src={photoUrl}
         alt={alt || player.name}
+        loading="lazy"
+        onError={() => setFailedUrl(photoUrl)}
         className={imgClassName}
       />
     );
   }
 
+  if (allowGeneratedFallback && player.assetKey) {
+    const imgObj = assets[player.assetKey];
+    if (imgObj && imgObj.src) {
+      return (
+        <img
+          src={imgObj.src}
+          alt={alt || player.name}
+          className={imgClassName}
+        />
+      );
+    }
+  }
+
   return (
-    <div className={`flex items-center justify-center bg-slate-800 text-yellow-300 font-bold ${className}`}>
-      <span className="text-xs">{player.name.slice(0, 2).toUpperCase()}</span>
+    <div className={`w-full h-full flex items-end justify-center overflow-hidden ${className}`}>
+      <svg
+        viewBox="0 0 64 64"
+        className="w-[88%] h-[88%] text-black/45"
+        fill="currentColor"
+        aria-hidden="true">
+        <circle cx="32" cy="22" r="12" />
+        <path d="M12 58c0-11 9-19 20-19s20 8 20 19v4H12v-4z" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Compact FIFACM-style Pitch Card (Gold >= 75, Silver 65-74, Bronze < 65)
+ */
+export function FifaPitchCard({
+  player,
+  slot,
+  assets,
+  currentFederation,
+  isSelected,
+  onClick,
+}: {
+  player: {
+    id: string;
+    name: string;
+    position: string;
+    ovr: number;
+    potential: number;
+    age: number;
+    jerseyNumber: number;
+    dualNations?: string;
+    isCapLocked?: boolean;
+    caps?: number;
+    isOverage?: boolean;
+    isRecruit?: boolean;
+    fitness?: number;
+    injuryWeeks?: number;
+    injuryName?: string;
+    assetKey?: string;
+  };
+  slot: string;
+  assets: Record<string, HTMLImageElement | null>;
+  currentFederation: 'Nigeria' | 'USA';
+  isSelected: boolean;
+  onClick: () => void;
+}) {
+  const theme = getCardTheme(player.ovr);
+  const isInjured = Boolean(player.injuryWeeks && player.injuryWeeks > 0);
+  const lastName = player.name.split(' ').slice(-1)[0];
+
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        background: theme.background,
+        borderColor: isSelected ? '#ffffff' : isInjured ? '#ef4444' : theme.borderColor,
+        color: theme.inkColor,
+      }}
+      className={`relative w-[92px] sm:w-[106px] md:w-[116px] rounded-xl border-2 px-1.5 pt-1.5 pb-1.5 flex flex-col items-stretch text-left transition-all active:scale-95 shadow-xl overflow-hidden ${
+        isSelected
+          ? 'scale-105 ring-4 ring-white shadow-[0_0_24px_rgba(255,255,255,0.9)] z-20'
+          : isInjured
+          ? 'ring-2 ring-red-500/80'
+          : 'hover:-translate-y-0.5 hover:shadow-2xl'
+      }`}>
+      {/* Subtle top metallic sheen */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/30 to-transparent" />
+
+      {/* Top Section: OVR + Position (left), Circular Headshot (center), Potential (lower-right) */}
+      <div className="relative z-10 flex items-center justify-between gap-0.5">
+        <div className="flex flex-col items-center leading-none shrink-0 min-w-[24px]">
+          <span className="text-[15px] sm:text-[17px] font-black tracking-tight leading-none">
+            {player.ovr}
+          </span>
+          <span
+            className="text-[8px] font-black uppercase tracking-tight mt-0.5 px-1 py-[1px] rounded"
+            style={{background: theme.badgeBg, color: theme.badgeText}}>
+            {slot}
+          </span>
+          <span className="text-[7px] font-mono font-bold opacity-75 mt-0.5">
+            #{player.jerseyNumber}
+          </span>
+        </div>
+
+        {/* Circular Portrait */}
+        <div
+          className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border shrink-0 shadow-inner"
+          style={{
+            background: theme.circleBg,
+            borderColor: theme.circleBorder,
+          }}>
+          <ImageWithFallback
+            player={player}
+            assets={assets}
+            imgClassName="w-full h-full object-cover object-top scale-110"
+          />
+        </div>
+
+        {/* Potential lower-right */}
+        <div className="flex flex-col items-end justify-end self-end pb-0.5 min-w-[16px]">
+          <span
+            className="text-[10px] sm:text-[11px] font-black leading-none"
+            style={{color: theme.mutedInkColor}}
+            title={`Potential: ${player.potential}`}>
+            {player.potential}
+          </span>
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div
+        className="relative z-10 w-full border-t my-1"
+        style={{borderColor: theme.dividerColor}}
+      />
+
+      {/* Name + Flag */}
+      <div className="relative z-10 flex items-center justify-center gap-1 min-w-0">
+        <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-tight truncate">
+          {lastName}
+        </span>
+        {player.dualNations && (
+          <DualFlagBadges
+            dualNations={player.dualNations}
+            size="sm"
+            isLocked={player.isCapLocked}
+            primaryNation={currentFederation}
+            bare
+          />
+        )}
+      </div>
+
+      {/* Fitness Bar */}
+      <div className="relative z-10 mt-1">
+        <PlayerFitnessBar
+          fitness={player.fitness}
+          injuryWeeks={player.injuryWeeks}
+          injuryName={player.injuryName}
+          variant="card"
+          inkColor={theme.inkColor}
+        />
+      </div>
+
+      {/* Status Badges (USA Overage / Cap-Lock Risk) */}
+      {((currentFederation === 'USA' && (player.isOverage || player.age > 23)) ||
+        !player.isCapLocked) && (
+        <div className="relative z-10 flex items-center justify-center gap-1 mt-1 flex-wrap">
+          {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
+            <span className="text-[7px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 rounded shadow-sm">
+              24+
+            </span>
+          )}
+          {!player.isCapLocked && (
+            <span className="text-[7px] font-black text-red-200 bg-red-950/95 border border-red-500/80 px-1 rounded flex items-center gap-0.5 animate-pulse">
+              <Unlock size={7} /> {player.caps || 0}/3
+            </span>
+          )}
+        </div>
+      )}
+    </button>
+  );
+}
+
+/**
+ * Full FIFACM-style Squad Card for Bench / Reserves / Standby views
+ */
+export function FifaRosterCard({
+  player,
+  roleLabel,
+  assets,
+  currentFederation,
+  isSelected,
+  onSelect,
+  footer,
+  extraBadges,
+}: {
+  player: {
+    id: string;
+    name: string;
+    position: string;
+    ovr: number;
+    potential: number;
+    age: number;
+    jerseyNumber: number;
+    club: string;
+    dualNations?: string;
+    isCapLocked?: boolean;
+    caps?: number;
+    isOverage?: boolean;
+    fitness?: number;
+    injuryWeeks?: number;
+    injuryName?: string;
+    assetKey?: string;
+  };
+  roleLabel: string;
+  assets: Record<string, HTMLImageElement | null>;
+  currentFederation: 'Nigeria' | 'USA';
+  isSelected: boolean;
+  onSelect: () => void;
+  footer?: React.ReactNode;
+  extraBadges?: React.ReactNode;
+}) {
+  const theme = getCardTheme(player.ovr);
+  const isInjured = Boolean(player.injuryWeeks && player.injuryWeeks > 0);
+  const isGK = player.position === 'GK';
+
+  return (
+    <div
+      style={{
+        background: theme.background,
+        borderColor: isSelected ? '#ffffff' : isInjured ? '#ef4444' : theme.borderColor,
+        color: theme.inkColor,
+      }}
+      className={`relative rounded-xl border-2 flex flex-col justify-between overflow-hidden transition-all shadow-lg ${
+        isSelected
+          ? 'ring-4 ring-white scale-[1.02] shadow-[0_0_20px_rgba(255,255,255,0.8)]'
+          : isInjured
+          ? 'ring-2 ring-red-500/80'
+          : 'hover:-translate-y-0.5 hover:shadow-xl'
+      }`}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
+
+      <button onClick={onSelect} className="relative z-10 w-full text-left p-2.5">
+        {/* Top Row: OVR + Position + Circular Portrait + Potential + Role Tag */}
+        <div className="flex items-center gap-2.5">
+          {/* OVR & Position */}
+          <div className="flex flex-col items-center leading-none shrink-0 min-w-[30px]">
+            <span className="text-xl font-black tracking-tight leading-none">
+              {player.ovr}
+            </span>
+            <span
+              className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded mt-0.5"
+              style={{background: theme.badgeBg, color: theme.badgeText}}>
+              {player.position} {isGK && '🧤'}
+            </span>
+            <span className="text-[8px] font-mono font-bold opacity-75 mt-0.5">
+              #{player.jerseyNumber}
+            </span>
+          </div>
+
+          {/* Circular Headshot + Potential lower-right */}
+          <div className="relative shrink-0">
+            <div
+              className="w-14 h-14 rounded-full overflow-hidden border shadow-inner"
+              style={{
+                background: theme.circleBg,
+                borderColor: theme.circleBorder,
+              }}>
+              <ImageWithFallback
+                player={player}
+                assets={assets}
+                imgClassName="w-full h-full object-cover object-top scale-110"
+              />
+            </div>
+            <span
+              className="absolute -bottom-0.5 -right-2 text-[10px] font-black px-1 rounded shadow-sm"
+              style={{
+                background: theme.badgeBg,
+                color: theme.inkColor,
+              }}
+              title={`Potential: ${player.potential}`}>
+              {player.potential}
+            </span>
+          </div>
+
+          {/* Identity Info */}
+          <div className="flex-1 min-w-0 ml-1">
+            <div className="flex items-center justify-between gap-1">
+              <span
+                className="text-[8px] font-mono font-black uppercase px-1.5 py-0.5 rounded"
+                style={{background: theme.badgeBg, color: theme.badgeText}}>
+                {roleLabel}
+              </span>
+              {player.dualNations && (
+                <DualFlagBadges
+                  dualNations={player.dualNations}
+                  size="sm"
+                  isLocked={player.isCapLocked}
+                  primaryNation={currentFederation}
+                  bare
+                />
+              )}
+            </div>
+            <div className="text-xs font-black uppercase tracking-tight truncate mt-1">
+              {player.name}
+            </div>
+            <div className="text-[10px] font-semibold opacity-80 truncate">
+              {player.club} • Age {player.age}
+            </div>
+          </div>
+        </div>
+
+        {/* Hairline Divider */}
+        <div
+          className="w-full border-t my-1.5"
+          style={{borderColor: theme.dividerColor}}
+        />
+
+        {/* Fitness Bar */}
+        <PlayerFitnessBar
+          fitness={player.fitness}
+          injuryWeeks={player.injuryWeeks}
+          injuryName={player.injuryName}
+          variant="card"
+          inkColor={theme.inkColor}
+        />
+
+        {/* Status Badges */}
+        {((currentFederation === 'USA' && (player.isOverage || player.age > 23)) ||
+          !player.isCapLocked) && (
+          <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+            {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
+              <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm">
+                OVERAGE [24+]
+              </span>
+            )}
+            {!player.isCapLocked && (
+              <span className="text-[8px] font-black text-red-200 bg-red-950/90 border border-red-500/80 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                <Unlock size={8} /> {player.caps || 0}/3 Caps
+              </span>
+            )}
+          </div>
+        )}
+
+        {extraBadges}
+      </button>
+
+      {footer && (
+        <div className="relative z-10 px-2.5 py-1.5 bg-black/75 border-t border-black/25 flex items-center justify-between gap-1.5 text-white">
+          {footer}
+        </div>
+      )}
     </div>
   );
 }
@@ -6003,256 +6471,108 @@ export default function App() {
               </div>
 
               {/* 4-3-3 Tactical Pitch Board */}
-              <div className={`relative w-full rounded-2xl border-2 ${currentFederation === 'USA' ? 'border-blue-600/80 bg-[#0a192f]/95' : 'border-emerald-600/80 bg-emerald-900/90'} overflow-hidden shadow-2xl p-4 min-h-[380px] flex flex-col justify-between`}>
-                {/* Football Pitch Markings (SVG Vector Overlay) */}
-                <div className="absolute inset-0 pointer-events-none opacity-25">
-                  <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                    <rect
-                      x="2%"
-                      y="2%"
-                      width="96%"
-                      height="96%"
-                      fill="none"
-                      stroke="#ffffff"
-                      strokeWidth="2"
-                    />
-                    <line
-                      x1="50%"
-                      y1="2%"
-                      x2="50%"
-                      y2="98%"
-                      stroke="#ffffff"
-                      strokeWidth="2"
-                    />
-                    <circle
-                      cx="50%"
-                      cy="50%"
-                      r="40"
-                      fill="none"
-                      stroke="#ffffff"
-                      strokeWidth="2"
-                    />
-                    <rect
-                      x="2%"
-                      y="25%"
-                      width="15%"
-                      height="50%"
-                      fill="none"
-                      stroke="#ffffff"
-                      strokeWidth="2"
-                    />
-                    <rect
-                      x="83%"
-                      y="25%"
-                      width="15%"
-                      height="50%"
-                      fill="none"
-                      stroke="#ffffff"
-                      strokeWidth="2"
-                    />
+              <div
+                className={`relative w-full rounded-2xl border-2 ${
+                  currentFederation === 'USA' ? 'border-blue-500/80' : 'border-emerald-500/80'
+                } overflow-hidden shadow-2xl p-3 sm:p-4 min-h-[470px] flex flex-col justify-between gap-2`}
+                style={{
+                  background:
+                    'repeating-linear-gradient(180deg, #1b5e20 0px, #1b5e20 44px, #164e1b 44px, #164e1b 88px)',
+                }}>
+                {/* Subtle Stadium Vignette */}
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse at center, transparent 45%, rgba(2, 6, 23, 0.55) 100%)',
+                  }}
+                />
+                {/* Football Pitch Markings (SVG Vector Overlay - Vertical 4-3-3 Pitch) */}
+                <div className="absolute inset-0 pointer-events-none opacity-35">
+                  <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="3" y="3" width="94" height="94" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                    <line x1="3" y1="50" x2="97" y2="50" stroke="#ffffff" strokeWidth="0.6" />
+                    <circle cx="50" cy="50" r="10" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                    <circle cx="50" cy="50" r="0.9" fill="#ffffff" />
+                    <rect x="24" y="3" width="52" height="15" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                    <rect x="36" y="3" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                    <rect x="24" y="82" width="52" height="15" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                    <rect x="36" y="91" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
                   </svg>
                 </div>
 
                 {/* Forwards Row: LW - ST - RW */}
-                <div className="relative z-10 flex justify-around items-center pt-2">
+                <div className="relative z-10 flex justify-around items-center pt-1 gap-1.5">
                   {['LW', 'ST', 'RW'].map((slot) => {
                     const p = startingSquad.find((x) => x.assignedSlot === slot);
                     if (!p) return null;
-                    const isSelected = selectedSquadPlayerId === p.id;
-                    const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
                     return (
-                      <button
+                      <FifaPitchCard
                         key={p.id}
+                        player={p}
+                        slot={slot}
+                        assets={assets}
+                        currentFederation={currentFederation}
+                        isSelected={selectedSquadPlayerId === p.id}
                         onClick={() => handlePlayerSlotClick(p)}
-                        className={`min-h-[48px] min-w-[70px] md:min-w-[100px] flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
-                          isSelected
-                            ? 'bg-yellow-400 text-black border-white shadow-lg scale-105 ring-2 ring-white'
-                            : isInjured
-                            ? 'bg-red-950/90 text-white border-red-500 shadow-md ring-2 ring-red-500/50'
-                            : p.isRecruit
-                            ? currentFederation === 'USA' ? 'bg-blue-950/90 text-white border-yellow-400 shadow-md hover:bg-blue-900' : 'bg-emerald-950/90 text-white border-yellow-400 shadow-md hover:bg-emerald-900'
-                            : currentFederation === 'USA' ? 'bg-[#061224]/80 text-white border-blue-500/60 hover:bg-[#061224]' : 'bg-black/70 text-white border-emerald-500/60 hover:bg-black/90'
-                        }`}>
-                        <div className="text-[10px] font-black text-yellow-300">
-                          {slot}
-                        </div>
-                        <div className={`w-7 h-7 rounded-full ${currentFederation === 'USA' ? 'bg-blue-600' : 'bg-emerald-600'} border border-white flex items-center justify-center font-black text-xs text-white my-0.5 shadow`}>
-                          {p.ovr}
-                        </div>
-                        <div className="text-[11px] font-bold truncate max-w-[80px]">
-                          {p.name.split(' ').slice(-1)[0]}
-                        </div>
-                        {p.dualNations && (
-                          <div className="my-0.5">
-                            <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={p.isCapLocked} primaryNation={currentFederation} />
-                          </div>
-                        )}
-                        <div className="text-[9px] opacity-80">#{p.jerseyNumber} • POT {p.potential}</div>
-                        <PlayerFitnessBar fitness={p.fitness} injuryWeeks={p.injuryWeeks} injuryName={p.injuryName} />
-                        {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
-                          <span className="text-[8px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 py-0.5 rounded mt-0.5 shadow-sm">
-                            OVERAGE [24+]
-                          </span>
-                        )}
-                        {!p.isCapLocked && (
-                          <span className="text-[8px] font-black text-red-300 bg-red-950/90 border border-red-500/80 px-1 py-0.2 rounded mt-0.5 flex items-center gap-0.5 animate-pulse">
-                            <Unlock size={8} /> {p.caps || 0}/3 CAPS
-                          </span>
-                        )}
-                      </button>
+                      />
                     );
                   })}
                 </div>
 
                 {/* Midfield Row: CM1 - CDM - CM2 */}
-                <div className="relative z-10 flex justify-around items-center py-2">
+                <div className="relative z-10 flex justify-around items-center py-1 gap-1.5">
                   {['CM1', 'CDM', 'CM2'].map((slot) => {
                     const p = startingSquad.find((x) => x.assignedSlot === slot);
                     if (!p) return null;
-                    const isSelected = selectedSquadPlayerId === p.id;
-                    const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
                     return (
-                      <button
+                      <FifaPitchCard
                         key={p.id}
+                        player={p}
+                        slot={slot}
+                        assets={assets}
+                        currentFederation={currentFederation}
+                        isSelected={selectedSquadPlayerId === p.id}
                         onClick={() => handlePlayerSlotClick(p)}
-                        className={`min-h-[48px] min-w-[70px] md:min-w-[100px] flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
-                          isSelected
-                            ? 'bg-yellow-400 text-black border-white shadow-lg scale-105 ring-2 ring-white'
-                            : isInjured
-                            ? 'bg-red-950/90 text-white border-red-500 shadow-md ring-2 ring-red-500/50'
-                            : p.isRecruit
-                            ? currentFederation === 'USA' ? 'bg-blue-950/90 text-white border-yellow-400 shadow-md hover:bg-blue-900' : 'bg-emerald-950/90 text-white border-yellow-400 shadow-md hover:bg-emerald-900'
-                            : currentFederation === 'USA' ? 'bg-[#061224]/80 text-white border-blue-500/60 hover:bg-[#061224]' : 'bg-black/70 text-white border-emerald-500/60 hover:bg-black/90'
-                        }`}>
-                        <div className="text-[10px] font-black text-yellow-300">
-                          {slot}
-                        </div>
-                        <div className={`w-7 h-7 rounded-full ${currentFederation === 'USA' ? 'bg-blue-600' : 'bg-emerald-600'} border border-white flex items-center justify-center font-black text-xs text-white my-0.5 shadow`}>
-                          {p.ovr}
-                        </div>
-                        <div className="text-[11px] font-bold truncate max-w-[80px]">
-                          {p.name.split(' ').slice(-1)[0]}
-                        </div>
-                        {p.dualNations && (
-                          <div className="my-0.5">
-                            <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={p.isCapLocked} primaryNation={currentFederation} />
-                          </div>
-                        )}
-                        <div className="text-[9px] opacity-80">#{p.jerseyNumber} • POT {p.potential}</div>
-                        <PlayerFitnessBar fitness={p.fitness} injuryWeeks={p.injuryWeeks} injuryName={p.injuryName} />
-                        {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
-                          <span className="text-[8px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 py-0.5 rounded mt-0.5 shadow-sm">
-                            OVERAGE [24+]
-                          </span>
-                        )}
-                        {!p.isCapLocked && (
-                          <span className="text-[8px] font-black text-red-300 bg-red-950/90 border border-red-500/80 px-1 py-0.2 rounded mt-0.5 flex items-center gap-0.5 animate-pulse">
-                            <Unlock size={8} /> {p.caps || 0}/3 CAPS
-                          </span>
-                        )}
-                      </button>
+                      />
                     );
                   })}
                 </div>
 
                 {/* Defense Row: LB - CB1 - CB2 - RB */}
-                <div className="relative z-10 flex justify-around items-center py-2">
+                <div className="relative z-10 flex justify-around items-center py-1 gap-1 flex-wrap sm:flex-nowrap">
                   {['LB', 'CB1', 'CB2', 'RB'].map((slot) => {
                     const p = startingSquad.find((x) => x.assignedSlot === slot);
                     if (!p) return null;
-                    const isSelected = selectedSquadPlayerId === p.id;
-                    const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
                     return (
-                      <button
+                      <FifaPitchCard
                         key={p.id}
+                        player={p}
+                        slot={slot}
+                        assets={assets}
+                        currentFederation={currentFederation}
+                        isSelected={selectedSquadPlayerId === p.id}
                         onClick={() => handlePlayerSlotClick(p)}
-                        className={`min-h-[48px] min-w-[65px] md:min-w-[90px] flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
-                          isSelected
-                            ? 'bg-yellow-400 text-black border-white shadow-lg scale-105 ring-2 ring-white'
-                            : isInjured
-                            ? 'bg-red-950/90 text-white border-red-500 shadow-md ring-2 ring-red-500/50'
-                            : p.isRecruit
-                            ? currentFederation === 'USA' ? 'bg-blue-950/90 text-white border-yellow-400 shadow-md hover:bg-blue-900' : 'bg-emerald-950/90 text-white border-yellow-400 shadow-md hover:bg-emerald-900'
-                            : currentFederation === 'USA' ? 'bg-[#061224]/80 text-white border-blue-500/60 hover:bg-[#061224]' : 'bg-black/70 text-white border-emerald-500/60 hover:bg-black/90'
-                        }`}>
-                        <div className="text-[10px] font-black text-yellow-300">
-                          {slot}
-                        </div>
-                        <div className={`w-7 h-7 rounded-full ${currentFederation === 'USA' ? 'bg-blue-600' : 'bg-emerald-600'} border border-white flex items-center justify-center font-black text-xs text-white my-0.5 shadow`}>
-                          {p.ovr}
-                        </div>
-                        <div className="text-[11px] font-bold truncate max-w-[75px]">
-                          {p.name.split(' ').slice(-1)[0]}
-                        </div>
-                        {p.dualNations && (
-                          <div className="my-0.5">
-                            <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={p.isCapLocked} primaryNation={currentFederation} />
-                          </div>
-                        )}
-                        <div className="text-[9px] opacity-80">#{p.jerseyNumber} • POT {p.potential}</div>
-                        <PlayerFitnessBar fitness={p.fitness} injuryWeeks={p.injuryWeeks} injuryName={p.injuryName} />
-                        {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
-                          <span className="text-[8px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 py-0.5 rounded mt-0.5 shadow-sm">
-                            OVERAGE [24+]
-                          </span>
-                        )}
-                        {!p.isCapLocked && (
-                          <span className="text-[8px] font-black text-red-300 bg-red-950/90 border border-red-500/80 px-1 py-0.2 rounded mt-0.5 flex items-center gap-0.5 animate-pulse">
-                            <Unlock size={8} /> {p.caps || 0}/3 CAPS
-                          </span>
-                        )}
-                      </button>
+                      />
                     );
                   })}
                 </div>
 
                 {/* Goalkeeper: GK */}
-                <div className="relative z-10 flex justify-center items-center pb-2">
+                <div className="relative z-10 flex justify-center items-center pb-1">
                   {['GK'].map((slot) => {
                     const p = startingSquad.find((x) => x.assignedSlot === slot);
                     if (!p) return null;
-                    const isSelected = selectedSquadPlayerId === p.id;
-                    const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
                     return (
-                      <button
+                      <FifaPitchCard
                         key={p.id}
+                        player={p}
+                        slot={slot}
+                        assets={assets}
+                        currentFederation={currentFederation}
+                        isSelected={selectedSquadPlayerId === p.id}
                         onClick={() => handlePlayerSlotClick(p)}
-                        className={`min-h-[48px] min-w-[70px] md:min-w-[100px] flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
-                          isSelected
-                            ? 'bg-yellow-400 text-black border-white shadow-lg scale-105 ring-2 ring-white'
-                            : isInjured
-                            ? 'bg-red-950/90 text-white border-red-500 shadow-md ring-2 ring-red-500/50'
-                            : p.isRecruit
-                            ? currentFederation === 'USA' ? 'bg-blue-950/90 text-white border-yellow-400 shadow-md hover:bg-blue-900' : 'bg-emerald-950/90 text-white border-yellow-400 shadow-md hover:bg-emerald-900'
-                            : currentFederation === 'USA' ? 'bg-[#061224]/80 text-white border-blue-500/60 hover:bg-[#061224]' : 'bg-black/70 text-white border-emerald-500/60 hover:bg-black/90'
-                        }`}>
-                        <div className="text-[10px] font-black text-yellow-300">
-                          GK
-                        </div>
-                        <div className="w-7 h-7 rounded-full bg-amber-600 border border-white flex items-center justify-center font-black text-xs text-white my-0.5 shadow">
-                          {p.ovr}
-                        </div>
-                        <div className="text-[11px] font-bold truncate max-w-[80px]">
-                          {p.name.split(' ').slice(-1)[0]}
-                        </div>
-                        {p.dualNations && (
-                          <div className="my-0.5">
-                            <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={p.isCapLocked} primaryNation={currentFederation} />
-                          </div>
-                        )}
-                        <div className="text-[9px] opacity-80">#{p.jerseyNumber} • POT {p.potential}</div>
-                        <PlayerFitnessBar fitness={p.fitness} injuryWeeks={p.injuryWeeks} injuryName={p.injuryName} />
-                        {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
-                          <span className="text-[8px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 py-0.5 rounded mt-0.5 shadow-sm">
-                            OVERAGE [24+]
-                          </span>
-                        )}
-                        {!p.isCapLocked && (
-                          <span className="text-[8px] font-black text-red-300 bg-red-950/90 border border-red-500/80 px-1 py-0.2 rounded mt-0.5 flex items-center gap-0.5 animate-pulse">
-                            <Unlock size={8} /> {p.caps || 0}/3 CAPS
-                          </span>
-                        )}
-                      </button>
+                      />
                     );
                   })}
                 </div>
@@ -6356,79 +6676,17 @@ export default function App() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                       {benchSquad
                         .filter((p) => p.assignedSlot === 'BENCH')
-                        .map((p) => {
-                          const isSelected = selectedSquadPlayerId === p.id;
-                          const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
-                          const isGK = p.position === 'GK';
-
-                          return (
-                            <div
-                              key={p.id}
-                              className={`p-2.5 rounded-xl border flex flex-col justify-between transition-all ${
-                                isSelected
-                                  ? 'bg-yellow-400 text-black border-white ring-2 ring-white scale-102'
-                                  : isInjured
-                                  ? 'bg-red-950/80 text-white border-red-500'
-                                  : isGK
-                                  ? 'bg-gradient-to-r from-emerald-950 via-teal-950 to-black text-white border-teal-400/80 shadow-md'
-                                  : 'bg-black/60 text-white border-emerald-800/80 hover:border-emerald-500'
-                              }`}>
-                              <button
-                                onClick={() => handlePlayerSlotClick(p)}
-                                className="w-full text-left">
-                                <div className="flex justify-between items-center text-[10px]">
-                                  <span className={`font-black px-1.5 py-0.5 rounded ${isGK ? 'bg-teal-500 text-black' : 'bg-emerald-600 text-white'}`}>
-                                    {p.position} {isGK && '🧤'}
-                                  </span>
-                                  <span className="font-mono text-[9px] bg-emerald-900/80 text-emerald-200 px-1 rounded">
-                                    BENCH
-                                  </span>
-                                  <span className="font-black bg-emerald-700 text-white px-1.5 rounded">
-                                    {p.ovr} OVR
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-xs font-black truncate">
-                                      {p.name}
-                                    </div>
-                                    {p.dualNations && (
-                                      <div className="my-0.5">
-                                        <DualFlagBadges
-                                          dualNations={p.dualNations}
-                                          size="sm"
-                                          isLocked={p.isCapLocked}
-                                          primaryNation={currentFederation}
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-300/80' : 'text-emerald-300/80'} truncate`}>
-                                  {p.club} • POT {p.potential}
-                                </div>
-                                <PlayerFitnessBar
-                                  fitness={p.fitness}
-                                  injuryWeeks={p.injuryWeeks}
-                                  injuryName={p.injuryName}
-                                />
-                                {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
-                                  <div className="mt-0.5">
-                                    <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm inline-block">
-                                      OVERAGE [24+]
-                                    </span>
-                                  </div>
-                                )}
-                                {!p.isCapLocked && (
-                                  <div className="mt-1">
-                                    <span className="text-[8px] font-black text-red-300 bg-red-950/80 border border-red-500/60 px-1 py-0.5 rounded flex items-center gap-0.5">
-                                      <Unlock size={8} /> {p.caps || 0}/3 Caps
-                                    </span>
-                                  </div>
-                                )}
-                              </button>
-
-                              <div className="mt-2 pt-1 border-t border-emerald-900/60 flex items-center justify-between gap-1">
+                        .map((p) => (
+                          <FifaRosterCard
+                            key={p.id}
+                            player={p}
+                            roleLabel="BENCH"
+                            assets={assets}
+                            currentFederation={currentFederation}
+                            isSelected={selectedSquadPlayerId === p.id}
+                            onSelect={() => handlePlayerSlotClick(p)}
+                            footer={
+                              <>
                                 <button
                                   onClick={() => handleToggleBenchReserve(p)}
                                   title="Move to Tournament Reserves"
@@ -6441,10 +6699,10 @@ export default function App() {
                                   className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
                                   Cut to Standby
                                 </button>
-                              </div>
-                            </div>
-                          );
-                        })}
+                              </>
+                            }
+                          />
+                        ))}
                     </div>
                   </div>
                 )}
@@ -6461,77 +6719,17 @@ export default function App() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
                       {benchSquad
                         .filter((p) => p.assignedSlot === 'RESERVE')
-                        .map((p) => {
-                          const isSelected = selectedSquadPlayerId === p.id;
-                          const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
-                          const isGK = p.position === 'GK';
-
-                          return (
-                            <div
-                              key={p.id}
-                              className={`p-2.5 rounded-xl border flex flex-col justify-between transition-all ${
-                                isSelected
-                                  ? 'bg-yellow-400 text-black border-white ring-2 ring-white scale-102'
-                                  : isInjured
-                                  ? 'bg-red-950/80 text-white border-red-500'
-                                  : 'bg-black/60 text-white border-teal-800/80 hover:border-teal-500'
-                              }`}>
-                              <button
-                                onClick={() => handlePlayerSlotClick(p)}
-                                className="w-full text-left">
-                                <div className="flex justify-between items-center text-[10px]">
-                                  <span className={`font-black px-1.5 py-0.5 rounded ${isGK ? 'bg-teal-500 text-black' : 'bg-teal-700 text-white'}`}>
-                                    {p.position} {isGK && '🧤'}
-                                  </span>
-                                  <span className="font-mono text-[9px] bg-teal-900/80 text-teal-200 px-1 rounded">
-                                    RESERVE
-                                  </span>
-                                  <span className="font-black bg-teal-700 text-white px-1.5 rounded">
-                                    {p.ovr} OVR
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <div className="flex-1 min-w-0">
-                                    <div className="text-xs font-black truncate">
-                                      {p.name}
-                                    </div>
-                                    {p.dualNations && (
-                                      <div className="my-0.5">
-                                        <DualFlagBadges
-                                          dualNations={p.dualNations}
-                                          size="sm"
-                                          isLocked={p.isCapLocked}
-                                          primaryNation={currentFederation}
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-indigo-300/80' : 'text-teal-300/80'} truncate`}>
-                                  {p.club} • POT {p.potential}
-                                </div>
-                                <PlayerFitnessBar
-                                  fitness={p.fitness}
-                                  injuryWeeks={p.injuryWeeks}
-                                  injuryName={p.injuryName}
-                                />
-                                {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
-                                  <div className="mt-0.5">
-                                    <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm inline-block">
-                                      OVERAGE [24+]
-                                    </span>
-                                  </div>
-                                )}
-                                {!p.isCapLocked && (
-                                  <div className="mt-1">
-                                    <span className="text-[8px] font-black text-red-300 bg-red-950/80 border border-red-500/60 px-1 py-0.5 rounded flex items-center gap-0.5">
-                                      <Unlock size={8} /> {p.caps || 0}/3 Caps
-                                    </span>
-                                  </div>
-                                )}
-                              </button>
-
-                              <div className="mt-2 pt-1 border-t border-teal-900/60 flex items-center justify-between gap-1">
+                        .map((p) => (
+                          <FifaRosterCard
+                            key={p.id}
+                            player={p}
+                            roleLabel="RESERVE"
+                            assets={assets}
+                            currentFederation={currentFederation}
+                            isSelected={selectedSquadPlayerId === p.id}
+                            onSelect={() => handlePlayerSlotClick(p)}
+                            footer={
+                              <>
                                 <button
                                   onClick={() => handleToggleBenchReserve(p)}
                                   title="Promote to Active Match Bench"
@@ -6544,10 +6742,10 @@ export default function App() {
                                   className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
                                   Cut to Standby
                                 </button>
-                              </div>
-                            </div>
-                          );
-                        })}
+                              </>
+                            }
+                          />
+                        ))}
                     </div>
                   </div>
                 )}
@@ -6579,85 +6777,45 @@ export default function App() {
                           const defectionRisk = !p.isCapLocked && p.caps < 3;
 
                           return (
-                            <div
+                            <FifaRosterCard
                               key={p.id}
-                              className={`p-3 rounded-xl border flex flex-col justify-between transition-all ${
-                                isSelected
-                                  ? 'bg-yellow-400 text-black border-white ring-2 ring-white scale-102'
-                                  : 'bg-black/80 text-white border-red-800/80 hover:border-red-500'
-                              }`}>
-                              <div>
-                                <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
-                                  <span className="text-[10px] font-black bg-red-900 text-white px-1.5 py-0.5 rounded">
-                                    {p.position} {p.position === 'GK' && '🧤'}
-                                  </span>
-                                  <span className="text-xs font-black text-yellow-400">
-                                    {p.ovr} OVR
-                                  </span>
-                                  <span className="text-[10px] text-slate-400 font-mono">
-                                    Age {p.age} • POT {p.potential}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center gap-2 mb-1">
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center justify-between gap-1">
-                                      <h4 className="text-xs font-black truncate">{p.name}</h4>
-                                      {p.dualNations && (
-                                        <DualFlagBadges
-                                          dualNations={p.dualNations}
-                                          size="sm"
-                                          isLocked={p.isCapLocked}
-                                          primaryNation={currentFederation}
-                                        />
-                                      )}
+                              player={p}
+                              roleLabel="STANDBY"
+                              assets={assets}
+                              currentFederation={currentFederation}
+                              isSelected={isSelected}
+                              onSelect={() => handlePlayerSlotClick(p)}
+                              extraBadges={
+                                <>
+                                  {feathersRuffled && (
+                                    <div className="mt-1.5 bg-red-950/90 border border-red-600/70 p-1.5 rounded text-[10px] text-red-200 font-bold flex items-center gap-1">
+                                      <Flame size={12} className="text-red-400 shrink-0" />
+                                      <span>Demoted Star! Morale: {p.morale}%</span>
                                     </div>
-                                    <div className="text-[10px] text-slate-300 truncate mt-0.5">
-                                      {p.club}
+                                  )}
+                                  {defectionRisk && (
+                                    <div className="mt-1 bg-red-900/90 border border-yellow-400/80 p-1.5 rounded text-[10px] text-yellow-200 font-bold flex items-center gap-1 animate-pulse">
+                                      <AlertTriangle size={12} className="text-yellow-400 shrink-0" />
+                                      <span>🚨 Defection Threat ({p.caps}/3 Caps)! Left off 26!</span>
                                     </div>
-                                  </div>
-                                </div>
-                                <PlayerFitnessBar
-                                  fitness={p.fitness}
-                                  injuryWeeks={p.injuryWeeks}
-                                  injuryName={p.injuryName}
-                                />
-                                {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
-                                  <div className="mt-1">
-                                    <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm inline-block">
-                                      OVERAGE [24+]
-                                    </span>
-                                  </div>
-                                )}
-
-                                {feathersRuffled && (
-                                  <div className="mt-1.5 bg-red-950/90 border border-red-600/70 p-1.5 rounded text-[10px] text-red-200 font-bold flex items-center gap-1">
-                                    <Flame size={12} className="text-red-400 shrink-0" />
-                                    <span>Demoted Star! Morale: {p.morale}%</span>
-                                  </div>
-                                )}
-
-                                {defectionRisk && (
-                                  <div className="mt-1 bg-red-900/90 border border-yellow-400/80 p-1.5 rounded text-[10px] text-yellow-200 font-bold flex items-center gap-1 animate-pulse">
-                                    <AlertTriangle size={12} className="text-yellow-400 shrink-0" />
-                                    <span>🚨 Defection Threat ({p.caps}/3 Caps)! Left off 26!</span>
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="mt-3 pt-2 border-t border-red-950 flex items-center justify-between gap-2">
-                                <button
-                                  onClick={() => handlePlayerSlotClick(p)}
-                                  className="flex-1 min-h-[32px] px-2 py-1 bg-black/60 hover:bg-black/90 border border-amber-600/60 text-amber-300 rounded-lg text-[10px] font-bold active:scale-95 transition-all text-center">
-                                  {isSelected ? 'Selected (Tap Active)' : 'Select for Swap'}
-                                </button>
-                                <button
-                                  onClick={() => handlePromoteFromStandby(p)}
-                                  className="flex-1 min-h-[32px] px-2 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-[10px] font-black shadow active:scale-95 transition-all text-center">
-                                  Promote to 26
-                                </button>
-                              </div>
-                            </div>
+                                  )}
+                                </>
+                              }
+                              footer={
+                                <>
+                                  <button
+                                    onClick={() => handlePlayerSlotClick(p)}
+                                    className="flex-1 min-h-[32px] px-2 py-1 bg-black/60 hover:bg-black/90 border border-amber-600/60 text-amber-300 rounded-lg text-[10px] font-bold active:scale-95 transition-all text-center">
+                                    {isSelected ? 'Selected (Tap Active)' : 'Select for Swap'}
+                                  </button>
+                                  <button
+                                    onClick={() => handlePromoteFromStandby(p)}
+                                    className="flex-1 min-h-[32px] px-2 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-[10px] font-black shadow active:scale-95 transition-all text-center">
+                                    Promote to 26
+                                  </button>
+                                </>
+                              }
+                            />
                           );
                         })}
                       </div>
