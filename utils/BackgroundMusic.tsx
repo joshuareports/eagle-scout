@@ -4,8 +4,8 @@ import React, {useEffect, useRef, useState} from 'react';
  * Properties for the BackgroundMusic component.
  */
 export interface BackgroundMusicProps {
-  /** The URL of the audio track to play. */
-  readonly url: string;
+  /** Tracks to shuffle through continuously. */
+  readonly playlist: readonly string[];
   /** Whether playback is currently active. */
   readonly isPlaying: boolean;
   /** Whether the audio output is muted. Defaults to false. */
@@ -38,16 +38,10 @@ export interface SeamlessLoopResult {
   readonly loopEndSec: number;
 }
 
-interface WindowWithWebkitAudio extends Window {
-  webkitAudioContext?: typeof AudioContext;
-}
-
 // Audio configuration constants
 const DEFAULT_VOLUME = 0.15;
 const SILENCE_THRESHOLD_AMPLITUDE = 0.003; // ~ -50 dBFS
 const SAFETY_MARGIN_SEC = 0.002; // 2ms pre-roll safety margin
-const DECLICK_RAMP_SEC = 0.025; // 25ms de-click fade-in
-const VOLUME_TIME_CONSTANT_SEC = 0.015; // 15ms exponential filter for de-zippering
 const DEFAULT_CROSSFADE_SEC = 0.6; // 600ms equal-power crossfade for seamless loop seam
 const MAX_END_SCAN_SEC = 8.0; // Scan up to 8s of trailing audio for dead air / decay
 const MIN_SAMPLES = 128; // Minimum sample block size for Web Audio processing
@@ -223,41 +217,45 @@ export function createSeamlessLoopBuffer(
 }
 
 /**
- * Standalone background music player for HTML5 games in Google Playground.
- *
- * Uses native Web Audio API sample-accurate looping (AudioBufferSourceNode.loop)
- * to deliver seamless, gap-free playback without audio cutouts or JS timer drift.
- * Automatically scans and trims MP3 encoder priming/padding delays, smooths volume
- * transitions against zipper noise, handles mobile autoplay policies, and falls
- * back gracefully to HTML5 <audio> if Web Audio or CORS fetch is unavailable.
+ * Shuffles through the supplied playlist indefinitely using a hidden HTML audio
+ * element, while respecting game playback state and platform mute events.
  */
+function shuffleTrackIndices(
+  trackCount: number,
+  previousTrackIndex?: number,
+): number[] {
+  const indices = Array.from({length: trackCount}, (_, index) => index);
+  for (let index = indices.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [indices[index], indices[swapIndex]] = [indices[swapIndex], indices[index]];
+  }
+  if (
+    indices.length > 1 &&
+    indices[0] === previousTrackIndex
+  ) {
+    [indices[0], indices[1]] = [indices[1], indices[0]];
+  }
+  return indices;
+}
+
 export function BackgroundMusic({
-  url,
+  playlist,
   isPlaying,
   isMuted = false,
   volume = DEFAULT_VOLUME,
 }: BackgroundMusicProps): React.ReactElement | null {
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const masterGainRef = useRef<GainNode | null>(null);
-  const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
-  const trackGainRef = useRef<GainNode | null>(null);
-  const loopResultRef = useRef<SeamlessLoopResult | null>(null);
-  const unlockCleanupRef = useRef<(() => void) | null>(null);
-  const fallbackAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  const isPlayingRef = useRef(isPlaying);
-  const [useFallback, setUseFallback] = useState(false);
-  const useFallbackRef = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const shuffledTrackIndicesRef = useRef<number[]>([]);
+  const [currentTrackIndex, setCurrentTrackIndex] = useState(() => {
+    const shuffledIndices = shuffleTrackIndices(playlist.length);
+    const firstTrackIndex = shuffledIndices.shift();
+    shuffledTrackIndicesRef.current = shuffledIndices;
+    return firstTrackIndex ?? -1;
+  });
   const [platformMuted, setPlatformMuted] = useState(false);
-
   const effectiveMuted = isMuted || platformMuted;
+  const currentTrack = playlist[currentTrackIndex];
 
-  // Sync latest playing state ref
-  useEffect(() => {
-    isPlayingRef.current = isPlaying;
-  }, [isPlaying]);
-
-  // Synchronize with Playground platform mute events
   useEffect(() => {
     const handlePlatformMute = (e: Event) => {
       const customEvent = e as CustomEvent<{muted: boolean}>;
@@ -271,306 +269,43 @@ export function BackgroundMusic({
     };
   }, []);
 
-  // Initialize AudioContext and Master Gain
-  const getOrCreateContext = (): AudioContext | null => {
-    if (typeof window === 'undefined') return null;
-    if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-      return audioCtxRef.current;
-    }
-
-    const AudioContextClass =
-      window.AudioContext ||
-      (window as WindowWithWebkitAudio).webkitAudioContext;
-    if (!AudioContextClass) {
-      setUseFallback(true);
-      useFallbackRef.current = true;
-      return null;
-    }
-
-    try {
-      const ctx = new AudioContextClass();
-      const masterGain = ctx.createGain();
-      const targetGain = effectiveMuted ? 0 : Math.max(0, Math.min(1, volume));
-      masterGain.gain.setValueAtTime(targetGain, ctx.currentTime);
-      masterGain.connect(ctx.destination);
-
-      audioCtxRef.current = ctx;
-      masterGainRef.current = masterGain;
-
-      // Autoplay unlock for mobile/desktop browsers with iOS WebKit silence kickstart
-      const unlock = () => {
-        if (ctx.state === 'suspended') {
-          void ctx
-            .resume()
-            .then(() => {
-              try {
-                const buf = ctx.createBuffer(1, 1, 22050);
-                const src = ctx.createBufferSource();
-                src.buffer = buf;
-                src.connect(ctx.destination);
-                src.start(0);
-              } catch (_) {
-                // Ignore silent buffer kickstart errors
-              }
-            })
-            .catch(() => {});
-        }
-        if (ctx.state === 'running') {
-          cleanupUnlock();
-        }
-      };
-
-      const cleanupUnlock = () => {
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-        window.removeEventListener('touchstart', unlock);
-        window.removeEventListener('click', unlock);
-      };
-
-      unlockCleanupRef.current = cleanupUnlock;
-      window.addEventListener('pointerdown', unlock, {passive: true});
-      window.addEventListener('keydown', unlock, {passive: true});
-      window.addEventListener('touchstart', unlock, {passive: true});
-      window.addEventListener('click', unlock, {passive: true});
-
-      return ctx;
-    } catch {
-      setUseFallback(true);
-      useFallbackRef.current = true;
-      return null;
-    }
-  };
-
-  const stopWebAudioSource = (): void => {
-    if (sourceNodeRef.current) {
-      try {
-        sourceNodeRef.current.stop();
-        sourceNodeRef.current.disconnect();
-      } catch (_) {
-        // Node may already be stopped
-      }
-      sourceNodeRef.current = null;
-    }
-    if (trackGainRef.current) {
-      try {
-        trackGainRef.current.disconnect();
-      } catch (_) {
-        // Gain node may already be disconnected
-      }
-      trackGainRef.current = null;
-    }
-  };
-
-  const startWebAudioLoop = (): void => {
-    if (useFallbackRef.current) return;
-
-    const ctx = getOrCreateContext();
-    const loopResult = loopResultRef.current;
-    const masterGain = masterGainRef.current;
-    if (!ctx || !loopResult || !masterGain) return;
-
-    stopWebAudioSource();
-
-    if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => {});
-    }
-
-    const source = ctx.createBufferSource();
-    source.buffer = loopResult.buffer;
-    source.loop = true;
-    source.loopStart = loopResult.loopStartSec;
-    source.loopEnd = loopResult.loopEndSec;
-
-    // 25ms initial anti-click fade-in
-    const trackGain = ctx.createGain();
-    trackGain.gain.setValueAtTime(0, ctx.currentTime);
-    trackGain.gain.linearRampToValueAtTime(
-      1,
-      ctx.currentTime + DECLICK_RAMP_SEC,
-    );
-
-    source.connect(trackGain);
-    trackGain.connect(masterGain);
-
-    source.onended = () => {
-      try {
-        source.disconnect();
-        trackGain.disconnect();
-      } catch (_) {
-        // Safe disconnection cleanup
-      }
-    };
-
-    source.start(0);
-    sourceNodeRef.current = source;
-    trackGainRef.current = trackGain;
-  };
-
-  // Fetch and decode audio file when URL changes
   useEffect(() => {
-    setUseFallback(false);
-    useFallbackRef.current = false;
-    stopWebAudioSource();
-    loopResultRef.current = null;
+    const audio = audioRef.current;
+    if (!audio || !currentTrack) return;
 
-    if (!url) {
-      return;
-    }
-
-    let isCancelled = false;
-    const abortController = new AbortController();
-
-    fetch(url, {
-      mode: 'cors',
-      credentials: 'omit',
-      signal: abortController.signal,
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP error ${res.status}`);
-        return res.arrayBuffer();
-      })
-      .then((arrayBuffer) => {
-        const ctx = getOrCreateContext();
-        if (!ctx) throw new Error('AudioContext unavailable');
-        return ctx.decodeAudioData(arrayBuffer);
-      })
-      .then((decodedBuffer) => {
-        if (isCancelled || abortController.signal.aborted) return;
-        const ctx = getOrCreateContext();
-        if (!ctx) return;
-        const boundaries = scanAudioBoundaries(decodedBuffer);
-        loopResultRef.current = createSeamlessLoopBuffer(
-          ctx,
-          decodedBuffer,
-          boundaries,
-          DEFAULT_CROSSFADE_SEC,
-        );
-        if (isPlayingRef.current) {
-          startWebAudioLoop();
-        }
-      })
-      .catch((err: unknown) => {
-        if (isCancelled || abortController.signal.aborted) return;
-        console.warn(
-          '[BackgroundMusic] Web Audio load failed, falling back to HTML5 audio:',
-          err,
-        );
-        setUseFallback(true);
-        useFallbackRef.current = true;
-      });
-
-    return () => {
-      isCancelled = true;
-      abortController.abort();
-      stopWebAudioSource();
-      loopResultRef.current = null;
-    };
-  }, [url]);
-
-  // Handle Play/Pause with true pause & resume
-  useEffect(() => {
-    if (useFallback) {
-      const audio = fallbackAudioRef.current;
-      if (!audio) return;
-      if (isPlaying) {
-        void audio.play().catch(() => {});
-      } else {
-        audio.pause();
-      }
-      return;
-    }
-
-    const ctx = audioCtxRef.current;
-    if (!ctx) return;
-
+    audio.muted = effectiveMuted;
+    audio.volume = Math.max(0, Math.min(1, volume));
     if (isPlaying) {
-      if (ctx.state === 'suspended') {
-        void ctx.resume().catch(() => {});
-      }
-      if (!sourceNodeRef.current && loopResultRef.current) {
-        startWebAudioLoop();
-      }
+      void audio.play().catch(() => {});
     } else {
-      if (ctx.state === 'running') {
-        void ctx.suspend().catch(() => {});
-      }
+      audio.pause();
     }
-  }, [isPlaying, useFallback]);
+  }, [currentTrack, effectiveMuted, isPlaying, volume]);
 
-  // Handle tab visibility changes (suspend on hide, resume on visible)
-  useEffect(() => {
-    const handleVisibility = () => {
-      const ctx = audioCtxRef.current;
-      if (!ctx || useFallback) return;
-      if (document.hidden) {
-        if (ctx.state === 'running') {
-          void ctx.suspend().catch(() => {});
-        }
-      } else if (isPlayingRef.current) {
-        if (ctx.state === 'suspended') {
-          void ctx.resume().catch(() => {});
-        }
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [useFallback]);
-
-  // Handle Volume & Mute with de-zippering
-  useEffect(() => {
-    const targetGain = effectiveMuted ? 0 : Math.max(0, Math.min(1, volume));
-
-    if (useFallback) {
-      if (fallbackAudioRef.current) {
-        fallbackAudioRef.current.muted = effectiveMuted;
-        fallbackAudioRef.current.volume = targetGain;
-      }
-      return;
-    }
-
-    const ctx = audioCtxRef.current;
-    const masterGain = masterGainRef.current;
-    if (ctx && masterGain && ctx.state !== 'closed') {
-      masterGain.gain.setTargetAtTime(
-        targetGain,
-        ctx.currentTime,
-        VOLUME_TIME_CONSTANT_SEC,
+  const advanceTrack = () => {
+    if (playlist.length === 0) return;
+    if (shuffledTrackIndicesRef.current.length === 0) {
+      shuffledTrackIndicesRef.current = shuffleTrackIndices(
+        playlist.length,
+        currentTrackIndex,
       );
     }
-  }, [effectiveMuted, volume, useFallback]);
+    const nextTrackIndex = shuffledTrackIndicesRef.current.shift();
+    if (nextTrackIndex !== undefined) {
+      setCurrentTrackIndex(nextTrackIndex);
+    }
+  };
 
-  // Cleanup on component unmount
-  useEffect(() => {
-    return () => {
-      stopWebAudioSource();
-      if (unlockCleanupRef.current) {
-        unlockCleanupRef.current();
-        unlockCleanupRef.current = null;
-      }
-      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-        void audioCtxRef.current.close().catch(() => {});
-        audioCtxRef.current = null;
-        masterGainRef.current = null;
-      }
-      loopResultRef.current = null;
-    };
-  }, []);
-
-  if (useFallback && url) {
-    return (
-      <audio
-        ref={fallbackAudioRef}
-        src={url}
-        loop
-        autoPlay={isPlaying}
-        style={{display: 'none'}}
-      />
-    );
-  }
-
-  return null;
+  if (!currentTrack) return null;
+  return (
+    <audio
+      ref={audioRef}
+      src={currentTrack}
+      onEnded={advanceTrack}
+      preload="auto"
+      style={{display: 'none'}}
+    />
+  );
 }
 
 // tslint:disable-next-line:no-default-export

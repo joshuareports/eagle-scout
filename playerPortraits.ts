@@ -177,7 +177,7 @@ export function getCardTheme(ovr: number): CardTheme {
           tier: 'gold',
           tierLabel: 'GOLD',
           isRare: true,
-          rarityLabel: 'RARE GOLD',
+          rarityLabel: 'RARE',
           background:
             'linear-gradient(155deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 26%), linear-gradient(115deg, #fff6b0 0%, #f7d75e 26%, #c99a2b 52%, #ffe993 74%, #a97819 100%)',
           borderColor: 'rgba(255, 248, 196, 1)',
@@ -197,7 +197,7 @@ export function getCardTheme(ovr: number): CardTheme {
           tier: 'gold',
           tierLabel: 'GOLD',
           isRare: false,
-          rarityLabel: 'GOLD',
+          rarityLabel: '',
           background:
             'linear-gradient(155deg, #e7cf86 0%, #c9a84c 48%, #9c7525 100%)',
           borderColor: 'rgba(242, 219, 144, 0.92)',
@@ -221,7 +221,7 @@ export function getCardTheme(ovr: number): CardTheme {
           tier: 'silver',
           tierLabel: 'SILVER',
           isRare: true,
-          rarityLabel: 'RARE SILVER',
+          rarityLabel: 'RARE',
           background:
             'linear-gradient(155deg, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 26%), linear-gradient(115deg, #ffffff 0%, #dbeafe 28%, #94a3b8 54%, #e2e8f0 76%, #64748b 100%)',
           borderColor: 'rgba(255, 255, 255, 1)',
@@ -241,7 +241,7 @@ export function getCardTheme(ovr: number): CardTheme {
           tier: 'silver',
           tierLabel: 'SILVER',
           isRare: false,
-          rarityLabel: 'SILVER',
+          rarityLabel: '',
           background:
             'linear-gradient(155deg, #d7dde7 0%, #aab4c4 48%, #788498 100%)',
           borderColor: 'rgba(224, 231, 240, 0.92)',
@@ -264,7 +264,7 @@ export function getCardTheme(ovr: number): CardTheme {
         tier: 'bronze',
         tierLabel: 'BRONZE',
         isRare: true,
-        rarityLabel: 'RARE BRONZE',
+        rarityLabel: 'RARE',
         background:
           'linear-gradient(155deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 26%), linear-gradient(115deg, #ffd0a2 0%, #d9915a 28%, #8e532b 54%, #e0a26e 76%, #6f3b1b 100%)',
         borderColor: 'rgba(255, 218, 185, 1)',
@@ -284,7 +284,7 @@ export function getCardTheme(ovr: number): CardTheme {
         tier: 'bronze',
         tierLabel: 'BRONZE',
         isRare: false,
-        rarityLabel: 'BRONZE',
+        rarityLabel: '',
         background:
           'linear-gradient(155deg, #c08f68 0%, #9a6540 48%, #6b3d1f 100%)',
         borderColor: 'rgba(214, 168, 126, 0.9)',

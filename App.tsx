@@ -54,9 +54,13 @@ import {
   useRpc,
 } from './utils/usePlayground';
 
-// Primary Soundtracks (Afrobeat for Nigeria, Victory Drumline for USA)
-const NIGERIA_MUSIC_URL = 'assets/audio/bgm_manager_theme.mp3';
-const USA_MUSIC_URL = 'assets/audio/bgm_usa.mp3';
+const BACKGROUND_MUSIC_PLAYLIST = Object.values(
+  import.meta.glob<string>('./assets/audio/*.mp3', {
+    eager: true,
+    import: 'default',
+    query: '?url',
+  }),
+);
 
 // Mini SVG Flags for Crisp, Platform-Agnostic Display
 export const renderMiniFlagSvg = (country: string) => {
@@ -703,8 +707,99 @@ export function ImageWithFallback({
   );
 }
 
+function StarRating({
+  rating,
+  size = 13,
+}: {
+  rating: number;
+  size?: number;
+}) {
+  return (
+    <span
+      className="inline-flex items-center gap-[1px]"
+      aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((star) => {
+        const isFull = rating >= star;
+        const isHalf = !isFull && rating >= star - 0.5;
+        return (
+          <span
+            key={star}
+            className="relative inline-block shrink-0"
+            style={{width: size, height: size}}>
+            <Star
+              size={size}
+              strokeWidth={2.4}
+              className="absolute inset-0 text-slate-600/70"
+            />
+            {isFull && (
+              <Star
+                size={size}
+                fill="currentColor"
+                strokeWidth={1.2}
+                className="absolute inset-0 text-yellow-400"
+              />
+            )}
+            {isHalf && (
+              <span className="absolute inset-0 w-1/2 overflow-hidden">
+                <Star
+                  size={size}
+                  fill="currentColor"
+                  strokeWidth={1.2}
+                  className="text-yellow-400"
+                />
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function PitchChemistryLinks({links}: {links: PitchChemistryLink[]}) {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[5]">
+      <svg
+        className="w-full h-full"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        xmlns="http://www.w3.org/2000/svg">
+        {links.map((link) => {
+          const color = CHEMISTRY_LINK_COLORS[link.color];
+          return (
+            <g key={link.id}>
+              <line
+                x1={link.x1}
+                y1={link.y1}
+                x2={link.x2}
+                y2={link.y2}
+                stroke="#02140a"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                opacity="0.85"
+              />
+              <line
+                x1={link.x1}
+                y1={link.y1}
+                x2={link.x2}
+                y2={link.y2}
+                stroke={color}
+                strokeWidth="1.05"
+                strokeLinecap="round"
+                opacity="0.98"
+                style={{filter: `drop-shadow(0 0 1.4px ${color})`}}
+              />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 /**
- * Compact FIFACM-style Pitch Card (Gold >= 75, Silver 65-74, Bronze < 65)
+ * Compact FIFACM-style Pitch Card. Colour tier comes from OVR; rarity is
+ * shown with a small RARE marker only, never as a gold/silver label.
  */
 export function FifaPitchCard({
   player,
@@ -850,21 +945,21 @@ export function FifaPitchCard({
         />
       </div>
 
-      {/* Tier / Status Badges (Regular vs Rare, USA Overage, Cap-Lock Risk) */}
+      {/* Rarity / Status Badges (no tier wording, just a RARE marker) */}
       <div className="relative z-10 flex items-center justify-center gap-1 mt-1 flex-wrap">
-        <span
-          className={`text-[7px] font-black uppercase px-1 rounded border flex items-center gap-0.5 ${
-            theme.isRare ? 'shadow-[0_0_8px_rgba(255,255,255,0.7)]' : 'opacity-90'
-          }`}
-          style={{
-            background: theme.isRare ? 'rgba(255,255,255,0.42)' : theme.badgeBg,
-            color: theme.badgeText,
-            borderColor: theme.isRare ? 'rgba(255,255,255,0.85)' : theme.dividerColor,
-          }}
-          title={theme.isRare ? 'Shiny/rare card (higher rating within tier)' : 'Regular card'}>
-          {theme.isRare && <Sparkles size={7} />}
-          {theme.rarityLabel}
-        </span>
+        {theme.isRare && (
+          <span
+            className="text-[7px] font-black uppercase px-1 rounded border flex items-center gap-0.5 shadow-[0_0_8px_rgba(255,255,255,0.7)]"
+            style={{
+              background: 'rgba(255,255,255,0.42)',
+              color: theme.badgeText,
+              borderColor: 'rgba(255,255,255,0.85)',
+            }}
+            title="Shiny/rare version of this card">
+            <Sparkles size={7} />
+            RARE
+          </span>
+        )}
         {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
           <span className="text-[7px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 rounded shadow-sm">
             24+
@@ -1042,27 +1137,21 @@ export function FifaRosterCard({
           inkColor={theme.inkColor}
         />
 
-        {/* Tier / Status Badges */}
+        {/* Rarity / Status Badges (no tier wording, just a RARE marker) */}
         <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-          <span
-            className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded border flex items-center gap-0.5 ${
-              theme.isRare ? 'shadow-[0_0_8px_rgba(255,255,255,0.7)]' : 'opacity-90'
-            }`}
-            style={{
-              background: theme.isRare ? 'rgba(255,255,255,0.42)' : theme.badgeBg,
-              color: theme.badgeText,
-              borderColor: theme.isRare
-                ? 'rgba(255,255,255,0.85)'
-                : theme.dividerColor,
-            }}
-            title={
-              theme.isRare
-                ? 'Shiny/rare card (higher rating within tier)'
-                : 'Regular card'
-            }>
-            {theme.isRare && <Sparkles size={8} />}
-            {theme.rarityLabel}
-          </span>
+          {theme.isRare && (
+            <span
+              className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded border flex items-center gap-0.5 shadow-[0_0_8px_rgba(255,255,255,0.7)]"
+              style={{
+                background: 'rgba(255,255,255,0.42)',
+                color: theme.badgeText,
+                borderColor: 'rgba(255,255,255,0.85)',
+              }}
+              title="Shiny/rare version of this card">
+              <Sparkles size={8} />
+              RARE
+            </span>
+          )}
           {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
             <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm">
               OVERAGE [24+]
@@ -1260,6 +1349,7 @@ export interface PlayerData {
   age: number;
   jerseyNumber: number;
   dualNations: string;
+  allConnectedCountries?: string[];
   club: string;
   morale: number; // 0 - 100
   isRecruit?: boolean;
@@ -1413,22 +1503,197 @@ export function getAlternatePositions(
   return DEFAULT_ALTERNATE_POSITIONS[player.position] || [];
 }
 
+/**
+ * Former/secondary eligibilities that remain valid even after a player is
+ * cap-locked to Nigeria. DualFlagBadges collapses the display to the locked
+ * nation, but the player dossier and chemistry engine still need the full set.
+ */
+export const LEGACY_CONNECTED_COUNTRIES: Record<string, string[]> = {
+  'Alex Iwobi': ['Nigeria', 'England'],
+  'Calvin Bassey': ['Nigeria', 'England'],
+  'Ola Aina': ['Nigeria', 'England'],
+  'Ademola Lookman': ['Nigeria', 'England'],
+  'Joe Aribo': ['Nigeria', 'England'],
+  'Bright Osayi-Samuel': ['Nigeria', 'England'],
+  'Bright Osayi Samuel': ['Nigeria', 'England'],
+  'Semi Ajayi': ['Nigeria', 'England'],
+  'Nathan Tella': ['Nigeria', 'England'],
+  'Zadok Yohanna': ['Nigeria', 'England'],
+  'Maduka Okoye': ['Nigeria', 'Germany'],
+};
+
 export function getConnectedCountries(
-  player: Pick<PlayerData, 'dualNations' | 'birthCountry'>,
+  player: Pick<
+    PlayerData,
+    'name' | 'dualNations' | 'birthCountry' | 'allConnectedCountries'
+  >,
 ): string[] {
-  const countries = player.dualNations
-    .split('/')
-    .map((country) => country.trim())
-    .filter(Boolean);
+  const countries: string[] = [];
+  const add = (country?: string) => {
+    const value = country?.trim();
+    if (
+      value &&
+      !countries.some((item) => item.toLowerCase() === value.toLowerCase())
+    ) {
+      countries.push(value);
+    }
+  };
+
+  player.allConnectedCountries?.forEach(add);
+  player.dualNations.split('/').forEach(add);
+  LEGACY_CONNECTED_COUNTRIES[player.name]?.forEach(add);
+  add(player.birthCountry);
+
+  return countries.length > 0 ? countries : [player.dualNations || 'Nigeria'];
+}
+
+export function formatPositionName(
+  position: PlayerData['position'] | string,
+): string {
+  const names: Record<string, string> = {
+    GK: 'Goalkeeper',
+    LB: 'Left Back',
+    CB: 'Centre Back',
+    RB: 'Right Back',
+    CDM: 'Defensive Midfielder',
+    CM: 'Central Midfielder',
+    LW: 'Left Wing',
+    ST: 'Striker',
+    RW: 'Right Wing',
+  };
+  return names[position] || position;
+}
+
+/** Consistent 1-5 star banding for the Starting XI average. */
+export function getSquadStarRating(ovr: number): number {
+  if (ovr >= 90) return 5;
+  if (ovr >= 85) return 4.5;
+  if (ovr >= 80) return 4;
+  if (ovr >= 75) return 3.5;
+  if (ovr >= 70) return 3;
+  if (ovr >= 65) return 2.5;
+  if (ovr >= 60) return 2;
+  if (ovr >= 55) return 1.5;
+  return 1;
+}
+
+export type ChemistryLinkColor = 'green' | 'yellow' | 'red';
+
+export const CHEMISTRY_LINK_COLORS: Record<ChemistryLinkColor, string> = {
+  green: '#22c55e',
+  yellow: '#facc15',
+  red: '#ef4444',
+};
+
+/**
+ * Retro-FIFA-style link colour between two starting players.
+ * - Two primary-nation-only players: green.
+ * - An unlocked player beside a primary-nation-only player: red.
+ * - Two locked players who share any former/secondary nation: green.
+ * - A shared nation while either player is still unlocked: yellow.
+ * - Everything else: yellow.
+ */
+export function getChemistryLinkColor(
+  a: PlayerData | null | undefined,
+  b: PlayerData | null | undefined,
+  primaryNation: 'Nigeria' | 'USA' = 'Nigeria',
+): ChemistryLinkColor | null {
+  if (!a || !b) return null;
+
+  const aCountries = getConnectedCountries(a);
+  const bCountries = getConnectedCountries(b);
+  const aSet = new Set(aCountries.map((country) => country.toLowerCase()));
+  const bSet = new Set(bCountries.map((country) => country.toLowerCase()));
+  const primaryKey = primaryNation.toLowerCase();
+
+  const aOnlyPrimary = aSet.size === 1 && aSet.has(primaryKey);
+  const bOnlyPrimary = bSet.size === 1 && bSet.has(primaryKey);
+  const sharesCountry = Array.from(aSet).some((country) => bSet.has(country));
+
+  if (aOnlyPrimary && bOnlyPrimary) return 'green';
   if (
-    player.birthCountry &&
-    !countries.some(
-      (country) => country.toLowerCase() === player.birthCountry!.toLowerCase(),
-    )
+    (!a.isCapLocked && bOnlyPrimary) ||
+    (!b.isCapLocked && aOnlyPrimary)
   ) {
-    countries.push(player.birthCountry);
+    return 'red';
   }
-  return countries;
+  if (sharesCountry && a.isCapLocked && b.isCapLocked) return 'green';
+  return 'yellow';
+}
+
+const PITCH_SLOT_COORDS: Record<string, {x: number; y: number}> = {
+  LW: {x: 24, y: 16},
+  ST: {x: 50, y: 12},
+  RW: {x: 76, y: 16},
+  CM1: {x: 24, y: 39},
+  CDM: {x: 50, y: 43},
+  CM2: {x: 76, y: 39},
+  LB: {x: 11, y: 67},
+  CB1: {x: 37, y: 71},
+  CB2: {x: 63, y: 71},
+  RB: {x: 89, y: 67},
+  GK: {x: 50, y: 91},
+};
+
+const PITCH_CHEMISTRY_PAIRS: [string, string][] = [
+  ['LW', 'ST'],
+  ['ST', 'RW'],
+  ['LW', 'CM1'],
+  ['ST', 'CDM'],
+  ['RW', 'CM2'],
+  ['CM1', 'CDM'],
+  ['CDM', 'CM2'],
+  ['CM1', 'LB'],
+  ['CM1', 'CB1'],
+  ['CDM', 'CB1'],
+  ['CDM', 'CB2'],
+  ['CM2', 'CB2'],
+  ['CM2', 'RB'],
+  ['LB', 'CB1'],
+  ['CB1', 'CB2'],
+  ['CB2', 'RB'],
+  ['CB1', 'GK'],
+  ['CB2', 'GK'],
+];
+
+export interface PitchChemistryLink {
+  id: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: ChemistryLinkColor;
+}
+
+export function getPitchChemistryLinks(
+  startingSquad: PlayerData[],
+  currentFederation: 'Nigeria' | 'USA',
+): PitchChemistryLink[] {
+  const bySlot = new Map(
+    startingSquad
+      .filter((player) => player.assignedSlot)
+      .map((player) => [player.assignedSlot!, player]),
+  );
+
+  return PITCH_CHEMISTRY_PAIRS.flatMap(([slotA, slotB]) => {
+    const a = bySlot.get(slotA);
+    const b = bySlot.get(slotB);
+    const color = getChemistryLinkColor(a, b, currentFederation);
+    const start = PITCH_SLOT_COORDS[slotA];
+    const end = PITCH_SLOT_COORDS[slotB];
+    if (!color || !start || !end) return [];
+
+    return [
+      {
+        id: `${slotA}-${slotB}`,
+        x1: start.x,
+        y1: start.y,
+        x2: end.x,
+        y2: end.y,
+        color,
+      },
+    ];
+  });
 }
 
 /** Track prolonged upset streaks for high-rated players. */
@@ -1572,13 +1837,13 @@ export interface OfficeDilemma {
 const INITIAL_STARTING_XI: PlayerData[] = [
   {id: 'p_gk', name: 'Stanley Nwabali', position: 'GK', assignedSlot: 'GK', ovr: 69, potential: 74, age: 27, jerseyNumber: 1, dualNations: 'Nigeria', club: 'Chippa United', morale: 85, caps: 15, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_lb', name: 'Zaidu Sanusi', position: 'LB', assignedSlot: 'LB', ovr: 70, potential: 73, age: 26, jerseyNumber: 3, dualNations: 'Nigeria', club: 'Porto', morale: 80, caps: 22, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_cb1', name: 'Calvin Bassey', position: 'CB', assignedSlot: 'CB1', ovr: 79, potential: 84, age: 24, jerseyNumber: 21, dualNations: 'Nigeria', club: 'Fulham', morale: 90, caps: 25, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cb1', name: 'Calvin Bassey', position: 'CB', assignedSlot: 'CB1', ovr: 79, potential: 84, age: 24, jerseyNumber: 21, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fulham', morale: 90, caps: 25, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_cb2', name: 'Emmanuel Fernandez', position: 'CB', assignedSlot: 'CB2', ovr: 76, potential: 79, age: 23, jerseyNumber: 5, dualNations: 'Nigeria', club: 'Rangers', morale: 82, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_rb', name: 'Ola Aina', position: 'RB', assignedSlot: 'RB', ovr: 81, potential: 81, age: 27, jerseyNumber: 2, dualNations: 'Nigeria', club: 'Nottingham Forest', morale: 88, caps: 40, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_rb', name: 'Ola Aina', position: 'RB', assignedSlot: 'RB', ovr: 81, potential: 81, age: 27, jerseyNumber: 2, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Nottingham Forest', morale: 88, caps: 40, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_cdm', name: 'Wilfred Ndidi', position: 'CDM', assignedSlot: 'CDM', ovr: 77, potential: 77, age: 27, jerseyNumber: 4, dualNations: 'Nigeria', club: 'Beşiktaş', morale: 85, caps: 58, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_cm1', name: 'Alex Iwobi', position: 'CM', assignedSlot: 'CM1', ovr: 80, potential: 80, age: 28, jerseyNumber: 10, dualNations: 'Nigeria', club: 'Fulham', morale: 89, caps: 80, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cm1', name: 'Alex Iwobi', position: 'CM', assignedSlot: 'CM1', ovr: 80, potential: 80, age: 28, jerseyNumber: 10, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fulham', morale: 89, caps: 80, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_cm2', name: 'Frank Onyeka', position: 'CM', assignedSlot: 'CM2', ovr: 76, potential: 77, age: 26, jerseyNumber: 8, dualNations: 'Nigeria', club: 'Coventry City', morale: 80, caps: 24, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_lw', name: 'Ademola Lookman', position: 'LW', assignedSlot: 'LW', ovr: 84, potential: 85, age: 26, jerseyNumber: 11, dualNations: 'Nigeria', club: 'Atalanta', morale: 92, caps: 26, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_lw', name: 'Ademola Lookman', position: 'LW', assignedSlot: 'LW', ovr: 84, potential: 85, age: 26, jerseyNumber: 11, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Atalanta', morale: 92, caps: 26, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_st', name: 'Victor Osimhen', position: 'ST', assignedSlot: 'ST', ovr: 87, potential: 87, age: 25, jerseyNumber: 9, dualNations: 'Nigeria', club: 'Galatasaray', morale: 95, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_rw', name: 'Samuel Chukwueze', position: 'RW', assignedSlot: 'RW', ovr: 78, potential: 81, age: 25, jerseyNumber: 7, dualNations: 'Nigeria', club: 'AC Milan', morale: 84, caps: 38, isCapLocked: true, fitness: 100, injuryWeeks: 0},
 ];
@@ -1587,22 +1852,22 @@ const INITIAL_STARTING_XI: PlayerData[] = [
 // Includes Mandatory Backup Goalkeeper on the Bench!
 const INITIAL_BENCH_PLAYERS: PlayerData[] = [
   // 9 Bench Substitutes (Active Matchday Bench - Must include at least 1 GK!)
-  {id: 'sb_okoye', name: 'Maduka Okoye', position: 'GK', assignedSlot: 'BENCH', ovr: 76, potential: 81, age: 24, jerseyNumber: 26, dualNations: 'Nigeria', club: 'Udinese', morale: 85, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'sb_okoye', name: 'Maduka Okoye', position: 'GK', assignedSlot: 'BENCH', ovr: 76, potential: 81, age: 24, jerseyNumber: 26, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'Germany'], club: 'Udinese', morale: 85, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
   {id: 'b_akor_adams', name: 'Akor Adams', position: 'ST', assignedSlot: 'BENCH', ovr: 77, potential: 79, age: 26, jerseyNumber: 29, dualNations: 'Nigeria', club: 'Venezia FC', morale: 82, caps: 3, isCapLocked: true, isRecruit: false, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
   {id: 'b_fredrick', name: 'Benjamin Fredrick', position: 'CB', assignedSlot: 'BENCH', ovr: 73, potential: 84, age: 21, jerseyNumber: 27, dualNations: 'Nigeria', club: 'Brentford', morale: 80, caps: 5, isCapLocked: true, isRecruit: false, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
   {id: 'b_orban', name: 'Bright Orban', position: 'ST', assignedSlot: 'BENCH', ovr: 76, potential: 82, age: 22, jerseyNumber: 28, dualNations: 'Togo / Nigeria', club: 'Hoffenheim', morale: 78, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'Togo', fitness: 100, injuryWeeks: 0},
   {id: 'b1', name: 'Terem Moffi', position: 'ST', assignedSlot: 'BENCH', ovr: 78, potential: 81, age: 25, jerseyNumber: 19, dualNations: 'Nigeria', club: 'Nice', morale: 72, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'b2', name: 'Moses Simon', position: 'LW', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 28, jerseyNumber: 15, dualNations: 'Nigeria', club: 'Nantes', morale: 75, caps: 72, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b4', name: 'Joe Aribo', position: 'CM', assignedSlot: 'BENCH', ovr: 75, potential: 77, age: 27, jerseyNumber: 18, dualNations: 'Nigeria', club: 'Southampton', morale: 74, caps: 34, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b4', name: 'Joe Aribo', position: 'CM', assignedSlot: 'BENCH', ovr: 75, potential: 77, age: 27, jerseyNumber: 18, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Southampton', morale: 74, caps: 34, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'b5', name: 'Raphael Onyedika', position: 'CDM', assignedSlot: 'BENCH', ovr: 78, potential: 84, age: 23, jerseyNumber: 16, dualNations: 'Nigeria', club: 'Club Brugge', morale: 82, caps: 9, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b6', name: 'Bright Osayi-Samuel', position: 'RB', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 26, jerseyNumber: 12, dualNations: 'Nigeria', club: 'Fenerbahçe', morale: 79, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b6', name: 'Bright Osayi-Samuel', position: 'RB', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 26, jerseyNumber: 12, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fenerbahçe', morale: 79, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   // 6 Tournament Reserves (Completes 26-Man Squad)
   {id: 'sb_uzoho', name: 'Francis Uzoho', position: 'GK', assignedSlot: 'RESERVE', ovr: 72, potential: 75, age: 25, jerseyNumber: 23, dualNations: 'Nigeria', club: 'Omonia', morale: 74, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
-  {id: 'b7', name: 'Semi Ajayi', position: 'CB', assignedSlot: 'RESERVE', ovr: 74, potential: 77, age: 30, jerseyNumber: 6, dualNations: 'Nigeria', club: 'West Brom', morale: 81, caps: 39, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b7', name: 'Semi Ajayi', position: 'CB', assignedSlot: 'RESERVE', ovr: 74, potential: 77, age: 30, jerseyNumber: 6, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'West Brom', morale: 81, caps: 39, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'b8', name: 'Bruno Onyemaechi', position: 'LB', assignedSlot: 'RESERVE', ovr: 75, potential: 77, age: 25, jerseyNumber: 13, dualNations: 'Nigeria', club: 'Boavista', morale: 76, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'r1', name: 'Chidozie Awaziem', position: 'CB', assignedSlot: 'RESERVE', ovr: 73, potential: 75, age: 27, jerseyNumber: 20, dualNations: 'Nigeria', club: 'Cincinnati', morale: 75, caps: 32, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'r2', name: 'Alhassan Yusuf', position: 'CM', assignedSlot: 'RESERVE', ovr: 73, potential: 79, age: 23, jerseyNumber: 24, dualNations: 'Nigeria', club: 'New England', morale: 77, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'r3', name: 'Nathan Tella', position: 'RW', assignedSlot: 'RESERVE', ovr: 78, potential: 82, age: 25, jerseyNumber: 17, dualNations: 'England / Nigeria', club: 'Leverkusen', morale: 80, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0},
+  {id: 'r3', name: 'Nathan Tella', position: 'RW', assignedSlot: 'RESERVE', ovr: 78, potential: 82, age: 25, jerseyNumber: 17, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Leverkusen', morale: 80, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0},
 ];
 
 // Standby / Unregistered Pool (Stored separately away from active 26 squad)
@@ -1610,7 +1875,7 @@ const INITIAL_STANDBY_PLAYERS: PlayerData[] = [
   {id: 'b3', name: 'Kelechi Iheanacho', position: 'ST', assignedSlot: 'STANDBY', ovr: 74, potential: 76, age: 27, jerseyNumber: 14, dualNations: 'Nigeria', club: 'Sevilla', morale: 68, caps: 55, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
   {id: 'r4', name: 'Umar Sadiq', position: 'ST', assignedSlot: 'STANDBY', ovr: 75, potential: 77, age: 27, jerseyNumber: 22, dualNations: 'Nigeria', club: 'Real Sociedad', morale: 70, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
   {id: 'sb_abubakar', name: 'Umar Abubakar', position: 'ST', assignedSlot: 'STANDBY', ovr: 70, potential: 80, age: 20, jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Famalicão', morale: 88, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
-  {id: 'sb_zadok', name: 'Zadok Yohanna', position: 'RW', assignedSlot: 'STANDBY', ovr: 70, potential: 84, age: 19, jerseyNumber: 31, dualNations: 'Nigeria', club: 'Brighton & Hove Albion', morale: 90, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'sb_zadok', name: 'Zadok Yohanna', position: 'RW', assignedSlot: 'STANDBY', ovr: 70, potential: 84, age: 19, jerseyNumber: 31, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Brighton & Hove Albion', morale: 90, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
 ];
 
 // Dual-National Prospects Database:
@@ -3725,6 +3990,20 @@ export default function App() {
     const total = startingSquad.reduce((sum, p) => sum + p.ovr, 0);
     return Math.round((total / startingSquad.length) * 10) / 10;
   }, [startingSquad]);
+
+  const chemistryLinks = useMemo(
+    () => getPitchChemistryLinks(startingSquad, currentFederation),
+    [startingSquad, currentFederation],
+  );
+  const chemistryCounts = useMemo(
+    () => ({
+      green: chemistryLinks.filter((link) => link.color === 'green').length,
+      yellow: chemistryLinks.filter((link) => link.color === 'yellow').length,
+      red: chemistryLinks.filter((link) => link.color === 'red').length,
+    }),
+    [chemistryLinks],
+  );
+  const squadStars = getSquadStarRating(squadRating);
 
   // Sync Score with Current Squad Rating (e.g. 78.5 rating = 785 points)
   useEffect(() => {
@@ -6424,9 +6703,9 @@ export default function App() {
         }
       `}</style>
 
-      {/* Background Audio (Afrobeat for Nigeria, Modern Sports Victory/Drumline for USA) */}
+      {/* Background Audio */}
       <BackgroundMusic
-        url={currentFederation === 'USA' ? USA_MUSIC_URL : NIGERIA_MUSIC_URL}
+        playlist={BACKGROUND_MUSIC_PLAYLIST}
         isPlaying={gameState.status === 'PLAYING' && !isGameMenuOpen}
         isMuted={isMusicMuted}
       />
@@ -6846,12 +7125,67 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 self-end sm:self-center">
+                <div className="flex items-center gap-4 self-end sm:self-center">
                   <div className="text-right">
-                    <span className="text-[10px] text-slate-400 block font-mono">Starting XI Average</span>
-                    <span className="text-base font-black text-yellow-400 font-mono">
-                      {squadRating.toFixed(1)} / {targetRating.toFixed(1)} OVR
+                    <span className="text-[10px] text-slate-400 block font-mono uppercase tracking-wide">
+                      Starting XI Average
                     </span>
+                    <div className="flex items-center justify-end gap-2 mt-0.5">
+                      <StarRating rating={squadStars} size={14} />
+                      <span className="text-2xl font-black text-yellow-400 font-mono leading-none">
+                        {squadRating.toFixed(0)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="hidden sm:block w-px h-10 bg-white/15" />
+                  <div className="text-right hidden sm:block">
+                    <span className="text-[10px] text-slate-400 block font-mono uppercase tracking-wide">
+                      Squad Harmony
+                    </span>
+                    <div className="flex items-center justify-end gap-2 mt-0.5">
+                      <span className="text-sm font-black text-emerald-300 font-mono leading-none">
+                        {squadHarmony}%
+                      </span>
+                      <span className="text-[9px] font-bold text-slate-300 font-mono">
+                        <span className="text-green-400">{chemistryCounts.green}</span>
+                        <span className="text-slate-500"> / </span>
+                        <span className="text-yellow-300">{chemistryCounts.yellow}</span>
+                        <span className="text-slate-500"> / </span>
+                        <span className="text-red-400">{chemistryCounts.red}</span>
+                      </span>
+                    </div>
+                    <div className="w-28 h-1.5 mt-1 rounded-full overflow-hidden flex bg-black/60 border border-white/10">
+                      <div
+                        className="h-full bg-green-500"
+                        style={{
+                          width: `${
+                            chemistryLinks.length
+                              ? (chemistryCounts.green / chemistryLinks.length) * 100
+                              : 0
+                          }%`,
+                        }}
+                      />
+                      <div
+                        className="h-full bg-yellow-400"
+                        style={{
+                          width: `${
+                            chemistryLinks.length
+                              ? (chemistryCounts.yellow / chemistryLinks.length) * 100
+                              : 0
+                          }%`,
+                        }}
+                      />
+                      <div
+                        className="h-full bg-red-500"
+                        style={{
+                          width: `${
+                            chemistryLinks.length
+                              ? (chemistryCounts.red / chemistryLinks.length) * 100
+                              : 0
+                          }%`,
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -8189,7 +8523,7 @@ export default function App() {
                 <div className="relative z-10 flex items-start justify-between gap-3 bg-black/70 text-white px-4 py-3 border-b border-white/15">
                   <div>
                     <div className="text-[10px] font-black uppercase tracking-[0.2em] text-yellow-300">
-                      Player Bio · {theme.rarityLabel}
+                      Player Bio · {formatPositionName(bioPlayer.position)}
                     </div>
                     <div className="text-lg md:text-xl font-black leading-tight">
                       {bioPlayer.name}
@@ -8228,7 +8562,7 @@ export default function App() {
                     <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {[
                         ['Full Name', bioPlayer.name],
-                        ['Position', bioPlayer.position],
+                        ['Position', formatPositionName(bioPlayer.position)],
                         ['Age', `${bioPlayer.age}`],
                         ['Club', bioPlayer.club],
                         ['Squad Role', bioPlayer.assignedSlot || '—'],
@@ -8236,7 +8570,9 @@ export default function App() {
                         [
                           'Other Positions',
                           alternatePositions.length
-                            ? alternatePositions.join(', ')
+                            ? alternatePositions
+                                .map(formatPositionName)
+                                .join(', ')
                             : 'None listed',
                         ],
                         ['Caps', `${bioPlayer.caps}${bioPlayer.isCapLocked ? ' · Locked' : ''}`],
@@ -8279,6 +8615,12 @@ export default function App() {
                       </span>
                     )}
                   </div>
+                  {connectedCountries.length > 1 && (
+                    <div className="text-[10px] text-slate-300 mt-1.5 font-medium">
+                      Former and current eligibilities stay listed here even after a
+                      player is cap-locked.
+                    </div>
+                  )}
 
                   <div
                     className={`mt-3 rounded-xl border px-3 py-2.5 ${moraleMeta.tone}`}>
