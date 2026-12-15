@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {getConfig} from './constants';
-import {getCardTheme, getPlayerPhotoUrl} from './playerPortraits';
+import {getCardTheme, getPlayerPhotoUrls} from './playerPortraits';
 import BackgroundMusic from './utils/BackgroundMusic';
 import {
   createFixedStepper,
@@ -637,8 +637,8 @@ export function PlayerFitnessBar({
 
 /**
  * Player Portrait Component
- * Prioritizes verified real-player FIFACM headshots, gracefully falling back
- * to a clean athletic silhouette SVG if an image is unavailable or fails to load.
+ * Prioritizes verified real-player FIFACM headshots, falls back to secondary
+ * portrait sources (e.g. hs-data), then to a clean athletic silhouette SVG.
  */
 export function ImageWithFallback({
   player,
@@ -659,12 +659,14 @@ export function ImageWithFallback({
   alt?: string;
   allowGeneratedFallback?: boolean;
 }) {
-  const photoUrl = getPlayerPhotoUrl(player.name);
+  const photoUrls = getPlayerPhotoUrls(player.name);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const photoUrl = photoUrls.find(url => failedUrl !== url);
 
-  if (photoUrl && failedUrl !== photoUrl) {
+  if (photoUrl) {
     return (
       <img
+        key={photoUrl}
         src={photoUrl}
         alt={alt || player.name}
         loading="lazy"

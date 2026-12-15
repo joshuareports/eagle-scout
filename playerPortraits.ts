@@ -102,9 +102,31 @@ export const PLAYER_FIFACM_IDS: Record<string, number> = {
   'Zavier Gozo': 278875,
 };
 
+/**
+ * Secondary portrait source (hs-data) for players missing a verified FIFACM ID.
+ * These are used as fallbacks when the primary source is unavailable.
+ */
+export const PLAYER_FALLBACK_PHOTO_URLS: Record<string, string> = {
+  'Landon Emenalo': 'https://s.hs-data.com/gfx/person/cropped/250x250/947684.png?fallback=male',
+  'Wesley Okoduwa': 'https://s.hs-data.com/gfx/person/cropped/250x250/951883.png?fallback=male',
+};
+
 export function getPlayerPhotoUrl(name: string): string | null {
   const id = PLAYER_FIFACM_IDS[name];
   return id ? `https://cdn.fifacm.com/content/media/imgs/fc27/players/p${id}.png?v=32` : null;
+}
+
+/**
+ * Ordered photo sources for a player: primary (FIFACM) then any known fallback.
+ * This lets the UI retry with the next source when an image fails to load.
+ */
+export function getPlayerPhotoUrls(name: string): string[] {
+  const urls: string[] = [];
+  const primary = getPlayerPhotoUrl(name);
+  if (primary) urls.push(primary);
+  const fallback = PLAYER_FALLBACK_PHOTO_URLS[name];
+  if (fallback && !urls.includes(fallback)) urls.push(fallback);
+  return urls;
 }
 
 export type CardTier = 'gold' | 'silver' | 'bronze';
