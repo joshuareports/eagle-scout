@@ -1,0 +1,9189 @@
+// tslint:disable
+/* eslint-disable */
+import {
+  Activity,
+  AlertTriangle,
+  Award,
+  Calendar,
+  CheckCircle,
+  ChevronRight,
+  Clock,
+  Compass,
+  FileText,
+  Flag,
+  Flame,
+  Gamepad,
+  HelpCircle,
+  Info,
+  Lock,
+  Menu as MenuIcon,
+  MessageSquare,
+  Play,
+  RotateCw,
+  Shield,
+  Sparkles,
+  Star,
+  Trophy,
+  Unlock,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+  Zap,
+} from 'lucide-react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {getConfig} from './constants';
+import BackgroundMusic from './utils/BackgroundMusic';
+import {
+  createFixedStepper,
+  drawBackground,
+  formatTime,
+  gameAudio,
+  GameState,
+  MenuOverlay,
+  Overlay,
+  prepareCanvas,
+  useAssets,
+  useInput,
+  useIsMobile,
+} from './utils/helper';
+import {
+  usePlayground,
+  usePlaygroundGameLifecycle,
+  useRpc,
+} from './utils/usePlayground';
+
+// Primary Soundtracks (Afrobeat for Nigeria, Victory Drumline for USA)
+const NIGERIA_MUSIC_URL = 'assets/audio/bgm_manager_theme.mp3';
+const USA_MUSIC_URL = 'assets/audio/bgm_usa.mp3';
+
+// Mini SVG Flags for Crisp, Platform-Agnostic Display
+export const renderMiniFlagSvg = (country: string) => {
+  switch (country.trim().toLowerCase()) {
+    case 'england':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="36" fill="#ffffff" />
+          <rect x="25" width="10" height="36" fill="#ce1124" />
+          <rect y="13" width="60" height="10" fill="#ce1124" />
+        </svg>
+      );
+    case 'nigeria':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="20" height="36" fill="#008751" />
+          <rect x="20" width="20" height="36" fill="#ffffff" />
+          <rect x="40" width="20" height="36" fill="#008751" />
+        </svg>
+      );
+    case 'france':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="20" height="36" fill="#002395" />
+          <rect x="20" width="20" height="36" fill="#ffffff" />
+          <rect x="40" width="20" height="36" fill="#ed2939" />
+        </svg>
+      );
+    case 'germany':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="12" fill="#000000" />
+          <rect y="12" width="60" height="12" fill="#dd0000" />
+          <rect y="24" width="60" height="12" fill="#ffce00" />
+        </svg>
+      );
+    case 'spain':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="9" fill="#aa151b" />
+          <rect y="9" width="60" height="18" fill="#f1bf00" />
+          <rect y="27" width="60" height="9" fill="#aa151b" />
+        </svg>
+      );
+    case 'italy':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="20" height="36" fill="#009246" />
+          <rect x="20" width="20" height="36" fill="#ffffff" />
+          <rect x="40" width="20" height="36" fill="#ce2b37" />
+        </svg>
+      );
+    case 'netherlands':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="12" fill="#ae1c28" />
+          <rect y="12" width="60" height="12" fill="#ffffff" />
+          <rect y="24" width="60" height="12" fill="#21468b" />
+        </svg>
+      );
+    case 'usa':
+    case 'united states':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="36" fill="#b22234" />
+          <rect y="6" width="60" height="6" fill="#ffffff" />
+          <rect y="18" width="60" height="6" fill="#ffffff" />
+          <rect y="30" width="60" height="6" fill="#ffffff" />
+          <rect width="24" height="20" fill="#3c3b6e" />
+        </svg>
+      );
+    case 'canada':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="15" height="36" fill="#ff0000" />
+          <rect x="15" width="30" height="36" fill="#ffffff" />
+          <rect x="45" width="15" height="36" fill="#ff0000" />
+          <polygon points="30,8 33,16 38,15 35,20 37,25 30,23 23,25 25,20 22,15 27,16" fill="#ff0000" />
+        </svg>
+      );
+    case 'austria':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="12" fill="#ed2939" />
+          <rect y="12" width="60" height="12" fill="#ffffff" />
+          <rect y="24" width="60" height="12" fill="#ed2939" />
+        </svg>
+      );
+    case 'togo':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="7.2" fill="#006a4e" />
+          <rect y="7.2" width="60" height="7.2" fill="#ffce00" />
+          <rect y="14.4" width="60" height="7.2" fill="#006a4e" />
+          <rect y="21.6" width="60" height="7.2" fill="#ffce00" />
+          <rect y="28.8" width="60" height="7.2" fill="#006a4e" />
+          <rect width="24" height="21.6" fill="#d21034" />
+          <polygon points="12,4 14,10 20,10 15,13.5 17,19 12,15.5 7,19 9,13.5 4,10 10,10" fill="#ffffff" />
+        </svg>
+      );
+    case 'japan':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="36" fill="#ffffff" />
+          <circle cx="30" cy="18" r="10" fill="#bc002d" />
+        </svg>
+      );
+    case 'mexico':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="20" height="36" fill="#006847" />
+          <rect x="20" width="20" height="36" fill="#ffffff" />
+          <rect x="40" width="20" height="36" fill="#ce1126" />
+          <circle cx="30" cy="18" r="3.5" fill="#8a6d3b" />
+        </svg>
+      );
+    case 'lithuania':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="12" fill="#fdb913" />
+          <rect y="12" width="60" height="12" fill="#006a44" />
+          <rect y="24" width="60" height="12" fill="#c1272d" />
+        </svg>
+      );
+    case 'belgium':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="20" height="36" fill="#000000" />
+          <rect x="20" width="20" height="36" fill="#ffd90c" />
+          <rect x="40" width="20" height="36" fill="#f31830" />
+        </svg>
+      );
+    case 'colombia':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="18" fill="#fcd116" />
+          <rect y="18" width="60" height="9" fill="#003893" />
+          <rect y="27" width="60" height="9" fill="#ce1126" />
+        </svg>
+      );
+    case 'brazil':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="36" fill="#009739" />
+          <polygon points="30,5 54,18 30,31 6,18" fill="#fedd00" />
+          <circle cx="30" cy="18" r="7" fill="#012169" />
+        </svg>
+      );
+    case 'norway':
+      return (
+        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
+          <rect width="60" height="36" fill="#ba0c2f" />
+          <rect x="15" width="10" height="36" fill="#ffffff" />
+          <rect y="13" width="60" height="10" fill="#ffffff" />
+          <rect x="17" width="6" height="36" fill="#00205b" />
+          <rect y="15" width="60" height="6" fill="#00205b" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+};
+
+export const COUNTRY_FLAG_CONFIG: Record<
+  string,
+  {emoji: string; code: string; label: string; bg: string; border: string}
+> = {
+  Nigeria: {
+    emoji: '🇳🇬',
+    code: 'NGA',
+    label: 'Nigeria',
+    bg: 'bg-emerald-950/90',
+    border: 'border-emerald-500/80',
+  },
+  England: {
+    emoji: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    code: 'ENG',
+    label: 'England',
+    bg: 'bg-red-950/90',
+    border: 'border-red-400/80',
+  },
+  France: {
+    emoji: '🇫🇷',
+    code: 'FRA',
+    label: 'France',
+    bg: 'bg-blue-950/90',
+    border: 'border-blue-400/80',
+  },
+  Germany: {
+    emoji: '🇩🇪',
+    code: 'GER',
+    label: 'Germany',
+    bg: 'bg-stone-900/90',
+    border: 'border-amber-400/80',
+  },
+  Spain: {
+    emoji: '🇪🇸',
+    code: 'ESP',
+    label: 'Spain',
+    bg: 'bg-red-950/90',
+    border: 'border-yellow-400/80',
+  },
+  Italy: {
+    emoji: '🇮🇹',
+    code: 'ITA',
+    label: 'Italy',
+    bg: 'bg-emerald-950/90',
+    border: 'border-red-400/80',
+  },
+  Netherlands: {
+    emoji: '🇳🇱',
+    code: 'NED',
+    label: 'Netherlands',
+    bg: 'bg-orange-950/90',
+    border: 'border-orange-400/80',
+  },
+  USA: {
+    emoji: '🇺🇸',
+    code: 'USA',
+    label: 'USA',
+    bg: 'bg-blue-950/90',
+    border: 'border-red-400/80',
+  },
+  Canada: {
+    emoji: '🇨🇦',
+    code: 'CAN',
+    label: 'Canada',
+    bg: 'bg-red-950/90',
+    border: 'border-red-400/80',
+  },
+  Austria: {
+    emoji: '🇦🇹',
+    code: 'AUT',
+    label: 'Austria',
+    bg: 'bg-red-950/90',
+    border: 'border-red-400/80',
+  },
+  Togo: {
+    emoji: '🇹🇬',
+    code: 'TOG',
+    label: 'Togo',
+    bg: 'bg-emerald-950/90',
+    border: 'border-yellow-400/80',
+  },
+  Japan: {
+    emoji: '🇯🇵',
+    code: 'JPN',
+    label: 'Japan',
+    bg: 'bg-stone-900/90',
+    border: 'border-red-400/80',
+  },
+  Mexico: {
+    emoji: '🇲🇽',
+    code: 'MEX',
+    label: 'Mexico',
+    bg: 'bg-emerald-950/90',
+    border: 'border-red-500/80',
+  },
+  Lithuania: {
+    emoji: '🇱🇹',
+    code: 'LTU',
+    label: 'Lithuania',
+    bg: 'bg-amber-950/90',
+    border: 'border-yellow-400/80',
+  },
+  Belgium: {
+    emoji: '🇧🇪',
+    code: 'BEL',
+    label: 'Belgium',
+    bg: 'bg-stone-900/90',
+    border: 'border-amber-400/80',
+  },
+  Colombia: {
+    emoji: '🇨🇴',
+    code: 'COL',
+    label: 'Colombia',
+    bg: 'bg-yellow-950/90',
+    border: 'border-yellow-400/80',
+  },
+  Brazil: {
+    emoji: '🇧🇷',
+    code: 'BRA',
+    label: 'Brazil',
+    bg: 'bg-emerald-950/90',
+    border: 'border-yellow-400/80',
+  },
+  Croatia: {
+    emoji: '🇭🇷',
+    code: 'CRO',
+    label: 'Croatia',
+    bg: 'bg-red-950/90',
+    border: 'border-blue-400/80',
+  },
+  Denmark: {
+    emoji: '🇩🇰',
+    code: 'DEN',
+    label: 'Denmark',
+    bg: 'bg-red-950/90',
+    border: 'border-white/60',
+  },
+  Portugal: {
+    emoji: '🇵🇹',
+    code: 'POR',
+    label: 'Portugal',
+    bg: 'bg-emerald-950/90',
+    border: 'border-red-400/80',
+  },
+  Norway: {
+    emoji: '🇳🇴',
+    code: 'NOR',
+    label: 'Norway',
+    bg: 'bg-red-950/90',
+    border: 'border-blue-400/80',
+  },
+};
+
+/**
+ * Prominent Dual Flag Badge Component
+ * Displays national flags side-by-side with high-contrast rounded badges.
+ * If player is locked or committed exclusively to active nation, displays solely that nation.
+ */
+export function DualFlagBadges({
+  dualNations,
+  className = '',
+  showLabels = false,
+  size = 'md',
+  isLocked = false,
+  primaryNation,
+}: {
+  dualNations: string;
+  className?: string;
+  showLabels?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  isLocked?: boolean;
+  primaryNation?: 'Nigeria' | 'USA' | 'NIGERIA';
+}) {
+  const isUsaContext = primaryNation === 'USA' || (!primaryNation && dualNations.toLowerCase().includes('usa'));
+  const effectivePrimary = isUsaContext ? 'USA' : 'Nigeria';
+
+  // If permanently cap-locked or committed exclusively to primary nation, display ONLY primary nation flag
+  const effectiveDualNations = isLocked ? effectivePrimary : dualNations;
+
+  const rawNations = effectiveDualNations
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  // If only a foreign nation is listed (and not locked), append primary nation for dual-national presentation
+  const nations =
+    isLocked
+      ? [effectivePrimary]
+      : rawNations.length === 1 && rawNations[0] !== effectivePrimary
+      ? [...rawNations, effectivePrimary]
+      : rawNations;
+
+  const badgePadding =
+    size === 'sm'
+      ? 'px-1 py-0.5 text-[9px] gap-1'
+      : size === 'lg'
+      ? 'px-2 py-1 text-xs gap-1.5'
+      : 'px-1.5 py-0.5 text-[10px] gap-1';
+
+  return (
+    <div className={`inline-flex items-center gap-1 shrink-0 ${className}`}>
+      {nations.map((nation, idx) => {
+        const meta = COUNTRY_FLAG_CONFIG[nation] || {
+          emoji: '🏳️',
+          code: nation.slice(0, 3).toUpperCase(),
+          label: nation,
+          bg: 'bg-slate-900/90',
+          border: 'border-slate-600',
+        };
+        const svg = renderMiniFlagSvg(nation);
+
+        return (
+          <span
+            key={idx}
+            title={isLocked || nation === effectivePrimary ? `${effectivePrimary} International` : `${nation} Eligible`}
+            className={`inline-flex items-center ${badgePadding} rounded-md border font-black shadow-sm ${meta.bg} ${meta.border} text-white transition-transform hover:scale-105`}>
+            {svg}
+            <span className="leading-none text-xs">{meta.emoji}</span>
+            {showLabels && (
+              <span className="font-mono text-[9px] font-bold text-white/90">
+                {meta.code}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Visual Player Fatigue & Fitness Bar Component
+ * Color Coding:
+ *   - Green (80-100%): Fit & Sharp
+ *   - Yellow (50-79%): Slightly Fatigued
+ *   - Red (<50%): Unfit / Exhausted
+ *   - Injury Badge: Displays 🚑 [injuryName] ([weeks] matches)
+ */
+export function PlayerFitnessBar({
+  fitness = 100,
+  injuryWeeks = 0,
+  injuryName = '',
+  className = '',
+}: {
+  fitness?: number;
+  injuryWeeks?: number;
+  injuryName?: string;
+  className?: string;
+}) {
+  if (injuryWeeks > 0) {
+    return (
+      <div
+        className={`w-full flex items-center justify-center gap-1 bg-red-950 border border-red-500/90 px-1 py-0.5 rounded text-[8px] font-black text-red-200 shadow-sm animate-pulse ${className}`}
+        title={`Injured: ${injuryName} (${injuryWeeks} match${injuryWeeks > 1 ? 'es' : ''} out)`}>
+        <span>🚑</span>
+        <span className="truncate">{injuryName || 'Injured'} ({injuryWeeks}m)</span>
+      </div>
+    );
+  }
+
+  const isGreen = fitness >= 80;
+  const isYellow = fitness >= 50 && fitness < 80;
+  const barColor = isGreen
+    ? 'bg-emerald-400'
+    : isYellow
+    ? 'bg-amber-400'
+    : 'bg-red-500';
+  const textColor = isGreen
+    ? 'text-emerald-300'
+    : isYellow
+    ? 'text-amber-300'
+    : 'text-red-400';
+  const label = isGreen ? 'Fit & Sharp' : isYellow ? 'Fatigued' : 'Exhausted';
+
+  return (
+    <div
+      className={`w-full flex items-center gap-1 mt-0.5 ${className}`}
+      title={`Fitness: ${fitness}% (${label})`}>
+      <div className="flex-1 h-1.5 bg-black/80 rounded-full overflow-hidden border border-white/10">
+        <div
+          className={`h-full ${barColor} transition-all duration-300`}
+          style={{width: `${Math.max(6, fitness)}%`}}
+        />
+      </div>
+      <span className={`text-[8px] font-mono font-bold shrink-0 ${textColor}`}>
+        {fitness}%
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Dedicated Modern-Vector Player Avatar Component
+ * Relies directly on the dedicated modern-vector avatars:
+ *   - `avatar_staff`: Fair-skinned / European player avatar
+ *   - `avatar_emenalo`: Biracial / dreadlocks player avatar
+ *   - `avatar_ruffin`: Athletic dark / biracial player avatar
+ *   - `avatar_koleosho`: Dynamic winger avatar
+ *   - `avatar_ojea`: Hispanic / olive skin avatar
+ *   - `avatar_sanchez`: Hispanic / American midfielder avatar
+ */
+export function ImageWithFallback({
+  player,
+  assets,
+  className = '',
+  imgClassName = 'w-full h-full object-cover',
+  alt,
+}: {
+  player: {
+    id: string;
+    name: string;
+    assetKey?: string;
+  };
+  assets: Record<string, HTMLImageElement | null>;
+  className?: string;
+  imgClassName?: string;
+  alt?: string;
+}) {
+  const assetKey = player.assetKey || 'avatar_emenalo';
+  const imgObj = assets[assetKey] || assets['avatar_emenalo'];
+
+  if (imgObj && imgObj.src) {
+    return (
+      <img
+        src={imgObj.src}
+        alt={alt || player.name}
+        className={imgClassName}
+      />
+    );
+  }
+
+  return (
+    <div className={`flex items-center justify-center bg-slate-800 text-yellow-300 font-bold ${className}`}>
+      <span className="text-xs">{player.name.slice(0, 2).toUpperCase()}</span>
+    </div>
+  );
+}
+
+/**
+ * Dynamic Positional Competition Text Generator
+ * Injects contextually accurate player rivalries per federation and position,
+ * completely avoiding hardcoded foreign leaks (e.g. Lookman in USA mode).
+ */
+export const getPositionalCompetition = (
+  fed: 'NIGERIA' | 'USA',
+  pos: 'GK' | 'LB' | 'CB' | 'RB' | 'CDM' | 'CM' | 'LW' | 'ST' | 'RW',
+) => {
+  if (fed === 'USA') {
+    switch (pos) {
+      case 'RW':
+        return {
+          speech: `I won't sugarcoat it: on the right wing we have talents like Cole Campbell and Montrell Culbreath, plus senior competition. You won't be handed a walkover, but performance and form dictate starts.`,
+          summary: `Be transparent about competition with Cole Campbell & Montrell Culbreath on the right wing.`,
+        };
+      case 'LW':
+        return {
+          speech: `I won't sugarcoat it: on the left wing we have Christian Pulisic and Mathis Albert. You'll compete against top-tier quality, but rotation and form will earn your minutes.`,
+          summary: `Be transparent about competition with Christian Pulisic & Mathis Albert on the left wing.`,
+        };
+      case 'ST':
+        return {
+          speech: `I won't sugarcoat it: at striker we have Justin Ellis and Folarin Balogun. You won't be handed a walkover, but top form earns the starting #9 shirt.`,
+          summary: `Be transparent about competition with Justin Ellis & Folarin Balogun up front.`,
+        };
+      case 'CM':
+      case 'CDM':
+        return {
+          speech: `I won't sugarcoat it: in central midfield we have Weston McKennie, Benjamin Cremaschi, and Rokas Pukstas. You must earn your spot on merit.`,
+          summary: `Be transparent about competition with Weston McKennie & Benjamin Cremaschi in midfield.`,
+        };
+      case 'CB':
+        return {
+          speech: `I won't sugarcoat it: at center-back we have Neil Pierre and Josh Wynder anchoring the backline. You'll compete directly for starting minutes.`,
+          summary: `Be transparent about competition with Neil Pierre & Josh Wynder in central defense.`,
+        };
+      case 'LB':
+        return {
+          speech: `I won't sugarcoat it: at left-back we have Peyton Miller and Caleb Wiley. You'll compete on merit for the starting role.`,
+          summary: `Be transparent about competition with Peyton Miller & Caleb Wiley on the left flank.`,
+        };
+      case 'RB':
+        return {
+          speech: `I won't sugarcoat it: at right-back we have Frankie Westfield and Harbor Miller. You must earn your minutes on the pitch.`,
+          summary: `Be transparent about competition with Frankie Westfield & Harbor Miller at fullback.`,
+        };
+      case 'GK':
+        return {
+          speech: `I won't sugarcoat it: in goal we have Matt Turner and Chris Brady. You'll battle for the goalkeeper gloves based strictly on training and match form.`,
+          summary: `Be transparent about competition with Matt Turner & Chris Brady in goal.`,
+        };
+      default:
+        return {
+          speech: `I won't sugarcoat it: our squad has intense competition across all positions. You must earn your spot on merit.`,
+          summary: `Be transparent about squad competition. Earn your spot on merit.`,
+        };
+    }
+  } else {
+    // Nigeria
+    switch (pos) {
+      case 'ST':
+        return {
+          speech: `I won't lie to you—we have Victor Osimhen and Akor Adams up front. You won't be handed a walkover, but in our high-tempo system rotation is vital.`,
+          summary: `Be transparent about competition with Victor Osimhen & Akor Adams up front.`,
+        };
+      case 'LW':
+      case 'RW':
+        return {
+          speech: `I won't lie to you—we have Ademola Lookman and Samuel Chukwueze on the wings. You won't be handed a walkover, but our wide system demands relentless rotation.`,
+          summary: `Be transparent about competition with Ademola Lookman & Samuel Chukwueze on the flanks.`,
+        };
+      case 'CM':
+      case 'CDM':
+        return {
+          speech: `I won't lie to you—we have Alex Iwobi, Wilfred Ndidi, and Raphael Onyedika in midfield. You must earn your shirt on merit.`,
+          summary: `Be transparent about competition with Alex Iwobi & Wilfred Ndidi in midfield.`,
+        };
+      case 'CB':
+        return {
+          speech: `I won't lie to you—we have Calvin Bassey and Emmanuel Fernandez in central defense. You must earn your spot on merit.`,
+          summary: `Be transparent about competition with Calvin Bassey & Emmanuel Fernandez in central defense.`,
+        };
+      case 'LB':
+      case 'RB':
+        return {
+          speech: `I won't lie to you—we have Ola Aina and Zaidu Sanusi on the flanks. You must earn your starting fullback berth on merit.`,
+          summary: `Be transparent about competition with Ola Aina & Zaidu Sanusi at fullback.`,
+        };
+      case 'GK':
+        return {
+          speech: `I won't lie to you—we have Stanley Nwabali and Maduka Okoye in goal. You must earn the starting gloves on merit.`,
+          summary: `Be transparent about competition with Stanley Nwabali & Maduka Okoye in goal.`,
+        };
+      default:
+        return {
+          speech: `I won't lie to you—we have superstars like Osimhen, Lookman, and Bassey. You won't be handed a walkover, but form dictates starts.`,
+          summary: `Be transparent about competition with Osimhen & Lookman. Earn your spot on merit.`,
+        };
+    }
+  }
+};
+
+/**
+ * Normalizes club strings for accurate teammate chemistry matching across
+ * European & American leagues.
+ */
+export function normalizeClubName(clubStr: string): string {
+  const c = clubStr.toLowerCase();
+  if (c.includes('dortmund')) return 'dortmund';
+  if (c.includes('tottenham') || c.includes('spurs')) return 'tottenham';
+  if (c.includes('crystal palace') || c.includes('palace')) return 'crystal palace';
+  if (c.includes('everton')) return 'everton';
+  if (c.includes('brentford')) return 'brentford';
+  if (c.includes('chelsea')) return 'chelsea';
+  if (c.includes('hull')) return 'hull city';
+  if (c.includes('juventus')) return 'juventus';
+  if (c.includes('frankfurt')) return 'frankfurt';
+  if (c.includes('leverkusen')) return 'leverkusen';
+  if (c.includes('freiburg')) return 'freiburg';
+  if (c.includes('milan')) return 'milan';
+  if (c.includes('porto')) return 'porto';
+  if (c.includes('celtic')) return 'celtic';
+  if (c.includes('monaco')) return 'monaco';
+  if (c.includes('paris')) return 'paris fc';
+  if (c.includes('fulham')) return 'fulham';
+  if (c.includes('philadelphia')) return 'philadelphia';
+  if (c.includes('new england')) return 'new england';
+  if (c.includes('red bull')) return 'red bulls';
+  if (c.includes('stuttgart')) return 'stuttgart';
+  if (c.includes('monterrey')) return 'monterrey';
+  if (c.includes('anderlecht')) return 'anderlecht';
+  if (c.includes('lask')) return 'lask';
+  if (c.includes('antwerp')) return 'antwerp';
+  if (c.includes('stoke')) return 'stoke';
+  if (c.includes('leicester')) return 'leicester';
+  if (c.includes('copenhagen')) return 'copenhagen';
+  if (c.includes('oslo') || c.includes('kfum')) return 'oslo';
+  if (c.includes('wolves') || c.includes('wolverhampton')) return 'wolves';
+  if (c.includes('hoffenheim')) return 'hoffenheim';
+  if (c.includes('chicago')) return 'chicago';
+  if (c.includes('orlando')) return 'orlando';
+  if (c.includes('sounders') || c.includes('seattle')) return 'seattle';
+  if (c.includes('galaxy')) return 'la galaxy';
+  if (c.includes('roma')) return 'roma';
+  if (c.includes('bayern')) return 'bayern';
+  return c.replace(/fc|sc|cf|u21|u23|youth|\(.*?\)/gi, '').trim();
+}
+
+// 4-3-3 Position Types
+export type FormationPosition =
+  | 'GK'
+  | 'LB'
+  | 'CB1'
+  | 'CB2'
+  | 'RB'
+  | 'CDM'
+  | 'CM1'
+  | 'CM2'
+  | 'LW'
+  | 'ST'
+  | 'RW';
+
+export interface PlayerData {
+  id: string;
+  name: string;
+  position: 'GK' | 'LB' | 'CB' | 'RB' | 'CDM' | 'CM' | 'LW' | 'ST' | 'RW';
+  assignedSlot?: FormationPosition | 'BENCH' | 'RESERVE' | 'STANDBY';
+  ovr: number;
+  potential: number;
+  age: number;
+  jerseyNumber: number;
+  dualNations: string;
+  club: string;
+  morale: number; // 0 - 100
+  isRecruit?: boolean;
+  caps: number;
+  isCapLocked: boolean;
+  birthCountry?: string;
+  fitness: number; // 0 - 100 (Green: 80-100, Yellow: 50-79, Red: <50)
+  injuryWeeks?: number; // 0 = fit, 1-3 = matches sidelined
+  injuryName?: string;
+  promisedMinutes?: boolean;
+  assetKey?: string;
+  customImage?: string;
+  isOverage?: boolean;
+}
+
+export interface Prospect {
+  id: string;
+  name: string;
+  position: 'GK' | 'LB' | 'CB' | 'RB' | 'CDM' | 'CM' | 'LW' | 'ST' | 'RW';
+  preferredSlot: FormationPosition;
+  age: number;
+  ovr: number;
+  potential: number;
+  dualNations: string;
+  rivalNation: string;
+  club: string;
+  assetKey: string;
+  customImage?: string;
+  venue: 'dinner' | 'pitch';
+  preferredJersey: number;
+  demands: string;
+  personality: string;
+  interest: number; // 0 - 100
+  status: 'AVAILABLE' | 'STALLED' | 'COMMITTED_RIVAL' | 'SIGNED';
+  stalledWeeks: number;
+  scouted: boolean;
+  tier?: 'standard' | 'elite'; // Elite requires higher commitment / lower starting interest
+}
+
+export interface FriendlyOpponent {
+  id: string;
+  name: string;
+  flag: string;
+  baseOvr: number;
+  style: string;
+  keyStars: string;
+  difficulty: 'Normal' | 'Medium' | 'Hard' | 'Legendary';
+  description: string;
+  eligibleProspectIds: string[];
+}
+
+export interface MatchEvent {
+  minute: number;
+  type: 'GOAL' | 'OPP_GOAL' | 'CHANCE' | 'SAVE' | 'TACKLE' | 'CARD';
+  description: string;
+  scorer?: string;
+  assister?: string;
+}
+
+export interface PlayerMatchStat {
+  playerId: string;
+  name: string;
+  position: string;
+  ovr: number;
+  rating: number; // 6.0 - 10.0
+  goals: number;
+  assists: number;
+  cleanSheet: boolean;
+  isMOTM: boolean;
+  growth: number; // +0, +1, +2
+  newOvr: number;
+}
+
+export interface MatchResultData {
+  opponent: FriendlyOpponent;
+  tactic: string;
+  homeGoals: number;
+  awayGoals: number;
+  timeline: MatchEvent[];
+  playerStats: PlayerMatchStat[];
+  possession: number;
+  shotsHome: number;
+  shotsAway: number;
+  shotsOnTargetHome: number;
+  shotsOnTargetAway: number;
+  matchInjuries?: {playerId: string; name: string; type: string; weeks: number}[];
+}
+
+export interface DilemmaChoice {
+  id: string;
+  title: string;
+  subtitle: string;
+  coachReply: string;
+  playerReaction: string;
+  tone: 'authoritative' | 'diplomatic' | 'tactical';
+  consequenceText: string;
+  action: () => void;
+}
+
+export interface OfficeDilemma {
+  id: string;
+  type: 'PLAYING_TIME' | 'BROKEN_PROMISE' | 'EGO_CLASH' | 'TACTICAL';
+  title: string;
+  playerName: string;
+  playerRole: string;
+  assetKey: string;
+  situation: string;
+  speech: string;
+  choices: DilemmaChoice[];
+}
+
+// Initial Starting XI (4-3-3 System) with Updated Ratings & Potentials
+const INITIAL_STARTING_XI: PlayerData[] = [
+  {id: 'p_gk', name: 'Stanley Nwabali', position: 'GK', assignedSlot: 'GK', ovr: 69, potential: 74, age: 27, jerseyNumber: 1, dualNations: 'Nigeria', club: 'Chippa United', morale: 85, caps: 15, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_lb', name: 'Zaidu Sanusi', position: 'LB', assignedSlot: 'LB', ovr: 70, potential: 73, age: 26, jerseyNumber: 3, dualNations: 'Nigeria', club: 'Porto', morale: 80, caps: 22, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cb1', name: 'Calvin Bassey', position: 'CB', assignedSlot: 'CB1', ovr: 79, potential: 84, age: 24, jerseyNumber: 21, dualNations: 'Nigeria', club: 'Fulham', morale: 90, caps: 25, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cb2', name: 'Emmanuel Fernandez', position: 'CB', assignedSlot: 'CB2', ovr: 76, potential: 79, age: 23, jerseyNumber: 5, dualNations: 'Nigeria', club: 'Rangers', morale: 82, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_rb', name: 'Ola Aina', position: 'RB', assignedSlot: 'RB', ovr: 81, potential: 81, age: 27, jerseyNumber: 2, dualNations: 'Nigeria', club: 'Nottingham Forest', morale: 88, caps: 40, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cdm', name: 'Wilfred Ndidi', position: 'CDM', assignedSlot: 'CDM', ovr: 77, potential: 77, age: 27, jerseyNumber: 4, dualNations: 'Nigeria', club: 'Beşiktaş', morale: 85, caps: 58, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cm1', name: 'Alex Iwobi', position: 'CM', assignedSlot: 'CM1', ovr: 80, potential: 80, age: 28, jerseyNumber: 10, dualNations: 'Nigeria', club: 'Fulham', morale: 89, caps: 80, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cm2', name: 'Frank Onyeka', position: 'CM', assignedSlot: 'CM2', ovr: 76, potential: 77, age: 26, jerseyNumber: 8, dualNations: 'Nigeria', club: 'Coventry City', morale: 80, caps: 24, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_lw', name: 'Ademola Lookman', position: 'LW', assignedSlot: 'LW', ovr: 84, potential: 85, age: 26, jerseyNumber: 11, dualNations: 'Nigeria', club: 'Atalanta', morale: 92, caps: 26, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_st', name: 'Victor Osimhen', position: 'ST', assignedSlot: 'ST', ovr: 87, potential: 87, age: 25, jerseyNumber: 9, dualNations: 'Nigeria', club: 'Galatasaray', morale: 95, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_rw', name: 'Samuel Chukwueze', position: 'RW', assignedSlot: 'RW', ovr: 78, potential: 81, age: 25, jerseyNumber: 7, dualNations: 'Nigeria', club: 'AC Milan', morale: 84, caps: 38, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+];
+
+// Initial Bench & Reserves (Strict 26-Man Squad: 11 Starters + 9 Bench + 6 Reserves = 26 Total)
+// Includes Mandatory Backup Goalkeeper on the Bench!
+const INITIAL_BENCH_PLAYERS: PlayerData[] = [
+  // 9 Bench Substitutes (Active Matchday Bench - Must include at least 1 GK!)
+  {id: 'sb_okoye', name: 'Maduka Okoye', position: 'GK', assignedSlot: 'BENCH', ovr: 76, potential: 81, age: 24, jerseyNumber: 26, dualNations: 'Nigeria', club: 'Udinese', morale: 85, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'b_akor_adams', name: 'Akor Adams', position: 'ST', assignedSlot: 'BENCH', ovr: 77, potential: 79, age: 26, jerseyNumber: 29, dualNations: 'Nigeria', club: 'Venezia FC', morale: 82, caps: 3, isCapLocked: true, isRecruit: false, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
+  {id: 'b_fredrick', name: 'Benjamin Fredrick', position: 'CB', assignedSlot: 'BENCH', ovr: 73, potential: 84, age: 21, jerseyNumber: 27, dualNations: 'Nigeria', club: 'Brentford', morale: 80, caps: 5, isCapLocked: true, isRecruit: false, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
+  {id: 'b_orban', name: 'Bright Orban', position: 'ST', assignedSlot: 'BENCH', ovr: 76, potential: 82, age: 22, jerseyNumber: 28, dualNations: 'Togo / Nigeria', club: 'Hoffenheim', morale: 78, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'Togo', fitness: 100, injuryWeeks: 0},
+  {id: 'b1', name: 'Terem Moffi', position: 'ST', assignedSlot: 'BENCH', ovr: 78, potential: 81, age: 25, jerseyNumber: 19, dualNations: 'Nigeria', club: 'Nice', morale: 72, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b2', name: 'Moses Simon', position: 'LW', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 28, jerseyNumber: 15, dualNations: 'Nigeria', club: 'Nantes', morale: 75, caps: 72, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b4', name: 'Joe Aribo', position: 'CM', assignedSlot: 'BENCH', ovr: 75, potential: 77, age: 27, jerseyNumber: 18, dualNations: 'Nigeria', club: 'Southampton', morale: 74, caps: 34, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b5', name: 'Raphael Onyedika', position: 'CDM', assignedSlot: 'BENCH', ovr: 78, potential: 84, age: 23, jerseyNumber: 16, dualNations: 'Nigeria', club: 'Club Brugge', morale: 82, caps: 9, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b6', name: 'Bright Osayi-Samuel', position: 'RB', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 26, jerseyNumber: 12, dualNations: 'Nigeria', club: 'Fenerbahçe', morale: 79, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  // 6 Tournament Reserves (Completes 26-Man Squad)
+  {id: 'sb_uzoho', name: 'Francis Uzoho', position: 'GK', assignedSlot: 'RESERVE', ovr: 72, potential: 75, age: 25, jerseyNumber: 23, dualNations: 'Nigeria', club: 'Omonia', morale: 74, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'b7', name: 'Semi Ajayi', position: 'CB', assignedSlot: 'RESERVE', ovr: 74, potential: 77, age: 30, jerseyNumber: 6, dualNations: 'Nigeria', club: 'West Brom', morale: 81, caps: 39, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b8', name: 'Bruno Onyemaechi', position: 'LB', assignedSlot: 'RESERVE', ovr: 75, potential: 77, age: 25, jerseyNumber: 13, dualNations: 'Nigeria', club: 'Boavista', morale: 76, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'r1', name: 'Chidozie Awaziem', position: 'CB', assignedSlot: 'RESERVE', ovr: 73, potential: 75, age: 27, jerseyNumber: 20, dualNations: 'Nigeria', club: 'Cincinnati', morale: 75, caps: 32, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'r2', name: 'Alhassan Yusuf', position: 'CM', assignedSlot: 'RESERVE', ovr: 73, potential: 79, age: 23, jerseyNumber: 24, dualNations: 'Nigeria', club: 'New England', morale: 77, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'r3', name: 'Nathan Tella', position: 'RW', assignedSlot: 'RESERVE', ovr: 78, potential: 82, age: 25, jerseyNumber: 17, dualNations: 'England / Nigeria', club: 'Leverkusen', morale: 80, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0},
+];
+
+// Standby / Unregistered Pool (Stored separately away from active 26 squad)
+const INITIAL_STANDBY_PLAYERS: PlayerData[] = [
+  {id: 'b3', name: 'Kelechi Iheanacho', position: 'ST', assignedSlot: 'STANDBY', ovr: 74, potential: 76, age: 27, jerseyNumber: 14, dualNations: 'Nigeria', club: 'Sevilla', morale: 68, caps: 55, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'r4', name: 'Umar Sadiq', position: 'ST', assignedSlot: 'STANDBY', ovr: 75, potential: 77, age: 27, jerseyNumber: 22, dualNations: 'Nigeria', club: 'Real Sociedad', morale: 70, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'sb_abubakar', name: 'Umar Abubakar', position: 'ST', assignedSlot: 'STANDBY', ovr: 70, potential: 80, age: 20, jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Famalicão', morale: 88, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'sb_zadok', name: 'Zadok Yohanna', position: 'RW', assignedSlot: 'STANDBY', ovr: 70, potential: 84, age: 19, jerseyNumber: 31, dualNations: 'Nigeria', club: 'Brighton & Hove Albion', morale: 90, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+];
+
+// Dual-National Prospects Database:
+// Generic Reusable Archetypes used as Placeholders:
+// avatar_staff: Generic fair-skinned male player avatar
+// avatar_emenalo: Generic biracial/black player with tapered dreadlocks
+// avatar_ruffin: Generic athletic dark/biracial player avatar
+// avatar_koleosho: Generic dynamic winger avatar
+// avatar_ojea: Generic hispanic/olive skin avatar
+// Any player can have a real PNG dropped into /images/{player_id}.png or /images/{player_name}.png!
+const INITIAL_PROSPECTS: Prospect[] = [
+  {
+    id: 'pr_noah_atubolu',
+    name: 'Noah Atubolu',
+    position: 'GK',
+    preferredSlot: 'GK',
+    age: 23,
+    ovr: 81,
+    potential: 89,
+    dualNations: 'Germany / Nigeria',
+    rivalNation: 'Germany',
+    club: 'SC Freiburg',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 1,
+    demands: 'Demands guaranteed starting #1 goalkeeper spot and clear long-term international faith over the DFB.',
+    personality: 'Colossal 81 OVR Bundesliga #1 shot-stopper with electric reaction times, commanding reach, and world-class potential.',
+    interest: 18, // Super Hard / Elite Tier
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_nwaneri',
+    name: 'Ethan Nwaneri',
+    position: 'RW',
+    preferredSlot: 'RW',
+    age: 19,
+    ovr: 80,
+    potential: 86,
+    dualNations: 'England / Nigeria',
+    rivalNation: 'England',
+    club: 'Borussia Dortmund',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 11,
+    demands: 'Demands an attacking playmaker role and direct pathway into the senior starting line-up.',
+    personality: 'Electric teen phenom with lethal technique and composure under pressure at Borussia Dortmund.',
+    interest: 35,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_tyrique_george',
+    name: 'Tyrique George',
+    position: 'RW',
+    preferredSlot: 'RW',
+    age: 19,
+    ovr: 79,
+    potential: 85,
+    dualNations: 'England / Nigeria',
+    rivalNation: 'England',
+    club: 'Everton',
+    assetKey: 'avatar_ruffin',
+    venue: 'dinner',
+    preferredJersey: 7,
+    demands: 'Demands prestigious winger role and freedom to cut inside to unleash shots.',
+    personality: 'Powerful direct winger at Everton boasting thunderous strikes and relentless pressing.',
+    interest: 35,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_nnamdi_collins',
+    name: 'Nnamdi Collins',
+    position: 'CB',
+    preferredSlot: 'CB1',
+    age: 22,
+    ovr: 79,
+    potential: 85,
+    dualNations: 'Germany / Nigeria',
+    rivalNation: 'Germany',
+    club: 'Eintracht Frankfurt',
+    assetKey: 'avatar_ruffin',
+    venue: 'pitch',
+    preferredJersey: 5,
+    demands: 'Born Jan 10, 2004 (6 ft 2 in). Demands fast-track pathway to starting center-back role.',
+    personality: 'Electrifying 6 ft 2 in Bundesliga defender renowned for recovery pace and elite tactical reading.',
+    interest: 42,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_tomori',
+    name: 'Fikayo Tomori',
+    position: 'CB',
+    preferredSlot: 'CB1',
+    age: 28,
+    ovr: 78,
+    potential: 81,
+    dualNations: 'England / Canada / Nigeria',
+    rivalNation: 'England',
+    club: 'AC Milan',
+    assetKey: 'avatar_ruffin',
+    venue: 'dinner',
+    preferredJersey: 5,
+    demands: 'Tri-national eligible! Born in Calgary (Canada 🇨🇦), raised in England 🏴, heritage Nigeria 🇳🇬. Canada Soccer and England FA are actively pursuing him. Demands backline cornerstone status.',
+    personality: 'Speedy, disciplined Serie A champion defender eligible for England, Canada, and Nigeria. Bidding war heating up!',
+    interest: 38,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_tosin_adarabioyo',
+    name: 'Tosin Adarabioyo',
+    position: 'CB',
+    preferredSlot: 'CB2',
+    age: 29,
+    ovr: 78,
+    potential: 81,
+    dualNations: 'England / Nigeria',
+    rivalNation: 'England',
+    club: 'Tottenham Hotspur',
+    assetKey: 'avatar_emenalo',
+    venue: 'dinner',
+    preferredJersey: 4,
+    demands: 'Expects leadership role in central defense alongside Bassey to anchor the backline.',
+    personality: 'Towering 6 ft 5 in Tottenham defender with calm Premier League distribution and aerial dominance.',
+    interest: 42,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_iroegbunam',
+    name: 'Tim Iroegbunam',
+    position: 'CDM',
+    preferredSlot: 'CDM',
+    age: 23,
+    ovr: 78,
+    potential: 84,
+    dualNations: 'England / Nigeria',
+    rivalNation: 'England',
+    club: 'Hull City',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 4,
+    demands: 'Wants to anchor the central midfield alongside Ndidi in a double pivot.',
+    personality: 'Aggressive ball-winning midfielder at Hull City with quick transition passing.',
+    interest: 40,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_samu_aghehowa',
+    name: 'Samu Aghehowa',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 22,
+    ovr: 77,
+    potential: 87,
+    dualNations: 'Spain / Nigeria',
+    rivalNation: 'Spain',
+    club: 'FC Porto',
+    assetKey: 'avatar_ruffin',
+    venue: 'dinner',
+    preferredJersey: 9,
+    demands: 'Demands guarantee of immediate starting #9 status and massive media backing over Spain.',
+    personality: 'Colossal physical striker with blistering turn of pace, devastating finishing, and elite European pedigree.',
+    interest: 20, // Super Hard
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_honest_ahanor',
+    name: 'Honest Ahanor',
+    position: 'CB',
+    preferredSlot: 'CB2',
+    age: 18,
+    ovr: 77,
+    potential: 87,
+    dualNations: 'Italy / Nigeria',
+    rivalNation: 'Italy',
+    club: 'Crystal Palace',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 5,
+    demands: 'Requires a pivotal starting backline role. Heavily monitored by the FIGC for the Azzurri.',
+    personality: 'Prodigious left-footed central defender at Crystal Palace with sublime ball progression and immense tactical reading.',
+    interest: 20, // Super Hard
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_udogie',
+    name: 'Destiny Udogie',
+    position: 'LB',
+    preferredSlot: 'LB',
+    age: 22,
+    ovr: 77,
+    potential: 88,
+    dualNations: 'Italy / Nigeria',
+    rivalNation: 'Italy',
+    club: 'Tottenham Hotspur',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 3,
+    demands: 'Demands an inverted attacking left-back system with full license to surge forward.',
+    personality: 'Dynamic powerhouse fullback with world-class physical and defensive potential.',
+    interest: 30,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_chukwuemeka',
+    name: 'Carney Chukwuemeka',
+    position: 'CM',
+    preferredSlot: 'CM2',
+    age: 21,
+    ovr: 77,
+    potential: 83,
+    dualNations: 'England / Austria / Nigeria',
+    rivalNation: 'England',
+    club: 'Borussia Dortmund',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 8,
+    demands: 'TRI-NATIONAL PHENOM! Eligible for Nigeria 🇳🇬, England 🏴, and Austria 🇦🇹 (born in Eisenstadt). The Austrian ÖFB and English FA are knocking on his door with direct call-up guarantees.',
+    personality: 'Silky tri-national midfield conductor at Borussia Dortmund with great balance, dribbling range, and vision. Courting intense international interest.',
+    interest: 40,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_lesley_ugochukwu',
+    name: 'Lesley Ugochukwu',
+    position: 'CDM',
+    preferredSlot: 'CDM',
+    age: 22,
+    ovr: 76,
+    potential: 84,
+    dualNations: 'France / Nigeria',
+    rivalNation: 'France',
+    club: 'Chelsea',
+    assetKey: 'avatar_ruffin',
+    venue: 'pitch',
+    preferredJersey: 4,
+    demands: 'Wants anchor role in midfield to establish Super Eagles engine room dominance.',
+    personality: 'Dominant ball-winning midfield powerhouse at Chelsea with clean distribution and immense aerial reach.',
+    interest: 38,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_michael_kayode',
+    name: 'Michael Kayode',
+    position: 'RB',
+    preferredSlot: 'RB',
+    age: 20,
+    ovr: 76,
+    potential: 84,
+    dualNations: 'Italy / Nigeria',
+    rivalNation: 'Italy',
+    club: 'Brentford',
+    assetKey: 'avatar_koleosho',
+    venue: 'pitch',
+    preferredJersey: 2,
+    demands: 'Desires long-term right-back starting berth and international platform over Italy.',
+    personality: 'Explosive fullback at Brentford who scored the winning goal in the European U19 championship.',
+    interest: 38,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_jeff_ekhator',
+    name: 'Jeff Ekhator',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 19,
+    ovr: 76,
+    potential: 83,
+    dualNations: 'Italy / Nigeria',
+    rivalNation: 'Italy',
+    club: 'Juventus',
+    assetKey: 'avatar_ruffin',
+    venue: 'dinner',
+    preferredJersey: 19,
+    demands: 'Demands senior striker minutes and international project priority over Italian Azzurri call-ups.',
+    personality: 'Electric 19-year-old Juventus forward with lethal pace, sharp instincts, and dual Italian-Nigerian heritage.',
+    interest: 38,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_francis_onyeka',
+    name: 'Francis Onyeka',
+    position: 'CM',
+    preferredSlot: 'CM1',
+    age: 19,
+    ovr: 75,
+    potential: 83,
+    dualNations: 'Germany / Nigeria',
+    rivalNation: 'Germany',
+    club: 'Bayer Leverkusen',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 10,
+    demands: 'Expects creative midfield playmaking license and set-piece responsibilities.',
+    personality: 'Silky German-Nigerian attacking midfielder possessing rapid feet and sublime line-breaking passing.',
+    interest: 40,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_george_ilenikhena',
+    name: 'George Ilenikhena',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 19,
+    ovr: 74,
+    potential: 85,
+    dualNations: 'France / Nigeria',
+    rivalNation: 'France',
+    club: 'AS Monaco',
+    assetKey: 'avatar_koleosho',
+    venue: 'dinner',
+    preferredJersey: 9,
+    demands: 'Wants direct striker mentorship and promise of competitive minutes.',
+    personality: 'Dynamic young Champions League scorer with devastating penalty-box movement and power.',
+    interest: 38,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_prosper_peter',
+    name: 'Prosper Peter',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 19,
+    ovr: 70,
+    potential: 87,
+    dualNations: 'France / Nigeria',
+    rivalNation: 'France',
+    club: 'Angers SCO',
+    assetKey: 'avatar_ruffin',
+    venue: 'dinner',
+    preferredJersey: 9,
+    demands: 'Demands striking backup role behind Osimhen with guaranteed second-half substitution entries.',
+    personality: 'Explosive teenage forward with deadly instincts inside the 18-yard box and immense athletic potential.',
+    interest: 40,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_wisdom_mike',
+    name: 'Wisdom Mike',
+    position: 'LW',
+    preferredSlot: 'LW',
+    age: 19,
+    ovr: 69,
+    potential: 86,
+    dualNations: 'Germany / Nigeria',
+    rivalNation: 'Germany',
+    club: 'Club Brugge',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 11,
+    demands: 'Desires mentorship under Lookman and Osimhen plus structured developmental training.',
+    personality: 'Rapid German-Nigerian winger with scintillating 1v1 flair and high developmental ceiling.',
+    interest: 45,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_david_otorbi',
+    name: 'David Otorbi',
+    position: 'LW',
+    preferredSlot: 'LW',
+    age: 19,
+    ovr: 68,
+    potential: 81,
+    dualNations: 'Spain / Nigeria',
+    rivalNation: 'Spain',
+    club: 'Valencia CF',
+    assetKey: 'avatar_ruffin',
+    venue: 'dinner',
+    preferredJersey: 11,
+    demands: 'Demands clear development pathway into senior matchday squad and winger minutes.',
+    personality: 'Youngest debutant in Valencia history, endowed with electrifying burst speed and 1v1 dribbling.',
+    interest: 45,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_callum_olusesi',
+    name: 'Callum Olusesi',
+    position: 'CM',
+    preferredSlot: 'CM2',
+    age: 19,
+    ovr: 66,
+    potential: 85,
+    dualNations: 'England / Nigeria',
+    rivalNation: 'England',
+    club: 'Tottenham Hotspur',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 8,
+    demands: 'Desires long-term mentorship from Iwobi and promise of progressive international caps.',
+    personality: 'Dynamic all-round central midfielder at Tottenham Hotspur with high work-rate and outstanding technical ceiling.',
+    interest: 42,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_koleosho',
+    name: 'Luca Koleosho',
+    position: 'LW',
+    preferredSlot: 'LW',
+    age: 22,
+    ovr: 75,
+    potential: 84,
+    dualNations: 'Italy / Nigeria / USA',
+    rivalNation: 'Italy',
+    club: 'Paris FC',
+    assetKey: 'avatar_koleosho',
+    venue: 'dinner',
+    preferredJersey: 11,
+    demands: 'TRI-NATIONAL STAR: Eligible for Italy 🇮🇹, Nigeria 🇳🇬, and USA 🇺🇸! Demands starting winger role and World Cup showcase.',
+    personality: 'Explosive winger with blistering acceleration and devastating 1v1 dribbling taking on fullbacks.',
+    interest: 38,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_emenalo',
+    name: 'Landon Emenalo',
+    position: 'LB',
+    preferredSlot: 'LB',
+    age: 18,
+    ovr: 70,
+    potential: 85,
+    dualNations: 'England / USA / Nigeria',
+    rivalNation: 'England',
+    club: 'Celtic (on loan from Chelsea)',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 3,
+    demands: 'TRI-NATIONAL PHENOM: Eligible for England 🏴, USA 🇺🇸, and Nigeria 🇳🇬! Dynamic modern left-back pursuing regular senior international minutes.',
+    personality: 'Silky left-back with exceptional overlapping pace, defensive recovery, and vision. Son of Michael Emenalo.',
+    interest: 36,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_adeniran',
+    name: 'Samuel Adeniran',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 28,
+    ovr: 73,
+    potential: 77,
+    dualNations: 'Nigeria / USA',
+    rivalNation: 'USA',
+    club: 'LASK',
+    assetKey: 'avatar_ruffin',
+    venue: 'pitch',
+    preferredJersey: 19,
+    demands: 'Eligible for Nigeria 🇳🇬 and USA 🇺🇸. Age 28 physical striker with clear international pathway.',
+    personality: 'Physical Austrian Bundesliga striker boasting sharp instincts in the box and relentless pressing.',
+    interest: 42,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_okoduwa',
+    name: 'Wesley Okoduwa',
+    position: 'RB',
+    preferredSlot: 'RB',
+    age: 17,
+    ovr: 59,
+    potential: 83,
+    dualNations: 'England / USA / Nigeria',
+    rivalNation: 'England',
+    club: 'Wolverhampton Wanderers',
+    assetKey: 'avatar_ruffin',
+    venue: 'pitch',
+    preferredJersey: 2,
+    demands: 'TRI-NATIONAL PHENOM: Eligible for England 🏴, USA 🇺🇸, and Nigeria 🇳🇬! Demands pathway to senior caps.',
+    personality: 'Fastest young fullback in the Premier League system, son of former Nigeria international Emmanuel Okoduwa.',
+    interest: 40,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+];
+
+// Friendly Opponents Pool (Morocco, Congo, England, Spain, Italy, France, Germany, USA)
+// Note: Senegal removed per technical mandate.
+const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
+  {
+    id: 'morocco',
+    name: 'Morocco',
+    flag: '🇲🇦',
+    baseOvr: 83,
+    style: 'High Press & Technical Control',
+    keyStars: 'Hakimi, Brahim Díaz, Bounou',
+    difficulty: 'Medium',
+    description: 'Disciplined North African powerhouse renowned for resolute defense and fast technical wide overloads.',
+    eligibleProspectIds: [],
+  },
+  {
+    id: 'congo',
+    name: 'Congo DR',
+    flag: '🇨🇩',
+    baseOvr: 76,
+    style: 'Spirited Underdog & Agile Attackers',
+    keyStars: 'Yoane Wissa, Chancel Mbemba, Bakambu',
+    difficulty: 'Normal',
+    description: 'High-octane energetic team known for aggressive tackling, relentless pressing, and direct penalty-box raids.',
+    eligibleProspectIds: [],
+  },
+  {
+    id: 'england',
+    name: 'England',
+    flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    baseOvr: 88,
+    style: 'Disciplined Elite Technical Squad',
+    keyStars: 'Jude Bellingham, Harry Kane, Bukayo Saka',
+    difficulty: 'Legendary',
+    description: 'Tactically structured heavyweight with world-class midfield control. Fields unrecruited Anglo-Nigerian stars!',
+    eligibleProspectIds: [
+      'pr_nwaneri',
+      'pr_chukwuemeka',
+      'pr_tyrique_george',
+      'pr_iroegbunam',
+      'pr_callum_olusesi',
+      'pr_tosin_adarabioyo',
+      'pr_tomori',
+    ],
+  },
+  {
+    id: 'spain',
+    name: 'Spain',
+    flag: '🇪🇸',
+    baseOvr: 87,
+    style: 'Tiki-Taka & High-Octane Wingers',
+    keyStars: 'Lamine Yamal, Rodri, Nico Williams',
+    difficulty: 'Legendary',
+    description: 'European champions with suffocating ball circulation. Samu Aghehowa & David Otorbi suit up if unrecruited!',
+    eligibleProspectIds: ['pr_samu_aghehowa', 'pr_david_otorbi'],
+  },
+  {
+    id: 'italy',
+    name: 'Italy',
+    flag: '🇮🇹',
+    baseOvr: 86,
+    style: 'Catenaccio & Quick Wing Transitions',
+    keyStars: 'Nicolò Barella, Alessandro Bastoni, Federico Chiesa',
+    difficulty: 'Hard',
+    description: 'Four-time world champions with iron-clad defense. Udogie, Kayode, Ahanor & Ekhator bolster their lineup if not signed!',
+    eligibleProspectIds: ['pr_udogie', 'pr_michael_kayode', 'pr_honest_ahanor', 'pr_jeff_ekhator'],
+  },
+  {
+    id: 'france',
+    name: 'France',
+    flag: '🇫🇷',
+    baseOvr: 88,
+    style: 'Electrifying Pace & Physical Firepower',
+    keyStars: 'Kylian Mbappé, Aurélien Tchouaméni, Saliba',
+    difficulty: 'Legendary',
+    description: 'Lethal world-class transitions and raw physical power. Fields Peter, Ugochukwu & Ilenikhena against Nigeria!',
+    eligibleProspectIds: ['pr_prosper_peter', 'pr_lesley_ugochukwu', 'pr_george_ilenikhena'],
+  },
+  {
+    id: 'germany',
+    name: 'Germany',
+    flag: '🇩🇪',
+    baseOvr: 86,
+    style: 'Gegenpressing & Vertical Precision',
+    keyStars: 'Noah Atubolu (GK), Jamal Musiala, Florian Wirtz, Antonio Rüdiger',
+    difficulty: 'Hard',
+    description: 'Relentless gegenpress and vertical precision. Fields elite keeper Noah Atubolu in goal, Wisdom Mike, Francis Onyeka & Nnamdi Collins!',
+    eligibleProspectIds: ['pr_noah_atubolu', 'pr_wisdom_mike', 'pr_francis_onyeka', 'pr_nnamdi_collins'],
+  },
+  {
+    id: 'usa',
+    name: 'United States',
+    flag: '🇺🇸',
+    baseOvr: 81,
+    style: 'Olympic High-Intensity Press',
+    keyStars: 'Christian Pulisic, Cavan Sullivan, Weston McKennie',
+    difficulty: 'Medium',
+    description: 'Olympic U-23 squad with explosive young stars and dynamic transitions. Fields Koleosho, Emenalo & Okoduwa if unrecruited!',
+    eligibleProspectIds: ['pr_koleosho', 'pr_emenalo', 'pr_okoduwa'],
+  },
+];
+
+// =========================================================================
+// USA CAMPAIGN (OLYMPIC U-23 TEAM) DATABASE & CONSTANTS
+// Rule: Max 3 Overage Players (Age > 23) in 26-man tournament roster!
+// =========================================================================
+const INITIAL_STARTING_XI_USA: PlayerData[] = [
+  {id: 'us_gk', name: 'Matt Turner', position: 'GK', assignedSlot: 'GK', ovr: 76, potential: 76, age: 31, isOverage: true, jerseyNumber: 1, dualNations: 'USA', club: 'Crystal Palace', morale: 88, caps: 45, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_miller', name: 'Peyton Miller', position: 'LB', assignedSlot: 'LB', ovr: 72, potential: 84, age: 17, jerseyNumber: 12, dualNations: 'USA', club: 'New England Revolution', morale: 86, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cb1', name: 'Neil Pierre', position: 'CB', assignedSlot: 'CB1', ovr: 70, potential: 83, age: 17, jerseyNumber: 4, dualNations: 'USA', club: 'Philadelphia Union', morale: 92, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cb2', name: 'Josh Wynder', position: 'CB', assignedSlot: 'CB2', ovr: 71, potential: 80, age: 19, jerseyNumber: 5, dualNations: 'USA', club: 'New England Revolution', morale: 85, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_rb', name: 'Frankie Westfield', position: 'RB', assignedSlot: 'RB', ovr: 68, potential: 80, age: 19, jerseyNumber: 2, dualNations: 'USA', club: 'Philadelphia Union', morale: 84, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cdm', name: 'Benjamin Cremaschi', position: 'CDM', assignedSlot: 'CDM', ovr: 71, potential: 81, age: 19, jerseyNumber: 6, dualNations: 'Argentina / USA', club: 'Parma', morale: 88, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cm1', name: 'Weston McKennie', position: 'CM', assignedSlot: 'CM1', ovr: 81, potential: 82, age: 27, isOverage: true, jerseyNumber: 8, dualNations: 'USA', club: 'Juventus', morale: 92, caps: 56, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cm2', name: 'Rokas Pukstas', position: 'CM', assignedSlot: 'CM2', ovr: 74, potential: 82, age: 21, jerseyNumber: 16, dualNations: 'Lithuania / USA', club: 'Hajduk Split', morale: 88, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_lw', name: 'Christian Pulisic', position: 'LW', assignedSlot: 'LW', ovr: 84, potential: 85, age: 27, isOverage: true, jerseyNumber: 10, dualNations: 'Croatia / USA', club: 'AC Milan', morale: 95, caps: 73, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_st', name: 'Justin Ellis', position: 'ST', assignedSlot: 'ST', ovr: 69, potential: 83, age: 18, jerseyNumber: 9, dualNations: 'USA', club: 'Orlando City', morale: 86, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'us_rw', name: 'Cavan Sullivan', position: 'RW', assignedSlot: 'RW', ovr: 70, potential: 88, age: 16, jerseyNumber: 7, dualNations: 'Germany / USA', club: 'Philadelphia Union', morale: 94, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+];
+
+const INITIAL_BENCH_PLAYERS_USA: PlayerData[] = [
+  // 9 Bench Substitutes (Contains Mandatory Backup GK Chris Brady at Chicago Fire - all U-23)
+  {id: 'usb_brady', name: 'Chris Brady', position: 'GK', assignedSlot: 'BENCH', ovr: 69, potential: 76, age: 20, jerseyNumber: 25, dualNations: 'USA', club: 'Chicago Fire', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_albert', name: 'Mathis Albert', position: 'LW', assignedSlot: 'BENCH', ovr: 68, potential: 88, age: 16, jerseyNumber: 21, dualNations: 'USA', club: 'Borussia Dortmund', morale: 84, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_campbell', name: 'Cole Campbell', position: 'RW', assignedSlot: 'BENCH', ovr: 72, potential: 82, age: 19, jerseyNumber: 17, dualNations: 'Iceland / USA', club: 'SV Elversberg', morale: 86, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_hall', name: 'Julian Hall', position: 'ST', assignedSlot: 'BENCH', ovr: 67, potential: 84, age: 17, jerseyNumber: 11, dualNations: 'USA', club: 'New York Red Bulls', morale: 84, caps: 2, isCapLocked: false, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_gozo', name: 'Zavier Gozo', position: 'RW', assignedSlot: 'BENCH', ovr: 70, potential: 82, age: 18, jerseyNumber: 13, dualNations: 'USA', club: 'Crystal Palace', morale: 82, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_lb', name: 'Caleb Wiley', position: 'LB', assignedSlot: 'BENCH', ovr: 69, potential: 77, age: 20, jerseyNumber: 3, dualNations: 'USA', club: 'Preston North End', morale: 84, caps: 5, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_mehmeti', name: 'Adri Mehmeti', position: 'CM', assignedSlot: 'BENCH', ovr: 67, potential: 86, age: 16, jerseyNumber: 23, dualNations: 'USA', club: 'New York Red Bulls', morale: 82, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_harbor_miller', name: 'Harbor Miller', position: 'RB', assignedSlot: 'BENCH', ovr: 70, potential: 79, age: 19, jerseyNumber: 28, dualNations: 'USA', club: 'LA Galaxy', morale: 86, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_hawkins', name: 'Stuart Hawkins', position: 'CB', assignedSlot: 'BENCH', ovr: 67, potential: 80, age: 19, jerseyNumber: 30, dualNations: 'USA', club: 'Seattle Sounders', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+
+  // 6 Tournament Reserves (Completes 26-Man Squad - all U-23)
+  {id: 'usb_kochen', name: 'Diego Kochen', position: 'GK', assignedSlot: 'RESERVE', ovr: 69, potential: 87, age: 18, jerseyNumber: 24, dualNations: 'USA / Spain / Peru', club: 'Lyngby (on loan from Barcelona)', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_pepi', name: 'Ricardo Pepi', position: 'ST', assignedSlot: 'RESERVE', ovr: 77, potential: 82, age: 21, jerseyNumber: 19, dualNations: 'Mexico / USA', club: 'PSV Eindhoven', morale: 84, caps: 30, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_balogun', name: 'Folarin Balogun', position: 'ST', assignedSlot: 'RESERVE', ovr: 80, potential: 84, age: 23, jerseyNumber: 18, dualNations: 'England / Nigeria / USA', club: 'AS Monaco', morale: 85, caps: 17, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_bombino', name: 'Luca Bombino', position: 'LB', assignedSlot: 'RESERVE', ovr: 69, potential: 78, age: 19, jerseyNumber: 35, dualNations: 'USA / Italy', club: 'Stoke City', morale: 78, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Italy', fitness: 100, injuryWeeks: 0},
+  {id: 'usb_sanchez', name: 'Cooper Sanchez', position: 'CM', assignedSlot: 'RESERVE', ovr: 64, potential: 81, age: 17, jerseyNumber: 31, dualNations: 'USA / Mexico', club: 'Atlanta United', morale: 75, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Mexico', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_sanchez'},
+  {id: 'usb_torres', name: 'Ervin Torres', position: 'CM', assignedSlot: 'RESERVE', ovr: 63, potential: 80, age: 17, jerseyNumber: 32, dualNations: 'USA / Mexico', club: 'Austin FC', morale: 75, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Mexico', fitness: 100, injuryWeeks: 0},
+];
+
+const INITIAL_STANDBY_PLAYERS_USA: PlayerData[] = [
+  // Standby Cut-List: Contains already recruited Giorgio De Marzi (0 caps, Italy flight risk), overage stars and standby depth (Total Active = exactly 3 overage: Pulisic, McKennie, Turner)
+  {id: 'ussb_demarzi', name: 'Giorgio De Marzi', position: 'GK', assignedSlot: 'STANDBY', ovr: 59, potential: 82, age: 19, jerseyNumber: 38, dualNations: 'USA / Italy', club: 'AS Roma', morale: 80, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Italy', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_demarzi'},
+  {id: 'ussb_cardoso', name: 'Johnny Cardoso', position: 'CDM', assignedSlot: 'STANDBY', ovr: 81, potential: 84, age: 24, isOverage: true, jerseyNumber: 26, dualNations: 'USA', club: 'Real Betis', morale: 80, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_tolkin', name: 'John Tolkin', position: 'LB', assignedSlot: 'STANDBY', ovr: 75, potential: 77, age: 24, isOverage: true, jerseyNumber: 14, dualNations: 'USA', club: 'New York Red Bulls', morale: 80, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_luna', name: 'Diego Luna', position: 'CM', assignedSlot: 'STANDBY', ovr: 75, potential: 79, age: 24, isOverage: true, jerseyNumber: 20, dualNations: 'USA', club: 'Real Salt Lake', morale: 80, caps: 5, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_busio', name: 'Gianluca Busio', position: 'CM', assignedSlot: 'STANDBY', ovr: 75, potential: 80, age: 24, isOverage: true, jerseyNumber: 22, dualNations: 'Italy / USA', club: 'Venezia', morale: 80, caps: 13, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_mcglynn', name: 'Jack McGlynn', position: 'CM', assignedSlot: 'STANDBY', ovr: 72, potential: 80, age: 24, isOverage: true, jerseyNumber: 15, dualNations: 'USA', club: 'Stoke City', morale: 78, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_morris', name: 'Aidan Morris', position: 'CM', assignedSlot: 'STANDBY', ovr: 76, potential: 82, age: 24, isOverage: true, jerseyNumber: 27, dualNations: 'USA', club: 'Middlesbrough', morale: 80, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_aaronson', name: 'Paxten Aaronson', position: 'CM', assignedSlot: 'STANDBY', ovr: 73, potential: 81, age: 24, isOverage: true, jerseyNumber: 36, dualNations: 'USA', club: 'Colorado Rapids', morale: 78, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_arobinson', name: 'Antonee Robinson', position: 'LB', assignedSlot: 'STANDBY', ovr: 82, potential: 82, age: 27, isOverage: true, jerseyNumber: 33, dualNations: 'England / USA', club: 'Fulham', morale: 82, caps: 48, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_adams', name: 'Tyler Adams', position: 'CDM', assignedSlot: 'STANDBY', ovr: 80, potential: 81, age: 25, isOverage: true, jerseyNumber: 44, dualNations: 'USA', club: 'Bournemouth', morale: 80, caps: 42, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_dest', name: 'Sergiño Dest', position: 'RB', assignedSlot: 'STANDBY', ovr: 79, potential: 80, age: 24, isOverage: true, jerseyNumber: 37, dualNations: 'Netherlands / USA', club: 'PSV Eindhoven', morale: 80, caps: 33, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_richards', name: 'Chris Richards', position: 'CB', assignedSlot: 'STANDBY', ovr: 78, potential: 82, age: 24, isOverage: true, jerseyNumber: 29, dualNations: 'USA', club: 'Crystal Palace', morale: 80, caps: 23, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_akinmboni', name: 'Matai Akinmboni', position: 'CB', assignedSlot: 'STANDBY', ovr: 59, potential: 80, age: 18, jerseyNumber: 34, dualNations: 'USA / Nigeria', club: 'Dundee United (on loan from Bournemouth)', morale: 65, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
+];
+
+// USA Dual-National Prospects Database
+// Generic Reusable Archetypes used as Placeholders:
+// avatar_staff: Generic fair-skinned male player avatar (Nozawa, Staff, Bentt, West, Skovsgaard)
+// avatar_emenalo: Generic biracial/black player with tapered dreadlocks (Culbreath, Emenalo, McFarlane, Fields, Dills)
+// avatar_ruffin: Generic athletic dark/biracial player avatar (Adeniran, Chase, Ruffin, Okoduwa)
+// avatar_koleosho: Generic dynamic winger avatar (Koleosho)
+// avatar_ojea: Generic hispanic / olive skin avatar (Blesa, Ojea)
+// Place any PNG in /images/{player_id}.png or /images/{player_name}.png for effortless real portrait drop-in!
+const INITIAL_PROSPECTS_USA: Prospect[] = [
+  {
+    id: 'pr_us_nozawa',
+    name: 'Brandon Nozawa',
+    position: 'GK',
+    preferredSlot: 'GK',
+    age: 20,
+    ovr: 75,
+    potential: 84,
+    dualNations: 'USA / Japan',
+    rivalNation: 'Japan',
+    club: 'Royal Antwerp',
+    assetKey: 'avatar_staff',
+    venue: 'pitch',
+    preferredJersey: 1,
+    demands: 'Eligible for USA 🇺🇸 and Japan 🇯🇵 (NOT Belgium). Demands undisputed starting #1 GK spot. Heavily pursued by Japan Samurai Blue. Highly difficult to convince!',
+    personality: 'Colossal 75 OVR goalkeeper commanding the box in Belgium with rapid reflexes and distribution. High resistance to switching away from Japan!',
+    interest: 16,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_us_demarzi',
+    name: 'Giorgio De Marzi',
+    position: 'GK',
+    preferredSlot: 'GK',
+    age: 19,
+    ovr: 59,
+    potential: 82,
+    dualNations: 'USA / Italy',
+    rivalNation: 'Italy',
+    club: 'AS Roma',
+    assetKey: 'avatar_demarzi',
+    venue: 'pitch',
+    preferredJersey: 1,
+    demands: 'Already recruited to USA Olympic squad on Standby! 0 caps played — not locked yet. Retains active country-switch defection eligibility to Italy 🇮🇹 until capped in friendlies!',
+    personality: 'Agile 19-year-old AS Roma goalkeeper with lightning reflexes and dual Italian-American heritage. Unlocked defection eligibility to Italy until capped.',
+    interest: 85,
+    status: 'SIGNED',
+    stalledWeeks: 0,
+    scouted: true,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_prescott',
+    name: 'Leonard Prescott',
+    position: 'GK',
+    preferredSlot: 'GK',
+    age: 16,
+    ovr: 62,
+    potential: 88,
+    dualNations: 'USA / Germany',
+    rivalNation: 'Germany',
+    club: 'Bayern Munich',
+    assetKey: 'avatar_lightskin_short',
+    venue: 'pitch',
+    preferredJersey: 1,
+    demands: 'VERY HARD ELITE TARGET: 16-year-old phenom goalkeeper at Bayern Munich intensely monitored by the German DFB! Demands exceptional technical project, starting goalkeeper status, or club teammate leverage.',
+    personality: 'Sensational 16-year-old Bayern Munich goalkeeper possessing world-class reflexes, commanding aerial reach, and generational upside. Very, very hard to recruit!',
+    interest: 14,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_us_koleosho',
+    name: 'Luca Koleosho',
+    position: 'LW',
+    preferredSlot: 'LW',
+    age: 22,
+    ovr: 75,
+    potential: 84,
+    dualNations: 'Italy / Nigeria / USA',
+    rivalNation: 'Italy',
+    club: 'Paris FC',
+    assetKey: 'avatar_koleosho',
+    venue: 'dinner',
+    preferredJersey: 11,
+    demands: 'TRI-NATIONAL PHENOM: Eligible for Italy 🇮🇹, Nigeria 🇳🇬, and USA 🇺🇸! Closely integrated with Italian junior squads. Demands undisputed starting winger status.',
+    personality: 'Explosive winger with blistering acceleration and premier 1v1 dribbling. Extremely difficult target with immense European interest!',
+    interest: 18,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_us_blesa',
+    name: 'Jalen Blesa',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 25,
+    ovr: 73,
+    potential: 77,
+    dualNations: 'Spain / USA',
+    rivalNation: 'Spain',
+    club: 'Rio Ave',
+    assetKey: 'avatar_lightskin_short',
+    venue: 'pitch',
+    preferredJersey: 9,
+    demands: 'Eligible for Spain 🇪🇸 & USA 🇺🇸. Age 25 (overage player). Demands starting striker competition and clear Olympic role.',
+    personality: 'Dynamic center-forward playing in Portugal Primeira Liga with lethal finishing, physical box presence, and smart positioning.',
+    interest: 40,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_adeniran',
+    name: 'Samuel Adeniran',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 28,
+    ovr: 73,
+    potential: 77,
+    dualNations: 'Nigeria / USA',
+    rivalNation: 'Nigeria',
+    club: 'LASK',
+    assetKey: 'avatar_ruffin',
+    venue: 'pitch',
+    preferredJersey: 19,
+    demands: 'Eligible for Nigeria 🇳🇬 & USA 🇺🇸. Age 28 (overage player). Wants senior Olympic striking minutes and clear international pathway.',
+    personality: 'Powerful striker at LASK in the Austrian Bundesliga with imposing hold-up play, speed, and clinical box finishing.',
+    interest: 40,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_culbreath',
+    name: 'Montrell Culbreath',
+    position: 'RW',
+    preferredSlot: 'RW',
+    age: 19,
+    ovr: 72,
+    potential: 84,
+    dualNations: 'USA / Germany',
+    rivalNation: 'Germany',
+    club: 'Bayer Leverkusen',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 8,
+    demands: 'Demands developmental attacking right winger role and Olympic assurances over DFB junior squads.',
+    personality: 'Dynamic Bundesliga wonderkid winger possessing rapid transition dribbling, direct crossing, and German-American flair.',
+    interest: 38,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_emenalo',
+    name: 'Landon Emenalo',
+    position: 'LB',
+    preferredSlot: 'LB',
+    age: 18,
+    ovr: 70,
+    potential: 85,
+    dualNations: 'USA / England / Nigeria',
+    rivalNation: 'England',
+    club: 'Celtic (on loan from Chelsea)',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 3,
+    demands: 'TRI-NATIONAL PHENOM: Eligible for USA 🇺🇸, England 🏴, and Nigeria 🇳🇬! Celtic star on loan from Chelsea. Demands starting Olympic left-back competition.',
+    personality: 'Dynamic modern left-back with exceptional overlapping pace, defensive agility, and tactical intelligence. Son of Michael Emenalo.',
+    interest: 35,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_chase',
+    name: 'Anrie Chase',
+    position: 'CB',
+    preferredSlot: 'CB1',
+    age: 22,
+    ovr: 69,
+    potential: 78,
+    dualNations: 'USA / Japan',
+    rivalNation: 'Japan',
+    club: 'VfB Stuttgart',
+    assetKey: 'avatar_ruffin',
+    venue: 'pitch',
+    preferredJersey: 4,
+    demands: 'Demands starting Olympic center-back berth and long-term project faith over Japan JFA senior call-up.',
+    personality: 'Towering 6 ft 2 in Bundesliga defender with commanding aerial reach and physical dominance.',
+    interest: 42,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_ojea',
+    name: 'Noa Ojea',
+    position: 'LW',
+    preferredSlot: 'LW',
+    age: 18,
+    ovr: 62,
+    potential: 87,
+    dualNations: 'USA / Belgium / Spain',
+    rivalNation: 'Spain',
+    club: 'RSC Anderlecht',
+    assetKey: 'avatar_ojea',
+    venue: 'dinner',
+    preferredJersey: 11,
+    demands: 'ELITE TARGET: Eligible for USA 🇺🇸, Belgium 🇧🇪, and Spain 🇪🇸! Royal Spanish FA and Belgian FA in constant pursuit. Requires airtight tactical blueprint and medal ambition.',
+    personality: 'Sensational 18-year-old winger tearing up flanks with breathtaking 1v1 flair, pace, and elite European ceiling. High difficulty recruit!',
+    interest: 18,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_us_staff',
+    name: 'Alexander Staff',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 18,
+    ovr: 64,
+    potential: 82,
+    dualNations: 'USA / Germany',
+    rivalNation: 'Germany',
+    club: 'Eintracht Frankfurt',
+    assetKey: 'avatar_staff',
+    venue: 'dinner',
+    preferredJersey: 9,
+    demands: 'Desires striking backup role with guaranteed Olympic tournament substitution entries.',
+    personality: 'Lethal 18-year-old German-American attacking prospect with clinical finishing, versatility across the front line, and physical hold-up play.',
+    interest: 44,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_ruffin',
+    name: 'Paxon Ruffin',
+    position: 'RW',
+    preferredSlot: 'RW',
+    age: 16,
+    ovr: 64,
+    potential: 85,
+    dualNations: 'USA / Mexico',
+    rivalNation: 'Mexico',
+    club: 'CF Monterrey',
+    assetKey: 'avatar_ruffin',
+    venue: 'dinner',
+    preferredJersey: 7,
+    demands: 'ELITE TARGET: 16-year-old phenom starring for CF Monterrey in Liga MX! Heavily pursued by Mexico FMF with senior promises. Demands major offensive role.',
+    personality: 'Rapid 16-year-old Monterrey winger endowed with electrifying 1v1 flair, agility, and world-class potential.',
+    interest: 20,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_us_mcfarlane',
+    name: 'Christian McFarlane',
+    position: 'LB',
+    preferredSlot: 'LB',
+    age: 19,
+    ovr: 63,
+    potential: 83,
+    dualNations: 'USA / England',
+    rivalNation: 'England',
+    club: 'Leicester City (on loan from Manchester City)',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 3,
+    demands: 'Pursued by England FA. On loan from Manchester City at Leicester City. Demands Olympic left-back competition and offensive license.',
+    personality: 'High-speed, powerful 19-year-old modern fullback bound for Premier League stardom.',
+    interest: 41,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_bentt',
+    name: 'Luka Bentt',
+    position: 'CM',
+    preferredSlot: 'CM2',
+    age: 19,
+    ovr: 62,
+    potential: 79,
+    dualNations: 'Belgium / USA',
+    rivalNation: 'Belgium',
+    club: 'Brentford',
+    assetKey: 'avatar_lightskin_short',
+    venue: 'pitch',
+    preferredJersey: 16,
+    demands: 'Eligible for Belgium 🇧🇪 & USA 🇺🇸. Plays for Brentford senior squad. Needs convincing and guaranteed international development.',
+    personality: 'Clever central midfielder with smooth composure under pressure, distribution, and Premier League pedigree.',
+    interest: 34,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_west',
+    name: 'Liam West',
+    position: 'RW',
+    preferredSlot: 'RW',
+    age: 18,
+    ovr: 61,
+    potential: 78,
+    dualNations: 'USA / Norway',
+    rivalNation: 'Norway',
+    club: 'FC Copenhagen',
+    assetKey: 'avatar_lightskin_short',
+    venue: 'pitch',
+    preferredJersey: 17,
+    demands: 'Scandinavian-American right winger at FC Copenhagen. Wants Olympic exposure and senior international pathway over Norway.',
+    personality: 'Electric Scandinavian-American right winger endowed with blazing acceleration, pinpoint crossing, and creative 1v1 dribbling.',
+    interest: 46,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_skovsgaard',
+    name: 'Isaiah Skovsgaard',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 15,
+    ovr: 60,
+    potential: 87,
+    dualNations: 'USA / Norway',
+    rivalNation: 'Norway',
+    club: 'KFUM-Kameratene Oslo',
+    assetKey: 'avatar_lightskin_short',
+    venue: 'dinner',
+    preferredJersey: 9,
+    demands: 'ELITE TARGET: 15-year-old phenom at KFUM-Kameratene Oslo chased by Norway NFF. Demands long-term senior commitment and protected development.',
+    personality: 'Phenomenal teenage scoring sensation with clinical finishing instincts and world-class developmental upside.',
+    interest: 20,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'elite',
+  },
+  {
+    id: 'pr_us_okoduwa',
+    name: 'Wesley Okoduwa',
+    position: 'RB',
+    preferredSlot: 'RB',
+    age: 17,
+    ovr: 59,
+    potential: 83,
+    dualNations: 'USA / England / Nigeria',
+    rivalNation: 'England',
+    club: 'Wolverhampton Wanderers',
+    assetKey: 'avatar_ruffin',
+    venue: 'pitch',
+    preferredJersey: 2,
+    demands: 'TRI-NATIONAL PHENOM: Eligible for USA 🇺🇸, England 🏴, and Nigeria 🇳🇬! Demands pathway to senior Olympic minutes.',
+    personality: 'Electric Premier League debutant fullback endowed with top-tier recovery speed and dynamic overlapping.',
+    interest: 40,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_fields',
+    name: 'Jykese Fields',
+    position: 'ST',
+    preferredSlot: 'ST',
+    age: 19,
+    ovr: 58,
+    potential: 80,
+    dualNations: 'USA / Germany',
+    rivalNation: 'Germany',
+    club: 'TSG Hoffenheim',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 18,
+    demands: 'Position: ST. Desires central striker minutes and early Olympic international caps.',
+    personality: 'Clinical 19-year-old German-American center-forward with sharp penalty-box instincts and physical pressing.',
+    interest: 46,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_us_dills',
+    name: 'Marvin Dills',
+    position: 'RW',
+    preferredSlot: 'RW',
+    age: 19,
+    ovr: 57,
+    potential: 80,
+    dualNations: 'USA / Germany',
+    rivalNation: 'Germany',
+    club: 'Eintracht Frankfurt',
+    assetKey: 'avatar_emenalo',
+    venue: 'pitch',
+    preferredJersey: 21,
+    demands: 'Position: RW. Wants attacking right-winger pathway in the Olympic tournament cycle.',
+    personality: 'Speedy 19-year-old German-American right-winger developing in the Bundesliga academy system.',
+    interest: 46,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+];
+
+const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
+  {
+    id: 'mexico',
+    name: 'Mexico (Olympic U-23)',
+    flag: '🇲🇽',
+    baseOvr: 69.5,
+    style: 'High-Intensity Press & Fierce Rivalry',
+    keyStars: 'Mateo Chávez, Fidel Ambríz, Bryan González',
+    difficulty: 'Normal',
+    description: 'Concacaf arch-rivals! Electric El Tri Olympic squad with ferocious physical pressing. Pursuing Paxon Ruffin!',
+    eligibleProspectIds: ['pr_us_ruffin'],
+  },
+  {
+    id: 'japan',
+    name: 'Japan (Olympic U-23)',
+    flag: '🇯🇵',
+    baseOvr: 68.0,
+    style: 'Rapid Technical Passing & High Energy',
+    keyStars: 'Joel Chima Fujita, Mao Hosoya, Yu Hirakawa',
+    difficulty: 'Normal',
+    description: 'Samurai Blue Olympic squad fielding high technical speed and discipline. Brandon Nozawa & Anrie Chase feature for Japan if not recruited!',
+    eligibleProspectIds: ['pr_us_nozawa', 'pr_us_chase'],
+  },
+  {
+    id: 'nigeria',
+    name: 'Nigeria (Olympic U-23)',
+    flag: '🇳🇬',
+    baseOvr: 69.0,
+    style: 'Afro-Beat Explosive Attack',
+    keyStars: 'Benjamin Fredrick, Akor Adams, Bright Orban',
+    difficulty: 'Normal',
+    description: 'African powerhouse with blistering transitions and physical dominance. Pursuing Koleosho, Emenalo, Adeniran & Okoduwa!',
+    eligibleProspectIds: ['pr_us_koleosho', 'pr_us_emenalo', 'pr_us_okoduwa', 'pr_us_adeniran'],
+  },
+  {
+    id: 'norway',
+    name: 'Norway (Olympic U-23)',
+    flag: '🇳🇴',
+    baseOvr: 67.5,
+    style: 'Scandinavian Direct Attack & Counter-Press',
+    keyStars: 'Sverre Nypan, Antonio Nusa, Oscar Bobb',
+    difficulty: 'Normal',
+    description: 'Scandinavian talent pool sharing dual-nationals with the USA! Fields Isaiah Skovsgaard and Liam West if unrecruited!',
+    eligibleProspectIds: ['pr_us_skovsgaard', 'pr_us_west'],
+  },
+  {
+    id: 'italy',
+    name: 'Italy (Olympic U-23)',
+    flag: '🇮🇹',
+    baseOvr: 71.0,
+    style: 'Catenaccio & Tactical Balance',
+    keyStars: 'Cesare Casadei, Cher Ndour, Sebastiano Esposito',
+    difficulty: 'Medium',
+    description: 'Azzurri defensive discipline and rapid breaks. Luca Koleosho, Giorgio De Marzi and Luca Bombino are heavily pursued by Italy if uncapped!',
+    eligibleProspectIds: ['pr_us_koleosho', 'pr_us_demarzi'],
+  },
+  {
+    id: 'germany',
+    name: 'Germany (Olympic U-23)',
+    flag: '🇩🇪',
+    baseOvr: 73.0,
+    style: 'Gegenpressing & Vertical Precision',
+    keyStars: 'Brajan Gruda, Paul Wanner, Rocco Reitz',
+    difficulty: 'Medium',
+    description: 'Tactical titan with unrelenting gegenpressing. Features Prescott, Culbreath, Staff, Fields & Dills if unsigned!',
+    eligibleProspectIds: ['pr_us_prescott', 'pr_us_culbreath', 'pr_us_staff', 'pr_us_fields', 'pr_us_dills'],
+  },
+  {
+    id: 'spain',
+    name: 'Spain (Olympic U-23)',
+    flag: '🇪🇸',
+    baseOvr: 74.0,
+    style: 'Tiki-Taka & High-Octane Wingers',
+    keyStars: 'Fermín López, Samu Omorodion, Pablo Barrios',
+    difficulty: 'Hard',
+    description: 'Olympic gold medal contenders! Suffocating ball retention and rapid wide attacks. Pursuing Noa Ojea & Jalen Blesa!',
+    eligibleProspectIds: ['pr_us_ojea', 'pr_us_blesa'],
+  },
+  {
+    id: 'england',
+    name: 'England (Olympic U-23)',
+    flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    baseOvr: 74.0,
+    style: 'Disciplined Elite Technical Squad',
+    keyStars: 'Harvey Elliott, Rico Lewis, Jobe Bellingham',
+    difficulty: 'Hard',
+    description: 'Transatlantic clash! World-class technical youth and blistering wingers. Pursuing Landon Emenalo, Christian McFarlane & Wesley Okoduwa!',
+    eligibleProspectIds: ['pr_us_emenalo', 'pr_us_mcfarlane', 'pr_us_okoduwa'],
+  },
+];
+
+export default function App() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const tabContentRef = useRef<HTMLDivElement>(null);
+  const stepperRef = useRef<ReturnType<typeof createFixedStepper>>();
+  const lastCancelRef = useRef(false);
+
+  // GameSir / Xbox Gamepad Controller Integration State
+  const [isGamepadConnected, setIsGamepadConnected] = useState(false);
+  const [gamepadName, setGamepadName] = useState('GameSir / Xbox Controller');
+  const [showGamepadToast, setShowGamepadToast] = useState(false);
+  const toastTimeoutRef = useRef<number | null>(null);
+  const prevButtonsRef = useRef<boolean[]>([]);
+  const activeDirRef = useRef<'up' | 'down' | 'left' | 'right' | null>(null);
+  const dirStartTimeRef = useRef(0);
+  const lastRepeatTimeRef = useRef(0);
+
+  // Playground SDK Integration
+  const {sdk, isReady} = usePlayground();
+  const [exitChat] = useRpc<Record<string, unknown>, void>('ExitChat');
+
+  // Preload discovered assets
+  const ASSETS_MANIFEST: Record<string, string> = useMemo(
+    () => ({
+      coach_avatar: 'assets/images/coach_avatar.png',
+      coach_usa: 'assets/images/coach_usa.png',
+      dinner_restaurant_background:
+        'assets/images/dinner_restaurant_background.png',
+      training_pitch_background:
+        'assets/images/training_pitch_background.png',
+      player_agent_avatar: 'assets/images/player_agent_avatar.png',
+      signing_celebration_cutscene:
+        'assets/images/signing_celebration_cutscene.png',
+      jersey_kit_icon: 'assets/images/jersey_kit_icon.png',
+      prospect_forward: 'assets/images/prospect_forward.png',
+      tactical_clipboard_icon: 'assets/images/tactical_clipboard_icon.png',
+      prospect_defender: 'assets/images/prospect_defender.png',
+      prospect_midfielder: 'assets/images/prospect_midfielder.png',
+      office_background: 'assets/images/office_background.png',
+      eagle_soccer_logo: 'assets/images/eagle_soccer_logo.png',
+      avatar_staff: 'assets/images/avatar_staff.png',
+      avatar_ojea: 'assets/images/avatar_ojea.png',
+      avatar_sanchez: 'assets/images/avatar_sanchez.png',
+      avatar_ruffin: 'assets/images/avatar_ruffin.png',
+      avatar_koleosho: 'assets/images/avatar_koleosho.png',
+      avatar_emenalo: 'assets/images/avatar_emenalo.png',
+      avatar_demarzi: 'assets/images/avatar_demarzi.png',
+      avatar_prescott: 'assets/images/avatar_prescott.png',
+      avatar_lightskin_short: 'assets/images/avatar_lightskin_short.png',
+      celebration_usa: 'assets/images/celebration_usa.png',
+    }),
+    [],
+  );
+
+  const {assets, isReady: assetsReady} = useAssets(ASSETS_MANIFEST);
+  const isMobile = useIsMobile();
+
+  const canvasWidth = getConfig('baseCanvasWidth') as number;
+  const canvasHeight = getConfig('baseCanvasHeight') as number;
+
+  if (!stepperRef.current) {
+    const stepMs = getConfig('stepMs');
+    const maxSubSteps = getConfig('maxSubSteps');
+    stepperRef.current = createFixedStepper(stepMs, maxSubSteps);
+  }
+
+  // Primary Game State
+  const [gameState, setGameState] = useState<GameState>({
+    status: 'START',
+    score: 785, // 78.5 * 10
+    level: 1, // Current Week
+  });
+
+  const gameStateRef = useRef(gameState);
+  gameStateRef.current = gameState;
+
+  // Shared Architectural Overlays & Audio Controls
+  const [isGameMenuOpen, setIsGameMenuOpen] = useState(false);
+  const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
+  const [isMusicMuted, setIsMusicMuted] = useState(false);
+  const [isSfxMuted, setIsSfxMuted] = useState(false);
+
+  // Active Tab: 'OFFICE' | 'SQUAD' | 'SCOUTING' | 'FRIENDLIES'
+  const [activeTab, setActiveTab] = useState<
+    'OFFICE' | 'SQUAD' | 'SCOUTING' | 'FRIENDLIES'
+  >('OFFICE');
+
+  // Active Federation Campaign: 'NIGERIA' | 'USA'
+  const [currentFederation, setCurrentFederation] = useState<'NIGERIA' | 'USA'>('NIGERIA');
+  const [isNationSelectOpen, setIsNationSelectOpen] = useState(false);
+
+  // Independent Campaign Store to preserve 100% of campaign state when switching
+  const campaignsRef = useRef<Record<'NIGERIA' | 'USA', {
+    startingSquad: PlayerData[];
+    benchSquad: PlayerData[];
+    standbySquad: PlayerData[];
+    prospects: Prospect[];
+    currentWeek: number;
+    squadHarmony: number;
+    friendlyWins: number;
+    friendlyMatchesPlayed: number;
+    meetingHistory: Record<string, { meetings: number; lastWeek: number; lastMatchesPlayed: number }>;
+    newsFeed: string[];
+    isInitialized: boolean;
+  }>>({
+    NIGERIA: {
+      startingSquad: INITIAL_STARTING_XI,
+      benchSquad: INITIAL_BENCH_PLAYERS,
+      standbySquad: INITIAL_STANDBY_PLAYERS,
+      prospects: INITIAL_PROSPECTS,
+      currentWeek: 1,
+      squadHarmony: 85,
+      friendlyWins: 0,
+      friendlyMatchesPlayed: 0,
+      meetingHistory: {},
+      newsFeed: [
+        '🇳🇬 NFF confirms Abuja Camp readiness: "The Eagle Scout (2026) era begins!"',
+        '🧤 Stanley Nwabali commands the posts with Emmanuel Fernandez in central defense.',
+        '⚡ New wonderkids identified across Europe: Noah Atubolu, Samu Aghehowa and Honest Ahanor scouted!',
+        '📋 Coach issues 4-3-3 tactical blueprint: Target is 88.0+ world-class squad rating.',
+      ],
+      isInitialized: true,
+    },
+    USA: {
+      startingSquad: INITIAL_STARTING_XI_USA,
+      benchSquad: INITIAL_BENCH_PLAYERS_USA,
+      standbySquad: INITIAL_STANDBY_PLAYERS_USA,
+      prospects: INITIAL_PROSPECTS_USA,
+      currentWeek: 1,
+      squadHarmony: 88,
+      friendlyWins: 0,
+      friendlyMatchesPlayed: 0,
+      meetingHistory: {},
+      newsFeed: [
+        '🇺🇸 US Soccer confirms Olympic Camp readiness: "Road to Olympic Gold begins!"',
+        '⭐ Target: Elevate squad to Olympic Gold Medal caliber (81.0+ OVR)!',
+        '🏅 Olympic Rule Compliant: Exactly 3 overage stars (Pulisic, McKennie, Turner) in active 26; other veterans start in Standby.',
+        '🧤 Giorgio De Marzi (19, 59/82 GK, AS Roma) recruited on Standby with 0 caps — eligible to defect to Italy 🇮🇹 until capped in friendlies!',
+      ],
+      isInitialized: true,
+    },
+  });
+
+  // Squad Sub-View Tab: 'BENCH' | 'RESERVES' | 'STANDBY'
+  const [squadSubTab, setSquadSubTab] = useState<'BENCH' | 'RESERVES' | 'STANDBY'>('BENCH');
+
+  // Tactical Alert Modal State (e.g. GK Matchday Rule Block)
+  const [tacticalAlert, setTacticalAlert] = useState<string | null>(null);
+
+  // Scouting Sort & Position Filter: Default is Highest OVR Descending ('OVR_DESC')
+  const [scoutingSort, setScoutingSort] = useState<
+    'OVR_DESC' | 'POT_DESC' | 'AGE_ASC' | 'STATUS'
+  >('OVR_DESC');
+  const [scoutingFilter, setScoutingFilter] = useState<
+    'ALL' | 'FWD' | 'MID' | 'DEF'
+  >('ALL');
+
+  // Campaign Data State
+  const [currentWeek, setCurrentWeek] = useState(1);
+  const [startingSquad, setStartingSquad] =
+    useState<PlayerData[]>(INITIAL_STARTING_XI);
+  const [benchSquad, setBenchSquad] =
+    useState<PlayerData[]>(INITIAL_BENCH_PLAYERS);
+  const [standbySquad, setStandbySquad] =
+    useState<PlayerData[]>(INITIAL_STANDBY_PLAYERS);
+  const [prospects, setProspects] =
+    useState<Prospect[]>(INITIAL_PROSPECTS);
+
+  // Olympic Games U-23 Rule: Max 3 players older than 23 years (isOverage or age > 23) on the active 26-man roster
+  const overageCount = useMemo(() => {
+    if (currentFederation !== 'USA') return 0;
+    const activeSquad = [...startingSquad, ...benchSquad];
+    return activeSquad.filter((p) => p.isOverage || p.age > 23).length;
+  }, [currentFederation, startingSquad, benchSquad]);
+
+  // Squad Harmony Score (0 - 100)
+  const [squadHarmony, setSquadHarmony] = useState<number>(85);
+
+  // Selected player for squad swapping
+  const [selectedSquadPlayerId, setSelectedSquadPlayerId] = useState<
+    string | null
+  >(null);
+
+  // Active Negotiation Modal State
+  const [activeProspect, setActiveProspect] = useState<Prospect | null>(null);
+  const [negotiationPhase, setNegotiationPhase] = useState<1 | 2 | 3>(1);
+  const [negotiationStep, setNegotiationStep] = useState(0);
+  const [dialogueLog, setDialogueLog] = useState<
+    {speaker: string; text: string; role: 'agent' | 'prospect' | 'coach'}[]
+  >([]);
+  const [prospectInterest, setProspectInterest] = useState(30);
+  const [prospectPatience, setProspectPatience] = useState(100);
+  const [friendlyWins, setFriendlyWins] = useState<number>(0);
+  const [friendlyMatchesPlayed, setFriendlyMatchesPlayed] = useState<number>(0);
+  const [meetingHistory, setMeetingHistory] = useState<
+    Record<string, { meetings: number; lastWeek: number; lastMatchesPlayed: number }>
+  >({});
+
+  // Celebration Cutscene Modal State
+  const [celebrationProspect, setCelebrationProspect] =
+    useState<Prospect | null>(null);
+
+  // =========================================================================
+  // OFFICE DILEMMAS & SQUAD CONFLICT CUTSCENE STATE
+  // =========================================================================
+  const [activeDilemma, setActiveDilemma] = useState<OfficeDilemma | null>(null);
+  const [dilemmaResolutionFeedback, setDilemmaResolutionFeedback] = useState<{
+    coachReply: string;
+    playerReaction: string;
+    consequenceText: string;
+  } | null>(null);
+
+  // FRIENDLY MATCH SIMULATOR STATE
+  const [selectedOpponent, setSelectedOpponent] = useState<FriendlyOpponent>(
+    FRIENDLY_OPPONENTS[0],
+  );
+  const [selectedTactic, setSelectedTactic] = useState<
+    'PRESS' | 'BALANCED' | 'COUNTER'
+  >('PRESS');
+
+  // Match Simulation Phases: 'SETUP' | 'LIVE_SIM' | 'POST_MATCH'
+  const [matchPhase, setMatchPhase] = useState<
+    'SETUP' | 'LIVE_SIM' | 'POST_MATCH'
+  >('SETUP');
+  const [liveMinute, setLiveMinute] = useState(0);
+  const [liveHomeGoals, setLiveHomeGoals] = useState(0);
+  const [liveAwayGoals, setLiveAwayGoals] = useState(0);
+  const [liveEvents, setLiveEvents] = useState<MatchEvent[]>([]);
+  const [simSpeed, setSimSpeed] = useState<number>(1); // 1 = 1x, 3 = 3x
+  const [fullMatchResult, setFullMatchResult] =
+    useState<MatchResultData | null>(null);
+
+  // News Wire Ticker Feed
+  const [newsFeed, setNewsFeed] = useState<string[]>([
+    '🇳🇬 NFF confirms Abuja Camp readiness: "The Eagle Scout (2026) era begins!"',
+    '🧤 Stanley Nwabali commands the posts with Emmanuel Fernandez in central defense.',
+    '⚡ New wonderkids identified across Europe: Noah Atubolu, Samu Aghehowa and Honest Ahanor scouted!',
+    '📋 Coach issues 4-3-3 tactical blueprint: Target is 88.0+ world-class squad rating.',
+  ]);
+
+  // Back Key Handler
+  useEffect(() => {
+    (window as any).canHandleBackKey = gameState.status !== 'START';
+  }, [gameState.status]);
+
+  // Dedicated Controller Back / Cancel Handler (Button B / Escape)
+  const handleGamepadBack = useCallback(() => {
+    if (isNationSelectOpen) {
+      setIsNationSelectOpen(false);
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (dilemmaResolutionFeedback) {
+      setDilemmaResolutionFeedback(null);
+      setActiveDilemma(null);
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (activeDilemma) {
+      setActiveDilemma(null);
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (tacticalAlert) {
+      setTacticalAlert(null);
+      setActiveTab('SQUAD');
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (celebrationProspect) {
+      setCelebrationProspect(null);
+      setActiveTab('SQUAD');
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (activeProspect) {
+      setActiveProspect(null);
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (isHowToPlayOpen) {
+      setIsHowToPlayOpen(false);
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (isGameMenuOpen) {
+      setIsGameMenuOpen(false);
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (activeTab !== 'OFFICE') {
+      setActiveTab('OFFICE');
+      gameAudio.playCrispClick();
+      return;
+    }
+    setIsGameMenuOpen((prev) => !prev);
+    gameAudio.playCrispClick();
+  }, [
+    dilemmaResolutionFeedback,
+    activeDilemma,
+    tacticalAlert,
+    celebrationProspect,
+    activeProspect,
+    isHowToPlayOpen,
+    isGameMenuOpen,
+    activeTab,
+  ]);
+
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const handleGamepadBackRef = useRef(handleGamepadBack);
+  handleGamepadBackRef.current = handleGamepadBack;
+
+  // Fullscreen state and handler (Supports Xbox Start/Menu button 9 and keyboard 'F')
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+    };
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    try {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if ((document.documentElement as any).webkitRequestFullscreen) {
+          (document.documentElement as any).webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen();
+        }
+      }
+    } catch (err) {
+      console.warn('[Fullscreen] Toggle failed', err);
+    }
+  }, []);
+
+  // Helper to retrieve topmost active modal overlay if one is open
+  const getTopmostModal = useCallback((): HTMLElement | null => {
+    // Only search actual dialogs and modal overlays, never prompt HUDs or floating banners
+    const modals = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[role="dialog"], [data-modal="true"]'
+      )
+    );
+    return modals.length > 0 ? modals[modals.length - 1] : null;
+  }, []);
+
+  // Retrieves all visible, enabled interactive elements within active scope
+  const getFocusableElements = useCallback((): HTMLElement[] => {
+    const modal = getTopmostModal();
+    const scope: HTMLElement = modal || document.body;
+
+    const elements = Array.from(
+      scope.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [role="button"]:not([aria-disabled="true"]), a[href], input:not([disabled]), select:not([disabled]), [tabindex="0"]'
+      )
+    );
+
+    return elements.filter((el) => {
+      if (el.getAttribute('aria-hidden') === 'true') return false;
+      // Skip controller prompt overlay aside
+      if (el.closest('aside[aria-label="Controller Prompts"]')) return false;
+      const style = window.getComputedStyle(el);
+      if (
+        style.display === 'none' ||
+        style.visibility === 'hidden' ||
+        parseFloat(style.opacity) === 0
+      ) {
+        return false;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      return true;
+    });
+  }, [getTopmostModal]);
+
+  // Finds the focusable element closest to the middle of the currently visible viewport
+  const getNearestVisibleFocusable = useCallback(
+    (elements: HTMLElement[]): HTMLElement => {
+      if (elements.length === 0) return document.body;
+      const modal = getTopmostModal();
+      const container =
+        modal?.querySelector<HTMLElement>('.overflow-y-auto') ||
+        modal ||
+        tabContentRef.current;
+
+      if (!container) return elements[0];
+      const containerRect = container.getBoundingClientRect();
+      const centerY = containerRect.top + containerRect.height / 2;
+
+      // Prioritize elements currently inside the visible viewport of the container
+      const visible = elements.filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom >= containerRect.top + 8 && r.top <= containerRect.bottom - 8;
+      });
+
+      if (visible.length > 0) {
+        let closest = visible[0];
+        let minDiff = Infinity;
+        for (const el of visible) {
+          const r = el.getBoundingClientRect();
+          const elCenterY = r.top + r.height / 2;
+          const diff = Math.abs(elCenterY - centerY);
+          if (diff < minDiff) {
+            minDiff = diff;
+            closest = el;
+          }
+        }
+        return closest;
+      }
+
+      // Fallback: element closest to the top of the container
+      let closest = elements[0];
+      let minDiff = Infinity;
+      for (const el of elements) {
+        const r = el.getBoundingClientRect();
+        const diff = Math.abs(r.top - containerRect.top);
+        if (diff < minDiff) {
+          minDiff = diff;
+          closest = el;
+        }
+      }
+      return closest;
+    },
+    [getTopmostModal]
+  );
+
+  // Carefully ensures target is visible within its container without jarring snaps
+  const ensureTargetVisible = useCallback((target: HTMLElement) => {
+    const container =
+      target.closest<HTMLElement>('.overflow-y-auto') || tabContentRef.current;
+    if (!container) return;
+
+    const cRect = container.getBoundingClientRect();
+    const tRect = target.getBoundingClientRect();
+
+    const padding = 24;
+    if (tRect.top < cRect.top + padding) {
+      const diff = tRect.top - (cRect.top + padding);
+      container.scrollBy({ top: diff, behavior: 'smooth' });
+    } else if (tRect.bottom > cRect.bottom - padding) {
+      const diff = tRect.bottom - (cRect.bottom - padding);
+      container.scrollBy({ top: diff, behavior: 'smooth' });
+    }
+  }, []);
+
+  // True 2D Spatial Vector Focus Navigation (Geometric targeting without bouncing/wrapping)
+  const getDirectionalTarget = useCallback(
+    (direction: 'up' | 'down' | 'left' | 'right') => {
+      const focusables = getFocusableElements();
+      if (focusables.length === 0) return null;
+
+      const current = document.activeElement as HTMLElement | null;
+      if (!current || !focusables.includes(current) || current === document.body) {
+        return getNearestVisibleFocusable(focusables);
+      }
+
+      const currRect = current.getBoundingClientRect();
+      const currCenter = {
+        x: currRect.left + currRect.width / 2,
+        y: currRect.top + currRect.height / 2,
+      };
+
+      let bestEl: HTMLElement | null = null;
+      let bestScore = Infinity;
+
+      // 1. Direct Half-Plane / Directional Cone Search
+      for (const candidate of focusables) {
+        if (candidate === current) continue;
+        const rect = candidate.getBoundingClientRect();
+        const candCenter = {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        };
+
+        const dx = candCenter.x - currCenter.x;
+        const dy = candCenter.y - currCenter.y;
+
+        let isMatch = false;
+        let perpDist = 0;
+
+        if (direction === 'up') {
+          if (dy < -4) {
+            isMatch = true;
+            perpDist = Math.abs(dx);
+          }
+        } else if (direction === 'down') {
+          if (dy > 4) {
+            isMatch = true;
+            perpDist = Math.abs(dx);
+          }
+        } else if (direction === 'left') {
+          if (dx < -4) {
+            isMatch = true;
+            perpDist = Math.abs(dy);
+          }
+        } else if (direction === 'right') {
+          if (dx > 4) {
+            isMatch = true;
+            perpDist = Math.abs(dy);
+          }
+        }
+
+        if (isMatch) {
+          // Weighted metric: hypot + perpendicular penalty * 2.0
+          const score = Math.hypot(dx, dy) + perpDist * 2.0;
+          if (score < bestScore) {
+            bestScore = score;
+            bestEl = candidate;
+          }
+        }
+      }
+
+      if (bestEl) return bestEl;
+
+      // DO NOT wrap vertically! When reaching the bottom, stay at the bottom; do not snap back to top.
+      return current;
+    },
+    [getFocusableElements, getNearestVisibleFocusable]
+  );
+
+  // Auto-focus primary interactive element when any modal opens (without window scrolling)
+  useEffect(() => {
+    if (
+      activeDilemma ||
+      activeProspect ||
+      tacticalAlert ||
+      celebrationProspect ||
+      isGameMenuOpen ||
+      isHowToPlayOpen
+    ) {
+      const timer = setTimeout(() => {
+        const modal = getTopmostModal();
+        if (modal) {
+          const focusables = Array.from(
+            modal.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [role="button"]:not([aria-disabled="true"]), input:not([disabled])'
+            )
+          );
+          if (focusables.length > 0) {
+            focusables[0].focus({ preventScroll: true });
+          }
+        }
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [
+    activeDilemma,
+    activeProspect,
+    tacticalAlert,
+    celebrationProspect,
+    isGameMenuOpen,
+    isHowToPlayOpen,
+    getTopmostModal,
+  ]);
+
+  // Clean scroll container reset on active tab change
+  useEffect(() => {
+    if (tabContentRef.current) {
+      tabContentRef.current.scrollTop = 0;
+    }
+  }, [activeTab]);
+
+  // Gamepad Connection Event Listeners
+  useEffect(() => {
+    const handleConnect = (e: GamepadEvent) => {
+      setIsGamepadConnected(true);
+      const name = e.gamepad.id || 'GameSir / Xbox Controller';
+      setGamepadName(name);
+      setShowGamepadToast(true);
+      gameAudio.playPowerupChime();
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = window.setTimeout(() => {
+        setShowGamepadToast(false);
+      }, 4000);
+    };
+
+    const handleDisconnect = () => {
+      const gamepads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+      const anyActive = Array.from(gamepads).some((gp) => gp !== null && gp.connected);
+      setIsGamepadConnected(anyActive);
+      if (!anyActive) {
+        setShowGamepadToast(false);
+      }
+    };
+
+    window.addEventListener('gamepadconnected', handleConnect);
+    window.addEventListener('gamepaddisconnected', handleDisconnect);
+
+    // Initial check in case gamepad is already plugged in
+    if (typeof navigator !== 'undefined' && navigator.getGamepads) {
+      const gps = navigator.getGamepads();
+      const firstGp = Array.from(gps).find((gp) => gp !== null && gp.connected);
+      if (firstGp) {
+        setIsGamepadConnected(true);
+        setGamepadName(firstGp.id || 'GameSir / Xbox Controller');
+      }
+    }
+
+    return () => {
+      window.removeEventListener('gamepadconnected', handleConnect);
+      window.removeEventListener('gamepaddisconnected', handleDisconnect);
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    };
+  }, []);
+
+  // Main Gamepad Polling & Action Execution Loop
+  useEffect(() => {
+    let animId: number;
+
+    const pollGamepad = (time: number) => {
+      if (typeof navigator !== 'undefined' && navigator.getGamepads) {
+        const gamepads = navigator.getGamepads();
+        const gp = Array.from(gamepads).find((g) => g !== null && g.connected);
+
+        if (gp) {
+          if (!isGamepadConnected) {
+            setIsGamepadConnected(true);
+            setGamepadName(gp.id || 'GameSir / Xbox Controller');
+          }
+
+          const buttons = gp.buttons.map((b) => b.pressed || b.value > 0.5);
+          const prevButtons = prevButtonsRef.current;
+
+          const isJustPressed = (btnIndex: number) => {
+            return buttons[btnIndex] && !prevButtons[btnIndex];
+          };
+
+          // 1. Start Screen Bypass: If on Title Splash screen, any button or stick input advances to Federation Selection
+          if (gameStateRef.current.status === 'START' && !isNationSelectOpen) {
+            const anyPressed = buttons.some((b) => b) || Math.abs(gp.axes[0] ?? 0) > 0.5 || Math.abs(gp.axes[1] ?? 0) > 0.5;
+            if (anyPressed) {
+              prevButtonsRef.current = buttons;
+              handleSplashAdvance();
+              return;
+            }
+          }
+
+          // 2. Start / Menu Button (Xbox Button Index 9) -> Toggles Fullscreen
+          if (isJustPressed(9)) {
+            gameAudio.playCrispClick();
+            toggleFullscreen();
+          }
+
+          // 3. Directional Inputs (D-Pad standard buttons 12-15 + DirectInput Hat axes + Left Stick)
+          // Exclusively use Left Stick and D-Pad for spatial focus navigation (Right Stick reserved strictly for scrolling!)
+          const dpadUp =
+            Boolean(buttons[12]) ||
+            Boolean(gp.buttons[12]?.pressed) ||
+            Boolean(gp.buttons[12]?.value > 0.4) ||
+            (gp.axes[7] !== undefined && gp.axes[7] < -0.5) ||
+            (gp.axes[5] !== undefined && gp.axes.length > 5 && gp.axes[5] < -0.5) ||
+            (gp.axes[9] !== undefined && Math.abs(gp.axes[9] - -1.0) < 0.15);
+
+          const dpadDown =
+            Boolean(buttons[13]) ||
+            Boolean(gp.buttons[13]?.pressed) ||
+            Boolean(gp.buttons[13]?.value > 0.4) ||
+            (gp.axes[7] !== undefined && gp.axes[7] > 0.5) ||
+            (gp.axes[5] !== undefined && gp.axes.length > 5 && gp.axes[5] > 0.5) ||
+            (gp.axes[9] !== undefined && Math.abs(gp.axes[9] - 0.14) < 0.15);
+
+          const dpadLeft =
+            Boolean(buttons[14]) ||
+            Boolean(gp.buttons[14]?.pressed) ||
+            Boolean(gp.buttons[14]?.value > 0.4) ||
+            (gp.axes[6] !== undefined && gp.axes[6] < -0.5) ||
+            (gp.axes[4] !== undefined && gp.axes.length > 5 && gp.axes[4] < -0.5) ||
+            (gp.axes[9] !== undefined && Math.abs(gp.axes[9] - 0.71) < 0.15);
+
+          const dpadRight =
+            Boolean(buttons[15]) ||
+            Boolean(gp.buttons[15]?.pressed) ||
+            Boolean(gp.buttons[15]?.value > 0.4) ||
+            (gp.axes[6] !== undefined && gp.axes[6] > 0.5) ||
+            (gp.axes[4] !== undefined && gp.axes.length > 5 && gp.axes[4] > 0.5) ||
+            (gp.axes[9] !== undefined && Math.abs(gp.axes[9] - -0.43) < 0.15);
+
+          const axisLeftX = gp.axes[0] ?? 0;
+          const axisLeftY = gp.axes[1] ?? 0;
+          const deadzone = 0.40; // Clean, robust deadzone prevents stick drift
+
+          let dir: 'up' | 'down' | 'left' | 'right' | null = null;
+          // Priority to D-Pad for high-precision cursor jumping
+          if (dpadUp) dir = 'up';
+          else if (dpadDown) dir = 'down';
+          else if (dpadLeft) dir = 'left';
+          else if (dpadRight) dir = 'right';
+          else if (Math.abs(axisLeftX) > deadzone || Math.abs(axisLeftY) > deadzone) {
+            // Dominant axis resolution on Left Stick prevents diagonal accidental jumps
+            if (Math.abs(axisLeftX) >= Math.abs(axisLeftY)) {
+              dir = axisLeftX > 0 ? 'right' : 'left';
+            } else {
+              dir = axisLeftY > 0 ? 'down' : 'up';
+            }
+          }
+
+          if (dir) {
+            const INITIAL_DELAY = 200; // snappy initial move delay
+            const REPEAT_INTERVAL = 150; // smooth repeat throttle
+
+            let shouldTrigger = false;
+            if (activeDirRef.current !== dir) {
+              activeDirRef.current = dir;
+              dirStartTimeRef.current = time;
+              lastRepeatTimeRef.current = time;
+              shouldTrigger = true;
+            } else {
+              const heldDuration = time - dirStartTimeRef.current;
+              if (
+                heldDuration >= INITIAL_DELAY &&
+                time - lastRepeatTimeRef.current >= REPEAT_INTERVAL
+              ) {
+                lastRepeatTimeRef.current = time;
+                shouldTrigger = true;
+              }
+            }
+
+            if (shouldTrigger) {
+              const current = document.activeElement as HTMLElement | null;
+              const target = getDirectionalTarget(dir);
+              if (target && target !== current) {
+                gameAudio.playHoverMicroTone();
+                target.focus({ preventScroll: true });
+                ensureTargetVisible(target);
+              }
+            }
+          } else {
+            activeDirRef.current = null;
+            dirStartTimeRef.current = 0;
+            lastRepeatTimeRef.current = 0;
+          }
+
+          // 4. Stable, linear Right Stick manual scrolling (Completely decoupled from focus changes!)
+          const scrollAxisY = gp.axes[3] ?? 0; // Right stick Y
+          if (Math.abs(scrollAxisY) > 0.18) {
+            const scrollDelta = scrollAxisY * 15;
+            const modal = getTopmostModal();
+            let scrollContainer =
+              modal?.querySelector<HTMLElement>('.overflow-y-auto') || modal;
+            if (!scrollContainer) {
+              scrollContainer = tabContentRef.current;
+            }
+            if (scrollContainer) {
+              scrollContainer.scrollBy({ top: scrollDelta, behavior: 'auto' });
+            }
+          }
+
+          // 5. Tab Navigation (LB: Index 4, RB: Index 5)
+          const TABS: ('OFFICE' | 'SQUAD' | 'SCOUTING' | 'FRIENDLIES')[] = [
+            'OFFICE',
+            'SQUAD',
+            'SCOUTING',
+            'FRIENDLIES',
+          ];
+          if (isJustPressed(4)) {
+            gameAudio.playCrispClick();
+            const currIdx = TABS.indexOf(activeTabRef.current);
+            const nextTab = TABS[(currIdx - 1 + TABS.length) % TABS.length];
+            setActiveTab(nextTab);
+          } else if (isJustPressed(5)) {
+            gameAudio.playCrispClick();
+            const currIdx = TABS.indexOf(activeTabRef.current);
+            const nextTab = TABS[(currIdx + 1) % TABS.length];
+            setActiveTab(nextTab);
+          }
+
+          // 6. Button B (Index 1: Back / Return / Cancel / Close modal)
+          if (isJustPressed(1)) {
+            handleGamepadBackRef.current();
+          }
+
+          // 7. Button A (Index 0) & Right Stick Click (R3 / Index 11): Select / Action / Confirm focused item
+          if (isJustPressed(0) || isJustPressed(11)) {
+            const active = document.activeElement as HTMLElement | null;
+            if (active && active !== document.body && typeof active.click === 'function') {
+              gameAudio.playCrispClick();
+              active.click();
+            } else {
+              const focusables = getFocusableElements();
+              if (focusables.length > 0) {
+                const nearest = getNearestVisibleFocusable(focusables);
+                gameAudio.playCrispClick();
+                nearest.focus({ preventScroll: true });
+                nearest.click();
+              }
+            }
+          }
+
+          prevButtonsRef.current = buttons;
+        } else if (isGamepadConnected) {
+          setIsGamepadConnected(false);
+        }
+      }
+
+      animId = requestAnimationFrame(pollGamepad);
+    };
+
+    animId = requestAnimationFrame(pollGamepad);
+    return () => cancelAnimationFrame(animId);
+  }, [
+    isGamepadConnected,
+    getDirectionalTarget,
+    getFocusableElements,
+    getNearestVisibleFocusable,
+    ensureTargetVisible,
+    getTopmostModal,
+  ]);
+
+  const inputRef = useInput(canvasRef, true, {
+    width: canvasWidth,
+    height: canvasHeight,
+  });
+
+  // Dynamic Opponent Calculations: Poached vs Active Dual-Nationals
+  const getOpponentProfile = useCallback(
+    (opp: FriendlyOpponent) => {
+      const relevant = prospects.filter((p) =>
+        opp.eligibleProspectIds.includes(p.id),
+      );
+      const poached = relevant.filter((p) => p.status === 'SIGNED');
+      const activeForRival = relevant.filter((p) => p.status !== 'SIGNED');
+      const penalty = Math.min(8, poached.length * 1.5);
+      const minOvrFloor = currentFederation === 'USA' ? 62 : 72;
+      const currentOvr = Math.max(minOvrFloor, Math.round((opp.baseOvr - penalty) * 10) / 10);
+      return {
+        ...opp,
+        ovr: currentOvr,
+        poached,
+        activeForRival,
+      };
+    },
+    [prospects, currentFederation],
+  );
+
+  // Sorted and Filtered Dual-Nationals Pool (Default: Highest OVR to Lowest)
+  const displayedProspects = useMemo(() => {
+    let list = [...prospects];
+    if (scoutingFilter !== 'ALL') {
+      list = list.filter((p) => {
+        if (scoutingFilter === 'FWD') return ['ST', 'LW', 'RW'].includes(p.position);
+        if (scoutingFilter === 'MID') return ['CM', 'CDM'].includes(p.position);
+        if (scoutingFilter === 'DEF') return ['CB', 'LB', 'RB'].includes(p.position);
+        return true;
+      });
+    }
+
+    list.sort((a, b) => {
+      if (scoutingSort === 'OVR_DESC') {
+        return b.ovr - a.ovr;
+      }
+      if (scoutingSort === 'POT_DESC') {
+        return b.potential - a.potential;
+      }
+      if (scoutingSort === 'AGE_ASC') {
+        return a.age - b.age;
+      }
+      if (scoutingSort === 'STATUS') {
+        const order = (st: string) =>
+          st === 'AVAILABLE' ? 1 : st === 'STALLED' ? 2 : st === 'SIGNED' ? 3 : 4;
+        return order(a.status) - order(b.status) || b.ovr - a.ovr;
+      }
+      return b.ovr - a.ovr;
+    });
+
+    return list;
+  }, [prospects, scoutingSort, scoutingFilter]);
+
+  // Calculate Starting XI Average Overall Rating
+  const squadRating = useMemo(() => {
+    if (startingSquad.length === 0) return 78.0;
+    const total = startingSquad.reduce((sum, p) => sum + p.ovr, 0);
+    return Math.round((total / startingSquad.length) * 10) / 10;
+  }, [startingSquad]);
+
+  // Sync Score with Current Squad Rating (e.g. 78.5 rating = 785 points)
+  useEffect(() => {
+    if (gameState.status === 'PLAYING') {
+      const scoreVal = Math.round(squadRating * 10);
+      setGameState((prev) => ({
+        ...prev,
+        score: scoreVal,
+        level: currentWeek,
+      }));
+    }
+  }, [squadRating, currentWeek, gameState.status]);
+
+  // Check Win / Loss Conditions
+  // USA Olympic campaign goal is calibrated to raise squad rating to Olympic Gold caliber (~81.0 OVR)
+  const targetRating = currentFederation === 'USA' ? 81.0 : (getConfig('targetSquadRating') as number);
+  const maxWeeks = getConfig('maxWeeks') as number;
+
+  useEffect(() => {
+    if (gameState.status !== 'PLAYING') return;
+
+    if (squadRating >= targetRating) {
+      gameAudio.playVictoryFanfare();
+      setGameState((prev) => ({...prev, status: 'VICTORY'}));
+    } else if (currentWeek > maxWeeks) {
+      gameAudio.playDefeatMotif();
+      setGameState((prev) => ({...prev, status: 'GAME_OVER'}));
+    }
+  }, [squadRating, targetRating, currentWeek, maxWeeks, gameState.status]);
+
+  // Friendly Opponents Pool (Morocco, Senegal, Congo, England, Spain, Italy, France, Germany)
+  const activeOpponentsPool = useMemo(() => {
+    return currentFederation === 'USA' ? FRIENDLY_OPPONENTS_USA : FRIENDLY_OPPONENTS;
+  }, [currentFederation]);
+
+  // Initializing Game / Restart
+  const initGame = useCallback((targetNation?: 'NIGERIA' | 'USA') => {
+    const nation = targetNation || currentFederation;
+    setCurrentFederation(nation);
+
+    if (nation === 'USA') {
+      setStartingSquad(INITIAL_STARTING_XI_USA);
+      setBenchSquad(INITIAL_BENCH_PLAYERS_USA);
+      setStandbySquad(INITIAL_STANDBY_PLAYERS_USA);
+      setProspects(INITIAL_PROSPECTS_USA);
+      setSelectedOpponent(FRIENDLY_OPPONENTS_USA[0]);
+      setNewsFeed([
+        '🇺🇸 US Soccer confirms Olympic Camp readiness: "Road to Olympic Gold begins!"',
+        '⭐ Cavan Sullivan, Neil Pierre, Peyton Miller, Mathis Albert & Justin Ellis anchor the cap-locked U-23 Olympic core.',
+        '🧤 Giorgio De Marzi (19, 59/82 GK, AS Roma) recruited on Standby with 0 caps — active defection risk to Italy 🇮🇹 until capped!',
+        '⚡ Liam West (RW, FC Copenhagen) & light-skinned short hair prospect core scouted!',
+      ]);
+    } else {
+      setStartingSquad(INITIAL_STARTING_XI);
+      setBenchSquad(INITIAL_BENCH_PLAYERS);
+      setStandbySquad(INITIAL_STANDBY_PLAYERS);
+      setProspects(INITIAL_PROSPECTS);
+      setSelectedOpponent(FRIENDLY_OPPONENTS[0]);
+      setNewsFeed([
+        '🇳🇬 NFF confirms Abuja Camp readiness: "The Eagle Scout (2026) era begins!"',
+        '🧤 Technical Command sets camp in Abuja: All 26 registered Super Eagles report for duty!',
+        '⚡ Akor Adams, Benjamin Fredrick and Bright Orban join national camp in fine form!',
+        '📋 Target: 88.0+ Squad Rating to conquer the world stage.',
+      ]);
+    }
+
+    setCurrentWeek(1);
+    setSquadHarmony(nation === 'USA' ? 88 : 85);
+    setActiveTab('OFFICE');
+    setActiveProspect(null);
+    setNegotiationPhase(1);
+    setProspectPatience(100);
+    setFriendlyWins(0);
+    setFriendlyMatchesPlayed(0);
+    setMeetingHistory({});
+    setCelebrationProspect(null);
+    setActiveDilemma(null);
+    setDilemmaResolutionFeedback(null);
+    setSelectedSquadPlayerId(null);
+    setMatchPhase('SETUP');
+    setFullMatchResult(null);
+    setIsGameMenuOpen(false);
+    setIsHowToPlayOpen(false);
+    setIsNationSelectOpen(false);
+
+    setGameState({
+      status: 'PLAYING',
+      score: nation === 'USA' ? 715 : 785,
+      level: 1,
+    });
+
+    gameAudio.playConfirmSelect();
+    if (sdk) {
+      sdk.startGame();
+    }
+  }, [currentFederation, sdk]);
+
+  // Seamless Campaign Switcher (Preserves 100% of both Nigeria and USA campaign states)
+  const switchCampaign = useCallback(
+    (targetFederation: 'NIGERIA' | 'USA') => {
+      // 1. Snapshot current active campaign
+      campaignsRef.current[currentFederation] = {
+        startingSquad,
+        benchSquad,
+        standbySquad,
+        prospects,
+        currentWeek,
+        squadHarmony,
+        friendlyWins,
+        friendlyMatchesPlayed,
+        meetingHistory,
+        newsFeed,
+        isInitialized: true,
+      };
+
+      // 2. Load target campaign
+      const targetData = campaignsRef.current[targetFederation];
+      setCurrentFederation(targetFederation);
+      setStartingSquad(targetData.startingSquad);
+      setBenchSquad(targetData.benchSquad);
+      setStandbySquad(targetData.standbySquad);
+      setProspects(targetData.prospects);
+      setCurrentWeek(targetData.currentWeek);
+      setSquadHarmony(targetData.squadHarmony);
+      setFriendlyWins(targetData.friendlyWins);
+      setFriendlyMatchesPlayed(targetData.friendlyMatchesPlayed);
+      setMeetingHistory(targetData.meetingHistory);
+      setNewsFeed(targetData.newsFeed);
+
+      const targetOpponents =
+        targetFederation === 'USA' ? FRIENDLY_OPPONENTS_USA : FRIENDLY_OPPONENTS;
+      setSelectedOpponent(targetOpponents[0]);
+
+      setActiveProspect(null);
+      setActiveDilemma(null);
+      setDilemmaResolutionFeedback(null);
+      setSelectedSquadPlayerId(null);
+      setMatchPhase('SETUP');
+      setFullMatchResult(null);
+      setIsNationSelectOpen(false);
+
+      const currentScore = Math.round(
+        (targetData.startingSquad.reduce((sum, p) => sum + p.ovr, 0) /
+          targetData.startingSquad.length) *
+          10,
+      );
+
+      setGameState({
+        status: 'PLAYING',
+        score: currentScore,
+        level: targetData.currentWeek,
+      });
+
+      gameAudio.playConfirmSelect();
+      if (sdk) {
+        sdk.startGame();
+      }
+    },
+    [
+      currentFederation,
+      startingSquad,
+      benchSquad,
+      standbySquad,
+      prospects,
+      currentWeek,
+      squadHarmony,
+      friendlyWins,
+      friendlyMatchesPlayed,
+      meetingHistory,
+      newsFeed,
+      sdk,
+    ],
+  );
+
+  const handleSplashAdvance = useCallback(() => {
+    gameAudio.playConfirmSelect();
+    setIsNationSelectOpen(true);
+  }, []);
+
+  // Autoplay support
+  const hasAutoplayed = useRef(false);
+  useEffect(() => {
+    if (
+      !hasAutoplayed.current &&
+      new URLSearchParams(window.location.search).has('autoplay')
+    ) {
+      hasAutoplayed.current = true;
+      initGame();
+    }
+  }, [initGame]);
+
+  // Report lifecycle events to SDK
+  usePlaygroundGameLifecycle(gameState, sdk);
+
+  // Keyboard navigation & Esc key handling for shared menu + Any-Key Start & Fullscreen
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Start Screen: Press any key to advance to Federation Selection
+      if (gameStateRef.current.status === 'START') {
+        if (!isNationSelectOpen) {
+          handleSplashAdvance();
+        }
+        return;
+      }
+
+      // Fullscreen shortcut ('F' or 'f' when not typing in text field)
+      if (e.key === 'f' || e.key === 'F') {
+        const targetTag = (e.target as HTMLElement)?.tagName;
+        if (targetTag !== 'INPUT' && targetTag !== 'TEXTAREA') {
+          toggleFullscreen();
+          return;
+        }
+      }
+
+      // Keyboard Arrow Keys 2D Spatial Navigation (matching controller D-Pad)
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && gameStateRef.current.status === 'PLAYING') {
+        const targetTag = (e.target as HTMLElement)?.tagName;
+        if (targetTag !== 'INPUT' && targetTag !== 'TEXTAREA') {
+          e.preventDefault();
+          const dir =
+            e.key === 'ArrowUp'
+              ? 'up'
+              : e.key === 'ArrowDown'
+              ? 'down'
+              : e.key === 'ArrowLeft'
+              ? 'left'
+              : 'right';
+          const target = getDirectionalTarget(dir);
+          const current = document.activeElement as HTMLElement | null;
+          if (target && target !== current) {
+            gameAudio.playHoverMicroTone();
+            target.focus({ preventScroll: true });
+            ensureTargetVisible(target);
+          }
+          return;
+        }
+      }
+
+      if (e.key === 'Escape') {
+        if (dilemmaResolutionFeedback) {
+          setDilemmaResolutionFeedback(null);
+          setActiveDilemma(null);
+          return;
+        }
+        if (activeDilemma) {
+          setActiveDilemma(null);
+          return;
+        }
+        if (celebrationProspect) {
+          setCelebrationProspect(null);
+          return;
+        }
+        if (activeProspect) {
+          setActiveProspect(null);
+          return;
+        }
+        if (isHowToPlayOpen) {
+          setIsHowToPlayOpen(false);
+          return;
+        }
+        setIsGameMenuOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    celebrationProspect,
+    activeProspect,
+    isHowToPlayOpen,
+    activeDilemma,
+    dilemmaResolutionFeedback,
+    initGame,
+    toggleFullscreen,
+    getDirectionalTarget,
+  ]);
+
+  // Main Canvas Render Loop (renders atmospheric tactical animations & background)
+  const draw = (ctx: CanvasRenderingContext2D) => {
+    prepareCanvas(ctx, canvasWidth, canvasHeight);
+
+    // Draw manager office backdrop
+    drawBackground(
+      ctx,
+      assets['office_background'],
+      canvasWidth,
+      canvasHeight,
+      currentFederation === 'USA' ? '#081426' : '#062817',
+    );
+
+    // Subtle tactical pitch scanline or subtle glowing pitch board
+    ctx.save();
+    ctx.fillStyle = currentFederation === 'USA' ? 'rgba(30, 58, 138, 0.08)' : 'rgba(0, 135, 81, 0.08)';
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    // Vignette
+    const gradient = ctx.createRadialGradient(
+      canvasWidth / 2,
+      canvasHeight / 2,
+      200,
+      canvasWidth / 2,
+      canvasHeight / 2,
+      canvasWidth * 0.7,
+    );
+    gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    gradient.addColorStop(1, currentFederation === 'USA' ? 'rgba(2, 6, 23, 0.8)' : 'rgba(0, 20, 10, 0.75)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    ctx.restore();
+  };
+
+  const update = (deltaTime: number) => {
+    if (gameState.status !== 'PLAYING' || isGameMenuOpen) return;
+    void deltaTime;
+  };
+
+  const updateRef = useRef(update);
+  const drawRef = useRef(draw);
+  updateRef.current = update;
+  drawRef.current = draw;
+
+  useEffect(() => {
+    let raf = 0;
+    const loop = (time: number) => {
+      // Global Cancel / Pause input
+      if (inputRef.current) {
+        const cancelPressed = inputRef.current.actions.cancel;
+        if (cancelPressed && !lastCancelRef.current) {
+          if (gameStateRef.current.status === 'PLAYING') {
+            setIsGameMenuOpen((prev) => !prev);
+          } else if (gameStateRef.current.status === 'START') {
+            void exitChat({});
+          }
+        }
+        lastCancelRef.current = cancelPressed;
+      }
+
+      stepperRef.current?.(time, (dt) => updateRef.current(dt));
+
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx) drawRef.current(ctx);
+
+      raf = requestAnimationFrame(loop);
+    };
+
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [exitChat, inputRef]);
+
+  // EXECUTE NATIONALITY DEFECTION (Before 3 caps)
+  const executeDefection = useCallback(
+    (player: PlayerData) => {
+      gameAudio.playErrorBuzz();
+      // Remove from starting and bench squad
+      setStartingSquad((prev) => {
+        const remaining = prev.filter((p) => p.id !== player.id);
+        if (remaining.length < prev.length) {
+          // If was in starting XI, promote a bench player
+          const replacement =
+            benchSquad.find((b) => b.position === player.position) || benchSquad[0];
+          if (replacement) {
+            setBenchSquad((bPrev) => bPrev.filter((b) => b.id !== replacement.id));
+            return [...remaining, {...replacement, assignedSlot: player.assignedSlot}];
+          }
+        }
+        return remaining;
+      });
+
+      setBenchSquad((prev) => prev.filter((p) => p.id !== player.id));
+      setStandbySquad((prev) => prev.filter((p) => p.id !== player.id));
+
+      // Update prospect status to COMMITTED_RIVAL
+      const originalProspectId = player.id.replace('signed_', '');
+      setProspects((prev) =>
+        prev.map((pr) =>
+          pr.id === originalProspectId || pr.name === player.name
+            ? {...pr, status: 'COMMITTED_RIVAL'}
+            : pr,
+        ),
+      );
+
+      setSquadHarmony((h) => Math.max(30, h - 15));
+      const birth = player.birthCountry || player.dualNations || 'birth country';
+      const fedName = currentFederation === 'USA' ? 'USA' : 'Nigeria';
+      const defectionAlert = `🚨 FIFA ONE-TIME SWITCH: ${player.name} (${player.caps}/3 Caps) departed ${fedName} camp and defected to ${birth}! Unlocked prospect lost!`;
+      setNewsFeed((prev) => [defectionAlert, ...prev.slice(0, 4)]);
+    },
+    [benchSquad, currentFederation],
+  );
+
+  // Filter for conflict hierarchy: Low-rated players (<75 OVR) do NOT complain
+  // UNLESS explicitly promised minutes or high defection dual-nationals (<3 caps).
+  // For USA Olympic mode: Younger U-23 prospects fighting for Olympic spots are deeply sensitive to playing time & standby cuts!
+  const isEligibleConflictCandidate = useCallback((p: PlayerData) => {
+    if (currentFederation === 'USA') {
+      // In USA Olympic mode, U-23 players fighting for spots have high sensitivity
+      if (!p.isOverage && p.age <= 23) return true;
+      // Senior overage veterans (age > 23) are seasoned and rarely initiate playing time complaints unless morale is critically low (<40)
+      return p.morale < 40;
+    }
+    if (p.ovr >= 75) return true;
+    if (p.promisedMinutes) return true;
+    const homeNation = 'Nigeria';
+    if (!p.isCapLocked && p.caps < 3 && p.birthCountry && p.birthCountry !== homeNation) return true;
+    return false;
+  }, [currentFederation]);
+
+  // =========================================================================
+  // NARRATIVE OFFICE CONFLICT ENGINE (Dilemma Generation & Resolution)
+  // =========================================================================
+  const triggerOfficeDilemma = useCallback(
+    (forcedType?: 'PLAYING_TIME' | 'BROKEN_PROMISE' | 'EGO_CLASH' | 'TACTICAL' | 'CAP_CRISIS' | 'STANDBY_CUT') => {
+      // Prioritize standby grievances if top stars or recruits are left outside the 26-man squad!
+      // Low-rated Nigerian players (<75) are grateful to be in camp and will not complain.
+      const standbyGrievances = standbySquad.filter(
+        (p) => isEligibleConflictCandidate(p) && p.morale <= 85,
+      );
+
+      // Prioritize cap crisis if an unlocked recruit is currently in squad with < 3 caps
+      const allPlayers = [...startingSquad, ...benchSquad];
+      const unlockedRecruits = allPlayers.filter(
+        (p) => p.isRecruit && !p.isCapLocked && p.caps < 3,
+      );
+
+      let type = forcedType;
+      if (!type) {
+        if (standbyGrievances.length > 0 && Math.random() < 0.5) {
+          type = 'STANDBY_CUT';
+        } else if (unlockedRecruits.length > 0 && Math.random() < 0.4) {
+          type = 'CAP_CRISIS';
+        } else {
+          type = ['PLAYING_TIME', 'BROKEN_PROMISE', 'EGO_CLASH', 'TACTICAL'][
+            Math.floor(Math.random() * 4)
+          ] as any;
+        }
+      }
+
+      const buildTacticalDilemma = (): OfficeDilemma => ({
+        id: `dil_tac_${Date.now()}`,
+        type: 'TACTICAL',
+        title: `Tactical Philosophy Review: Victor Osimhen & Lookman`,
+        playerName: 'Victor Osimhen',
+        playerRole: 'World-Class Striker (Galatasaray / Napoli)',
+        assetKey: 'prospect_forward',
+        situation: `Victor Osimhen and Ademola Lookman request an urgent tactical strategy meeting ahead of upcoming clashes against Italy and England.`,
+        speech: `\"Coach, our attacking chemistry is ready to explode. If you give Lookman and Chukwueze freedom to press high and feed me direct vertical crosses, nobody in the world can stop our front three!\"`,
+        choices: [
+          {
+            id: 'c1',
+            title: 'Unleash All-Out Afro-Attack High Press',
+            subtitle: 'Boost Forwards rating (+1 OVR) & Attack threat. High risk, high reward.',
+            tone: 'tactical',
+            consequenceText: `⚡ Front three energized (+1 OVR)! Attack firepower boosted for friendlies.`,
+            coachReply: `\"Let's take the game to the world. We press them from the first whistle and drown them in tempo!\"`,
+            playerReaction: `\"That is what I love to hear! We will score goals for fun!\"`,
+            action: () => {
+              setStartingSquad((prev) =>
+                prev.map((p) =>
+                  ['ST', 'LW', 'RW'].includes(p.position)
+                    ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: 100}
+                    : p,
+                ),
+              );
+              setNewsFeed((prev) => [
+                `⚡ ATTACKING BLUEPRINT: Coach unlocks front three for devastating high-tempo assault!`,
+                ...prev.slice(0, 4),
+              ]);
+            },
+          },
+          {
+            id: 'c2',
+            title: 'Prioritize Defensive Solidity First',
+            subtitle: 'Keep tactical discipline. Defenders get +1 OVR, prevent opponent breaks.',
+            tone: 'authoritative',
+            consequenceText: `🛡️ Defense bolstered (+1 OVR to backline). Resilient against counter-attacks.`,
+            coachReply: `\"Goals win games, but clean sheets win tournaments. We remain compact at the back before we break.\"`,
+            playerReaction: `\"Understood, Gaffer. If the backline is solid, we'll finish the chances we get.\"`,
+            action: () => {
+              setStartingSquad((prev) =>
+                prev.map((p) =>
+                  ['CB', 'LB', 'RB', 'CDM'].includes(p.position)
+                    ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: 90}
+                    : p,
+                ),
+              );
+              setNewsFeed((prev) => [
+                `🛡️ DEFENSIVE FORTRESS: Nigeria tactical shape reinforced ahead of big matchups.`,
+                ...prev.slice(0, 4),
+              ]);
+            },
+          },
+        ],
+      });
+
+      let dilemma: OfficeDilemma = buildTacticalDilemma();
+
+      if (type === 'STANDBY_CUT' && standbySquad.length > 0) {
+        const eligible = standbyGrievances.length > 0 ? standbyGrievances : standbySquad.filter(isEligibleConflictCandidate);
+        if (eligible.length === 0) {
+          // No eligible standby player with grievance right; fallback to tactical
+          type = 'TACTICAL';
+          dilemma = buildTacticalDilemma();
+        } else {
+          const player = eligible[Math.floor(Math.random() * eligible.length)];
+          const birth = player.birthCountry || player.dualNations || 'birth country';
+
+        dilemma = {
+          id: `dil_standby_${Date.now()}`,
+          type: 'BROKEN_PROMISE',
+          title: `26-Man Squad Cut-List Outrage: ${player.name} (${player.ovr} OVR)`,
+          playerName: player.name,
+          playerRole: `Standby Cut-List (${player.club}) • ${player.caps}/3 Caps`,
+          assetKey:
+            player.assetKey ||
+            (player.position === 'ST' || player.position === 'LW' || player.position === 'RW'
+              ? 'prospect_forward'
+              : player.position === 'CM' || player.position === 'CDM'
+              ? 'prospect_midfielder'
+              : 'prospect_defender'),
+          situation: `${player.name} and his representatives storm into your ${currentFederation === 'USA' ? 'Chicago' : 'Abuja'} office after seeing the official 26-man tournament squad announcement. He was omitted and relegated to the Standby / Cut-List pool! Feathers are seriously ruffled!`,
+          speech:
+            currentFederation === 'USA'
+              ? player.name.includes('Bombino')
+                ? `"Coach, I came from Stoke City ready to claim the Olympic left-back spot! I have 0 caps with USA. The Italian FIGC has contacted my agent offering a spot in Italy's Azzurri Olympic setup! If you keep me stranded on Standby, I will file my switch to Italy immediately!"`
+                : player.name.includes('De Marzi')
+                ? `"Coach, I came from AS Roma ready to fight for an Olympic goalkeeper spot. I have 0 caps with USA. The Italian FIGC is closely monitoring my situation in Rome! If I remain stranded on the Standby cut-list, my agent will execute my FIFA switch to Italy 🇮🇹 immediately!"`
+                : !player.isCapLocked && player.caps === 0
+                ? `"Coach, this is the Olympic Games—the greatest showcase of our young careers! Leaving me on the Standby cut-list is crushing. I have 0 caps with USA! If I don't get Olympic minutes, my agent is filing my one-time switch to ${birth}!"`
+                : player.age <= 23
+                ? `"Coach, every young player in America dreams of representing our country at the Olympic Games. Being relegated to Standby breaks my heart and hurts my career. I need to be on that 26-man tournament roster!"`
+                : `"Coach, I am a seasoned senior professional at ${player.club}. If I am on Standby, I expect a clear plan for tournament duty."`
+              : `"Coach, you promised me a tournament spot! Leaving me off the 26-man roster ruffles my feathers and embarrasses me before the whole football world. At ${player.club} I am a key starter. If I am not registered in the 26, why am I here? ${
+                  !player.isCapLocked && player.caps < 3
+                    ? `I only have ${player.caps}/3 caps—my agent will file a FIFA one-time switch to ${birth} by tomorrow morning!`
+                    : 'My agent is booking my flight out of camp!'
+                }"`,
+          choices: [
+            {
+              id: 'c1',
+              title: 'Reinstate to 26-Man Tournament Squad',
+              subtitle: 'Demote lowest reserve to Standby to make room. Player morale surges to 95. Feathers smoothed.',
+              tone: 'tactical',
+              consequenceText: `✅ ${player.name} registered into 26-man squad! Lowest reserve moved to Standby. Morale restored to 95!`,
+              coachReply: `"You have proven your class and fire. I am registering you into the active 26-man squad immediately. Pack your bags for matchday."`,
+              playerReaction: `"That is the respect I deserve, Coach! I will run myself into the ground for ${currentFederation === 'USA' ? 'the United States' : 'Nigeria'}."`,
+              action: () => {
+                // Promote player from standby to bench/reserve, demoting lowest reserve
+                setStandbySquad((prev) => prev.filter((p) => p.id !== player.id));
+                setBenchSquad((prev) => {
+                  // Find lowest rated player in bench to move to standby
+                  const sorted = [...prev].sort((a, b) => a.ovr - b.ovr);
+                  const demoted = sorted[0];
+                  if (demoted) {
+                    const remaining = prev.filter((p) => p.id !== demoted.id);
+                    setStandbySquad((sb) => [
+                      {...demoted, assignedSlot: 'STANDBY', morale: Math.max(30, demoted.morale - 15)},
+                      ...sb,
+                    ]);
+                    setNewsFeed((n) => [
+                      `📋 26-MAN ADJUSTMENT: ${player.name} promoted to 26; ${demoted.name} moved to Standby.`,
+                      ...n.slice(0, 4),
+                    ]);
+                    return [...remaining, {...player, assignedSlot: 'BENCH', morale: 95}];
+                  }
+                  return [...prev, {...player, assignedSlot: 'BENCH', morale: 95}];
+                });
+                setSquadHarmony((h) => Math.min(100, h + 5));
+              },
+            },
+            {
+              id: 'c2',
+              title: 'Offer Official Standby Vice-Leader Bonus',
+              subtitle: 'Guarantee top priority injury call-up & leadership honor. Harmony +6, player stays on Standby.',
+              tone: 'diplomatic',
+              consequenceText: `🤝 Player pacified! ${player.name} accepts priority emergency standby status without defection.`,
+              coachReply: `"The tournament is intense. You are our first-choice emergency standby. Keep your boots laced—your country will call on you."`,
+              playerReaction: `"I appreciate the honesty and respect, Coach. I'll remain ready on Standby."`,
+              action: () => {
+                setStandbySquad((prev) =>
+                  prev.map((p) => (p.id === player.id ? {...p, morale: Math.min(85, p.morale + 15)} : p)),
+                );
+                setSquadHarmony((h) => Math.min(100, h + 6));
+                setNewsFeed((prev) => [
+                  `📜 STANDBY PLEDGE: ${player.name} agrees to remain on tournament standby alert.`,
+                  ...prev.slice(0, 4),
+                ]);
+              },
+            },
+            {
+              id: 'c3',
+              title: !player.isCapLocked && player.caps < 3
+                ? 'Stand Firm (Triggers Immediate Defection!)'
+                : 'Assert Squad Hierarchy (Severe Discontent)',
+              subtitle: !player.isCapLocked && player.caps < 3
+                ? `⚠️ CRITICAL: Player defects to ${birth} permanently under FIFA Article 9!`
+                : 'Player morale drops to 30. Locker room friction increases.',
+              tone: 'authoritative',
+              consequenceText: !player.isCapLocked && player.caps < 3
+                ? `🚨 DEFECTION! ${player.name} defected to ${birth} after being left out of the 26!`
+                : `⚠️ ${player.name} is deeply resentful on the cut-list. Morale collapsed.`,
+              coachReply: `"Tournament rules allow strictly 26 men. No player is bigger than the national team badge. Accept your role or move aside."`,
+              playerReaction: !player.isCapLocked && player.caps < 3
+                ? `"Then consider my time with ${currentFederation === 'USA' ? 'USA' : 'Nigeria'} over. My agent is filing the FIFA switch to ${birth} right now."`
+                : `"You will regret this when the tournament begins. Don't expect any loyalty from me."`,
+              action: () => {
+                if (!player.isCapLocked && player.caps < 3) {
+                  executeDefection(player);
+                } else {
+                  setStandbySquad((prev) =>
+                    prev.map((p) => (p.id === player.id ? {...p, morale: 30} : p)),
+                  );
+                  setSquadHarmony((h) => Math.max(35, h - 15));
+                }
+              },
+            },
+          ],
+        };
+        }
+      } else
+
+      if (type === 'CAP_CRISIS' && unlockedRecruits.length > 0) {
+        const recruit =
+          unlockedRecruits[Math.floor(Math.random() * unlockedRecruits.length)];
+        const birth = recruit.birthCountry || 'their birth country';
+        const homeFed = currentFederation === 'USA' ? 'USA' : 'Nigeria';
+
+        dilemma = {
+          id: `dil_cap_${Date.now()}`,
+          type: 'PLAYING_TIME',
+          title: `FIFA Cap-Lock Threat: ${recruit.name} (${recruit.caps}/3 Caps)`,
+          playerName: recruit.name,
+          playerRole: `Dual-National (${recruit.club}) • ${recruit.caps}/3 Caps`,
+          assetKey:
+            recruit.assetKey ||
+            (recruit.position === 'ST' || recruit.position === 'LW' || recruit.position === 'RW'
+              ? 'prospect_forward'
+              : recruit.position === 'CM' || recruit.position === 'CDM'
+              ? 'prospect_midfielder'
+              : 'prospect_defender'),
+          situation: `${recruit.name}'s representatives arrive requesting an emergency meeting. Under FIFA Article 9, until ${recruit.name} earns 3 caps, they can file a one-time switch to represent ${birth}!`,
+          speech: `"Coach, we committed to ${homeFed} on the premise of active international minutes. I only have ${recruit.caps}/3 caps! ${birth} FA is offering me a guaranteed senior start this window. If I don't start the next match, my agent is filing the FIFA switch."`,
+          choices: [
+            {
+              id: 'c1',
+              title: 'Promote to Starting XI & Expedite 3-Cap Lock',
+              subtitle: `Guarantee start in next match. Adds caps toward 3/3 lock. Morale +25, Harmony +5.`,
+              tone: 'tactical',
+              consequenceText: `🔒 ${recruit.name} promised next start! Agent agrees to stay. On track for 3-cap lock!`,
+              coachReply: `"You are a future cornerstone of this country. You start the next match, and we will get you permanently cap-locked to ${homeFed}."`,
+              playerReaction: `"Thank you, Coach! That gives me the respect and certainty I needed."`,
+              action: () => {
+                setStartingSquad((prev) =>
+                  prev.map((p) =>
+                    p.id === recruit.id ? {...p, morale: 95} : p,
+                  ),
+                );
+                setBenchSquad((prev) =>
+                  prev.map((p) =>
+                    p.id === recruit.id ? {...p, morale: 95} : p,
+                  ),
+                );
+                setSquadHarmony((h) => Math.min(100, h + 5));
+                setNewsFeed((prev) => [
+                  `🤝 LOYALTY SECURED: Coach guarantees starting minutes for ${recruit.name} to seal 3-cap lock!`,
+                  ...prev.slice(0, 4),
+                ]);
+              },
+            },
+            {
+              id: 'c2',
+              title: 'Negotiate Heritage Bonus & Calm the Agent',
+              subtitle: `Offer financial & cultural assurances. Harmony +8, player agrees to wait.`,
+              tone: 'diplomatic',
+              consequenceText: `🤝 Agent pacified! ${recruit.name} remains committed without immediate lineup reshuffle.`,
+              coachReply: `"${homeFed} has given you love that no foreign federation can match. Trust the project and your third cap will come organically."`,
+              playerReaction: `"I appreciate the conversation, Coach. I will stay patient for now."`,
+              action: () => {
+                setSquadHarmony((h) => Math.min(100, h + 8));
+                setNewsFeed((prev) => [
+                  `📜 TALKS CONCLUDED: ${recruit.name} commits patience to ${homeFed} national camp.`,
+                  ...prev.slice(0, 4),
+                ]);
+              },
+            },
+            {
+              id: 'c3',
+              title: 'Refuse Ultimatum (Agent Executes Defection!)',
+              subtitle: `⚠️ DANGER: Player files one-time switch to ${birth} and permanently leaves camp!`,
+              tone: 'authoritative',
+              consequenceText: `🚨 DEFECTION! ${recruit.name} leaves camp and defects to ${birth}! Rival nation strengthened!`,
+              coachReply: `"We don't negotiate with ultimatums. If your heart is not with ${homeFed}, submit your FIFA papers today."`,
+              playerReaction: `"So be it. My agent is filing the switch to ${birth} right now. Goodbye."`,
+              action: () => {
+                executeDefection(recruit);
+              },
+            },
+          ],
+        };
+      } else
+
+      if (type === 'PLAYING_TIME') {
+        // A benched player demands minutes (Only players 75+ OVR, or promised minutes, or foreign dual-nationals with defection risk)
+        const candidates = benchSquad.filter(
+          (p) => isEligibleConflictCandidate(p) && p.morale <= 82,
+        );
+        if (candidates.length === 0) {
+          // Low-rated Nigerian players (<75) are grateful to be in camp and will not complain!
+          type = 'TACTICAL';
+          dilemma = buildTacticalDilemma();
+        } else {
+          const player = candidates[Math.floor(Math.random() * candidates.length)];
+
+        dilemma = {
+          id: `dil_time_${Date.now()}`,
+          type: 'PLAYING_TIME',
+          title: `Playing Time Confrontation: ${player.name}`,
+          playerName: player.name,
+          playerRole: `Benched ${player.position} (${player.club})`,
+          assetKey:
+            player.position === 'ST' || player.position === 'LW' || player.position === 'RW'
+              ? 'prospect_forward'
+              : player.position === 'CM' || player.position === 'CDM'
+              ? 'prospect_midfielder'
+              : 'prospect_defender',
+          situation: `${player.name} storms into the manager's office after seeing the team sheet. He closes the door and crosses his arms.`,
+          speech:
+            currentFederation === 'USA'
+              ? `"Coach, the Olympic tournament is right around the corner! I came to this camp to prove I belong in the Olympic starting lineup. At ${player.club} I am playing regularly. If you keep me glued to the bench, my Olympic dream and development are going backwards!"`
+              : `"Coach, I came to this camp ready to sweat for Nigeria, not to sit on the bench freezing while we fight for our World Cup tickets. At ${player.club} I am a main guy. Why am I rotting on the sidelines while others get automatic starts?"`,
+          choices: [
+            {
+              id: 'c1',
+              title: 'Promote to Starting XI Next Match',
+              subtitle: 'Give him his chance. Morale +20, form boost (+1 OVR). Benched starter may lose morale.',
+              tone: 'tactical',
+              consequenceText: `🔥 ${player.name} gains +1 OVR (Form Boost) and 95 Morale! Team depth is motivated.`,
+              coachReply: `"You have the hunger I want to see, ${player.name.split(' ')[0]}. You start the next match. Show Nigeria what you're made of."`,
+              playerReaction: `"Say no more, Gaffer! I'll run through brick walls for this badge."`,
+              action: () => {
+                setBenchSquad((prev) =>
+                  prev.map((p) =>
+                    p.id === player.id ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: 95} : p,
+                  ),
+                );
+                setSquadHarmony((h) => Math.min(100, h + 5));
+                setNewsFeed((prev) => [
+                  `🗣️ OFFICE DECISION: Coach backs ${player.name} with starting minutes after passionate meeting!`,
+                  ...prev.slice(0, 4),
+                ]);
+              },
+            },
+            {
+              id: 'c2',
+              title: 'Demand Patience & Emphasize Team Unity',
+              subtitle: 'Maintain tactical structure. Harmony +10, slight player morale dip (-5), no rating loss.',
+              tone: 'diplomatic',
+              consequenceText: `🤝 Squad Harmony rises to +10%. ${player.name} accepts his role for the greater good.`,
+              coachReply: `"The Super Eagles come before any single ego. Your moment will arrive when we need impact off the bench. Stay ready."`,
+              playerReaction: `"I respect the honesty, Coach. When you call my name, I'll be lethal."`,
+              action: () => {
+                setBenchSquad((prev) =>
+                  prev.map((p) =>
+                    p.id === player.id ? {...p, morale: Math.max(50, p.morale - 5)} : p,
+                  ),
+                );
+                setSquadHarmony((h) => Math.min(100, h + 10));
+                setNewsFeed((prev) => [
+                  `🛡️ LEADERSHIP: Coach establishes strict discipline in camp; squad unity intact.`,
+                  ...prev.slice(0, 4),
+                ]);
+              },
+            },
+            {
+              id: 'c3',
+              title: 'Assert Managerial Authority',
+              subtitle: 'Shut down complaints firmly. Player morale drops (-20, risk of transfer/leave request).',
+              tone: 'authoritative',
+              consequenceText: `⚠️ ${player.name} is visibly disgruntled (-1 OVR dip). Camp tensions rise.`,
+              coachReply: `"I pick the XI based on tactics and merit, not entitlement. If you can't accept team decisions, you can book a flight back to Europe."`,
+              playerReaction: `"Unbelievable. Don't be surprised if my agent re-evaluates my international commitments."`,
+              action: () => {
+                setBenchSquad((prev) =>
+                  prev.map((p) =>
+                    p.id === player.id ? {...p, ovr: Math.max(65, p.ovr - 1), morale: 40} : p,
+                  ),
+                );
+                setSquadHarmony((h) => Math.max(40, h - 15));
+                setNewsFeed((prev) => [
+                  `⚡ RIFT: Tension boils over as ${player.name} expresses frustration over benched status!`,
+                  ...prev.slice(0, 4),
+                ]);
+              },
+            },
+          ],
+        };
+        }
+      } else if (type === 'BROKEN_PROMISE') {
+        // A recruited dual-national or young star confronting over unmet expectations
+        const recruit =
+          startingSquad.find((p) => p.isRecruit) ||
+          benchSquad.find((p) => p.isRecruit) ||
+          startingSquad[0];
+
+        dilemma = {
+          id: `dil_prom_${Date.now()}`,
+          type: 'BROKEN_PROMISE',
+          title: `Pledge Discontent: ${recruit.name}`,
+          playerName: recruit.name,
+          playerRole: `Recruited Star (${recruit.club})`,
+          assetKey: 'prospect_forward',
+          situation: `${recruit.name} visits your executive desk accompanied by his advisors, looking concerned about the campaign direction.`,
+          speech: `"Coach, during our meetings you told me Nigeria had a world-class project and that I would be given the keys to the attacking system. But our tactical tempo is sluggish and the setup feels rigid. I turned down ${recruit.dualNations} for this."`,
+          choices: [
+            {
+              id: 'c1',
+              title: 'Reaffirm Absolute Tactical Freedom',
+              subtitle: 'Designate him as core playmaker. Player +2 Potential Growth, Harmony +5%.',
+              tone: 'tactical',
+              consequenceText: `⭐ ${recruit.name} unlocked! Potential ceiling surges (+2 POT).`,
+              coachReply: `"You are the centerpiece of our 4-3-3 revolution. Starting today, we give you unrestricted license to drive our offensive transitions."`,
+              playerReaction: `"That is exactly the ambition I signed up for! Let's go dominate."`,
+              action: () => {
+                setStartingSquad((prev) =>
+                  prev.map((p) =>
+                    p.id === recruit.id
+                      ? {...p, potential: Math.min(96, p.potential + 2), ovr: Math.min(96, p.ovr + 1), morale: 98}
+                      : p,
+                  ),
+                );
+                setSquadHarmony((h) => Math.min(100, h + 5));
+                setNewsFeed((prev) => [
+                  `🌟 TACTICAL REVOLUTION: Coach grants ${recruit.name} full creative freedom in 4-3-3 system!`,
+                  ...prev.slice(0, 4),
+                ]);
+              },
+            },
+            {
+              id: 'c2',
+              title: 'Offer Official Vice-Captaincy & Heritage Bonus',
+              subtitle: 'Award formal leadership honors. Morale 100%, +1 OVR leadership aura.',
+              tone: 'diplomatic',
+              consequenceText: `🏅 ${recruit.name} promoted to Vice-Captain! Morale maxed out.`,
+              coachReply: `"Wearing the green-white-green isn't just about individual freedom; it's leadership. I am naming you vice-captain. Lead this young core."`,
+              playerReaction: `"To carry the armband for Nigeria is the highest honor. I will lead by example."`,
+              action: () => {
+                setStartingSquad((prev) =>
+                  prev.map((p) => (p.id === recruit.id ? {...p, ovr: p.ovr + 1, morale: 100} : p)),
+                );
+                setSquadHarmony((h) => Math.min(100, h + 10));
+                setNewsFeed((prev) => [
+                  `🎖️ LEADERSHIP: ${recruit.name} appointed to Super Eagles leadership committee!`,
+                  ...prev.slice(0, 4),
+                ]);
+              },
+            },
+            {
+              id: 'c3',
+              title: 'Remind Him That Greatness Takes Patience',
+              subtitle: 'Call for mutual commitment. Stable outcome, no major shifts.',
+              tone: 'authoritative',
+              consequenceText: `🤝 Professional understanding reached without making reckless promises.`,
+              coachReply: `"International football is won with patience and grind. Trust the blueprint and the results will vindicate us all."`,
+              playerReaction: `"Understood. I will keep my head down and let my football speak on the pitch."`,
+              action: () => {
+                setSquadHarmony((h) => Math.min(100, h + 2));
+              },
+            },
+          ],
+        };
+      } else if (type === 'EGO_CLASH') {
+        const isUSA = currentFederation === 'USA';
+        const leader = startingSquad.find((p) => p.age >= 26) || startingSquad[0];
+
+        if (isUSA) {
+          dilemma = {
+            id: `dil_ego_${Date.now()}`,
+            type: 'EGO_CLASH',
+            title: `Olympic Leadership & Youth Hierarchy: ${leader.name}`,
+            playerName: leader.name,
+            playerRole: `Senior Veteran Leader (${leader.club}) • Age ${leader.age}`,
+            assetKey: leader.assetKey || 'coach_usa',
+            situation: `${leader.name} drops by your Chicago office to discuss the Olympic selection hierarchy. As an overage star, he understands his role isn't about personal minutes—it's about mentoring the U-23 kids to Olympic Gold.`,
+            speech: `"Coach, us older guys have already played in the Premier League, Serie A, and the World Cup. Missing a friendly or rotation doesn't faze us at all. But these young U-23 prospects are under huge pressure fighting for Olympic spots. How do you want us senior players to guide the locker room hierarchy?"`,
+            choices: [
+              {
+                id: 'c1',
+                title: 'Empower Veteran Mentorship & Shield U-23 Prospects',
+                subtitle: 'Veterans guide young players. All U-23 players gain +12 Morale and +1 OVR focus! Harmony +15%.',
+                tone: 'diplomatic',
+                consequenceText: `⭐ Olympic Mentorship active! All U-23 players motivated (+12 Morale, +1 OVR focus). Squad Harmony surges!`,
+                coachReply: `"Your experience is our greatest weapon. Take Sullivan, Pierre, and the young recruits under your wing."`,
+                playerReaction: `"Say no more, Coach. We'll build a winning culture that carries this team all the way to the podium."`,
+                action: () => {
+                  setStartingSquad((prev) =>
+                    prev.map((p) => (p.age <= 23 ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: Math.min(100, p.morale + 12)} : p)),
+                  );
+                  setBenchSquad((prev) =>
+                    prev.map((p) => (p.age <= 23 ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: Math.min(100, p.morale + 12)} : p)),
+                  );
+                  setSquadHarmony((h) => Math.min(100, h + 15));
+                  setNewsFeed((prev) => [
+                    `🇺🇸 OLYMPIC MENTORSHIP: Senior leaders unite camp behind U-23 core! Harmony surges.`,
+                    ...prev.slice(0, 4),
+                  ]);
+                },
+              },
+              {
+                id: 'c2',
+                title: 'Demand Elite Match Intensity from Starters',
+                subtitle: 'Hold everyone to senior standards. Starting XI gains +1 OVR match sharpness.',
+                tone: 'authoritative',
+                consequenceText: `🔥 High standard set! Starting XI sharpened (+1 OVR).`,
+                coachReply: `"We're here to win gold, not just participate. Set the highest possible standard every training session."`,
+                playerReaction: `"Understood, Gaffer. We'll push the tempo from the opening whistle."`,
+                action: () => {
+                  setStartingSquad((prev) =>
+                    prev.map((p) => ({...p, ovr: Math.min(p.potential, p.ovr + 1), morale: 95})),
+                  );
+                  setSquadHarmony((h) => Math.min(100, h + 10));
+                  setNewsFeed((prev) => [
+                    `⚡ INTENSITY BOOST: Coach and senior leaders raise training standards ahead of friendlies!`,
+                    ...prev.slice(0, 4),
+                  ]);
+                },
+              },
+            ],
+          };
+        } else {
+          dilemma = {
+            id: `dil_ego_${Date.now()}`,
+            type: 'EGO_CLASH',
+            title: `Locker Room Friction: Veteran Leadership Clash`,
+            playerName: leader.name,
+            playerRole: `Senior Leader (${leader.club})`,
+            assetKey: 'coach_avatar',
+            situation: `Reports of tension between the veteran leaders and newly arrived European wonderkids have reached your office. ${leader.name} requests a private talk.`,
+            speech: `"Boss, some of these new dual-national recruits are walking around camp like they own African football before playing a single qualifier in humid conditions. The core players who fought in AFCON deserve respect. Who are you backing?"`,
+            choices: [
+              {
+                id: 'c1',
+                title: 'Back the Senior AFCON Veterans',
+                subtitle: 'Solidify locker room spine. Veterans gain +1 OVR, harmony surges, new recruits must earn stripes.',
+                tone: 'authoritative',
+                consequenceText: `🛡️ Defensive discipline fortified! Veterans gain +1 OVR. Squad Harmony +15%.`,
+                coachReply: `"The veterans are the heartbeat of this nation. No recruit walks into my starting XI without earning the respect of those who bled for the shirt first."`,
+                playerReaction: `"Respect, Coach. That's the leadership that wins championships."`,
+                action: () => {
+                  setStartingSquad((prev) =>
+                    prev.map((p) => (p.age >= 25 ? {...p, ovr: Math.min(94, p.ovr + 1), morale: 95} : p)),
+                  );
+                  setSquadHarmony((h) => Math.min(100, h + 15));
+                  setNewsFeed((prev) => [
+                    `🇳🇬 VETERAN AUTHORITY: Coach solidifies camp discipline, backing AFCON stalwarts!`,
+                    ...prev.slice(0, 4),
+                  ]);
+                },
+              },
+              {
+                id: 'c2',
+                title: 'Host a Traditional Camp Braai & Mentorship Pairing',
+                subtitle: 'Unite the squad. Pair veterans with youngsters (Both gain development boosts!).',
+                tone: 'diplomatic',
+                consequenceText: `🔥 Perfect Harmony! Mentorship bonds accelerate squad growth (+1 OVR all round).`,
+                coachReply: `"We don't do division in this camp. The veterans will mentor the wonderkids, and the youngsters will bring the European modern tactical sharpness. Tonight we feast together as one Super Eagles family."`,
+                playerReaction: `"That Afro-spirit is what made the 1996 Golden Generation legendary. Let's do it, Coach."`,
+                action: () => {
+                  setStartingSquad((prev) =>
+                    prev.map((p) => ({...p, ovr: Math.min(p.potential, p.ovr + 1), morale: 95})),
+                  );
+                  setSquadHarmony(98);
+                  setNewsFeed((prev) => [
+                    `🍗 UNITY DINNER: Super Eagles host viral bonding gala; squad chemistry at all-time high!`,
+                    ...prev.slice(0, 4),
+                  ]);
+                },
+              },
+            ],
+          };
+        }
+      } else {
+        // Tactical clash
+        dilemma = buildTacticalDilemma();
+      }
+
+      gameAudio.playHoverMicroTone();
+      setActiveDilemma(dilemma);
+      setDilemmaResolutionFeedback(null);
+    },
+    [benchSquad, startingSquad],
+  );
+
+  // EXECUTE DILEMMA CHOICE
+  const handleSelectDilemmaChoice = (choice: DilemmaChoice) => {
+    gameAudio.playConfirmSelect();
+    choice.action();
+
+    setDilemmaResolutionFeedback({
+      coachReply: choice.coachReply,
+      playerReaction: choice.playerReaction,
+      consequenceText: choice.consequenceText,
+    });
+  };
+
+  // STALL & DEFER LOGIC (Advances calendar by 1 week & triggers rival commit risk / OVR form)
+  const handleStallProspect = (prospect: Prospect) => {
+    gameAudio.playCrispClick();
+    const advancedWeeks = 1;
+    const newWeek = currentWeek + advancedWeeks;
+    setCurrentWeek(newWeek);
+
+    const rivalRisk = (getConfig('rivalCommitRiskRate') as number) / 100;
+    const roll = Math.random();
+
+    let newStatus = prospect.status;
+    let ovrGain = 0;
+    let newsUpdate = '';
+
+    if (roll < rivalRisk) {
+      newStatus = 'COMMITTED_RIVAL';
+      newsUpdate = `🚨 BREAKING: ${prospect.name} accepts senior call-up for ${prospect.rivalNation}! Nigeria recruitment permanently closed.`;
+      gameAudio.playErrorBuzz();
+    } else {
+      ovrGain = Math.random() < 0.6 ? 1 : 2;
+      newStatus = 'STALLED';
+      newsUpdate = `⚽ RECONVENING: ${prospect.name} scores on club duty (+${ovrGain} OVR form)! Now rated ${
+        prospect.ovr + ovrGain
+      }. Talks pushed by 1 week.`;
+      gameAudio.playPowerupChime();
+    }
+
+    setProspects((prev) =>
+      prev.map((p) => {
+        if (p.id === prospect.id) {
+          return {
+            ...p,
+            status: newStatus,
+            ovr: p.ovr + ovrGain,
+            stalledWeeks: p.stalledWeeks + 1,
+            interest: Math.max(10, p.interest - 5),
+          };
+        }
+        return p;
+      }),
+    );
+
+    setNewsFeed((prev) => [newsUpdate, ...prev.slice(0, 4)]);
+    setActiveProspect(null);
+
+    // Fitness recovery & injury healing when advancing a week (80+ OVR recover faster)
+    const healAndRecover = (player: PlayerData): PlayerData => {
+      const nextInjWeeks = Math.max(0, (player.injuryWeeks || 0) - 1);
+      const recoveryBoost = player.ovr >= 80 ? 30 : 22;
+      return {
+        ...player,
+        fitness: Math.min(100, player.fitness + recoveryBoost),
+        injuryWeeks: nextInjWeeks,
+        injuryName: nextInjWeeks === 0 ? undefined : player.injuryName,
+      };
+    };
+
+    setStartingSquad((prev) => prev.map(healAndRecover));
+    setBenchSquad((prev) => prev.map(healAndRecover));
+
+    // Morale decay for players left on the Standby cut-list
+    setStandbySquad((prev) =>
+      prev.map((p) => {
+        const healed = healAndRecover(p);
+        // Olympic selection hierarchy: Senior overage stars (age > 23) are seasoned veterans unphased by missing friendlies (-2)
+        // Young U-23 prospects fighting for Olympic spots lose significantly more morale (-14)
+        const moraleDecay =
+          currentFederation === 'USA'
+            ? (p.isOverage || p.age > 23)
+              ? 2
+              : 14
+            : 8;
+        return {
+          ...healed,
+          morale: Math.max(25, healed.morale - moraleDecay),
+        };
+      }),
+    );
+
+    // Defection risk check for Standby players (<3 caps)
+    const standbyAtRisk = standbySquad.find(
+      (p) => !p.isCapLocked && p.caps < 3,
+    );
+    if (standbyAtRisk && Math.random() < 0.35) {
+      setTimeout(() => {
+        executeDefection(standbyAtRisk);
+      }, 700);
+    } else if (Math.random() < 0.45) {
+      // 45% chance of office dilemma triggered after advancing a week
+      setTimeout(() => triggerOfficeDilemma(), 600);
+    }
+  };
+
+  // TACTICAL PROFILE DATA FOR TAILORED HOMEWORK
+  const getProspectTacticalProfile = useCallback((prospect: Prospect) => {
+    switch (prospect.id) {
+      case 'pr_noah_atubolu':
+        return {
+          role: 'Bundesliga Starting Sweeper-Keeper',
+          filmAnalysis: 'Commanding 6\'3 Freiburg keeper with elite reflex stops and sweeping distribution.',
+          tacticalPitch: 'Start over Nwabali with full defensive command and sweeper-keeper distribution.',
+          preferredRole: 'Undisputed #1 Starting Goalkeeper',
+        };
+      case 'pr_honest_ahanor':
+        return {
+          role: 'Elite Left-Footed Progressive CB',
+          filmAnalysis: 'Prodigious 18-year-old Crystal Palace ball-carrier with razor-sharp line-breaking passes.',
+          tacticalPitch: 'Pairing left-footed ball progression with Calvin Bassey for an impenetrable backline.',
+          preferredRole: 'Starting Left Center-Back Anchor',
+        };
+      case 'pr_samu_aghehowa':
+        return {
+          role: 'World-Class Direct Box Striker',
+          filmAnalysis: 'Colossal 6\'4 physical powerhouse at FC Porto with explosive turns of pace.',
+          tacticalPitch: 'Leading vertical transitions in a devastating dual-striker dynamic alongside Osimhen.',
+          preferredRole: 'Key Starting Striker / Dual Threat',
+        };
+      case 'pr_nwaneri':
+        return {
+          role: 'Borussia Dortmund Wonderkid Playmaker',
+          filmAnalysis: 'Sublime technical dribbling in right-wing half-spaces and composed finishing at Dortmund.',
+          tacticalPitch: 'Unrestricted creative freedom as an inverted right-winger and secondary playmaker.',
+          preferredRole: 'Inverted Playmaker / Flank Maestro',
+        };
+      case 'pr_nnamdi_collins':
+        return {
+          role: 'Bundesliga Recovery Pace Defender',
+          filmAnalysis: '6\'2 Frankfurt center-back boasting 35 km/h recovery speed and elite 1v1 slide tackles.',
+          tacticalPitch: 'Anchor of our high-press defensive line to eliminate counter-attack threats.',
+          preferredRole: 'High-Line Center-Back Cornerstone',
+        };
+      case 'pr_tyrique_george':
+        return {
+          role: 'Explosive Direct Winger (Everton)',
+          filmAnalysis: 'Devastating bursts into the box with thunderous long-range shooting for Everton.',
+          tacticalPitch: 'Direct wide isolation role to attack fullbacks 1v1 and create high-volume shooting lanes.',
+          preferredRole: 'First-Choice Attacking Winger',
+        };
+      case 'pr_tomori':
+        return {
+          role: 'Scudetto-Winning Serie A Defender',
+          filmAnalysis: 'Elite recovery acceleration and aggressive front-foot interception.',
+          tacticalPitch: 'Cornerstone backline general providing European championship pedigree and leadership.',
+          preferredRole: 'Senior Defensive Leader',
+        };
+      case 'pr_tosin_adarabioyo':
+        return {
+          role: '6\'5 Tottenham Tower',
+          filmAnalysis: 'Calm distribution under press and total aerial dominance at Tottenham.',
+          tacticalPitch: 'Deep distributor to bypass opposition mid-blocks with laser diagonals.',
+          preferredRole: 'Starting Central Defender',
+        };
+      case 'pr_iroegbunam':
+        return {
+          role: 'Hull City Engine Room Destroyer',
+          filmAnalysis: 'Tenacious ball-winner at Hull City with rapid transition carrying.',
+          tacticalPitch: 'Forming an impenetrable double pivot alongside Wilfred Ndidi.',
+          preferredRole: 'Central Defensive Midfield Engine',
+        };
+      case 'pr_udogie':
+        return {
+          role: 'World-Class Inverted Left-Back',
+          filmAnalysis: 'Relentless physical surge into half-spaces and recovery tackling at Tottenham.',
+          tacticalPitch: 'Inverted fullback system with freedom to join midfield attacks.',
+          preferredRole: 'Starting Dynamic Left-Back',
+        };
+      case 'pr_chukwuemeka':
+        return {
+          role: 'Silky Dortmund Midfield Conductor',
+          filmAnalysis: 'Gliding dribbler who breaks lines with deceptive body feints at Borussia Dortmund.',
+          tacticalPitch: 'Advanced #8 creative engine with licence to ghost into the penalty box.',
+          preferredRole: 'Core Central Playmaker',
+        };
+      case 'pr_lesley_ugochukwu':
+        return {
+          role: 'Chelsea Physical Midfield Powerhouse',
+          filmAnalysis: 'Formidable aerial presence and clean ball distribution at Chelsea.',
+          tacticalPitch: 'Midfield anchor maintaining defensive balance when fullbacks surge forward.',
+          preferredRole: 'Shielding Midfielder',
+        };
+      case 'pr_michael_kayode':
+        return {
+          role: 'Explosive Brentford Fullback',
+          filmAnalysis: 'Blistering overlapping pace and resilient 1v1 defense for Brentford.',
+          tacticalPitch: 'Locking down the right flank while providing relentless overlapping crosses.',
+          preferredRole: 'Starting Right-Back',
+        };
+      case 'pr_jeff_ekhator':
+        return {
+          role: 'Electric Juventus Young Striker',
+          filmAnalysis: 'Fearless pressing and instinctive near-post runs at Juventus.',
+          tacticalPitch: 'Dynamic striking weapon providing explosive impact in high-intensity phases.',
+          preferredRole: 'Key Striking Weapon',
+        };
+      case 'pr_francis_onyeka':
+        return {
+          role: 'Leverkusen Academy Creative Gem',
+          filmAnalysis: 'Exceptional first touch and line-breaking vision.',
+          tacticalPitch: 'Playmaking conductor orchestrating central buildup.',
+          preferredRole: 'Creative Midfield Gem',
+        };
+      case 'pr_george_ilenikhena':
+        return {
+          role: 'Champions League Phenomenon',
+          filmAnalysis: 'Cold-blooded penalty box composure and explosive physical frame.',
+          tacticalPitch: 'Striker succession plan with structured developmental starts.',
+          preferredRole: 'Emerging Striking Star',
+        };
+      case 'pr_prosper_peter':
+        return {
+          role: 'Explosive Ligue 1 Prospect',
+          filmAnalysis: 'Raw acceleration and aggressive penalty box movement.',
+          tacticalPitch: 'Direct striking option to stretch tired opposition lines.',
+          preferredRole: 'High-Ceiling Striker',
+        };
+      case 'pr_wisdom_mike':
+        return {
+          role: 'Rapid 1v1 Belgian League Winger',
+          filmAnalysis: 'Scintillating take-on ability and high-pressing work rate.',
+          tacticalPitch: 'High-tempo winger option to create wide overloads.',
+          preferredRole: 'Dynamic Winger',
+        };
+      case 'pr_david_otorbi':
+        return {
+          role: 'La Liga History-Making Winger',
+          filmAnalysis: 'Valencia\'s youngest debutant with blazing acceleration.',
+          tacticalPitch: 'High-ceiling wide threat with structured international pathway.',
+          preferredRole: 'Explosive Flank Prospect',
+        };
+      case 'pr_callum_olusesi':
+        return {
+          role: 'Tottenham Hotspur Midfield Prodigy',
+          filmAnalysis: 'Dynamic all-round central midfielder at Tottenham Hotspur with high work-rate and outstanding technical ceiling.',
+          tacticalPitch: 'Midfield conductor grooming alongside Iwobi with progressive caps pathway.',
+          preferredRole: 'Tottenham Midfield Talent',
+        };
+      case 'pr_us_demarzi':
+        return {
+          role: 'AS Roma Goalkeeper (Standby Recruit • 0 Caps)',
+          filmAnalysis: 'Agile 19-year-old Italian-American goalkeeper at AS Roma with razor-sharp reaction saves, solid command of the box, and reliable distribution.',
+          tacticalPitch: 'Recruited to squad on Standby with 0 caps. Active country-switch defection eligibility to Italy 🇮🇹 until capped in friendlies!',
+          preferredRole: 'Emerging Olympic Goalkeeper',
+        };
+      case 'pr_us_prescott':
+        return {
+          role: 'Bayern Munich Wonderkid Goalkeeper (GK)',
+          filmAnalysis: 'Electric 16-year-old shot-stopper at Bayern Munich possessing razor-sharp reflexes, composed distribution, and commanding box presence.',
+          tacticalPitch: 'Start between the posts as our #1 goalkeeper with complete defensive command in our 4-3-3 system.',
+          preferredRole: 'Generational Goalkeeper',
+        };
+      case 'pr_us_nozawa':
+        return {
+          role: 'Elite Belgian Pro League Shot-Stopper (GK)',
+          filmAnalysis: 'Commanding 20-year-old goalkeeper at Royal Antwerp with electric reaction times, reach, and sweeping distributions.',
+          tacticalPitch: 'Start as our undisputed #1 goalkeeper to anchor the Olympic defensive spine and build out from the back.',
+          preferredRole: 'Undisputed Starting #1 Goalkeeper',
+        };
+      case 'pr_us_koleosho':
+      case 'pr_koleosho':
+        return {
+          role: 'Paris FC Devastating 1v1 Winger',
+          filmAnalysis: 'Blistering acceleration and top-flight dribbling prowess taking on fullbacks for Paris FC.',
+          tacticalPitch: 'Direct attacking winger stretching opponent defensive lines and creating wide overloads.',
+          preferredRole: 'High-Impact Attacking Winger',
+        };
+      case 'pr_us_emenalo':
+      case 'pr_emenalo':
+        return {
+          role: 'Dynamic Celtic Left-Back on Loan from Chelsea',
+          filmAnalysis: 'Electric overlapping burst, physical 1v1 defensive recovery, and precision crosses for Celtic.',
+          tacticalPitch: 'First-choice attacking left-back system with full license to surge forward and deliver crosses.',
+          preferredRole: 'Starting Modern Left-Back',
+        };
+      case 'pr_us_bombino':
+        return {
+          role: 'Resolute Championship Left-Back (Stoke City)',
+          filmAnalysis: 'Tenacious Italian-American left-back boasting solid defensive discipline and clean transitional passing at Stoke City.',
+          tacticalPitch: 'Left-back defensive anchor providing backline security against elite wide counter-attacks.',
+          preferredRole: 'Starting Left-Back Option',
+        };
+      case 'pr_us_blesa':
+        return {
+          role: 'Primeira Liga Physical Box Striker (Rio Ave)',
+          filmAnalysis: 'Devastating penalty-box composure and powerful aerial hold-up play in Portugal Primeira Liga.',
+          tacticalPitch: 'Focal target striker bringing clinical conversion and physical hold-up to unleash wing runners.',
+          preferredRole: 'Clinical Center-Forward',
+        };
+      case 'pr_us_adeniran':
+      case 'pr_adeniran':
+        return {
+          role: 'Austrian Bundesliga Firepower Striker (LASK)',
+          filmAnalysis: 'Imposing 6\'2 striker with rapid bursts into the box and thunderous finishing at LASK in Austria.',
+          tacticalPitch: 'Leading high-intensity central pressing and providing direct vertical focal point in the 4-3-3.',
+          preferredRole: 'Target Center-Forward',
+        };
+      case 'pr_us_bentt':
+        return {
+          role: 'Brentford Senior Squad Central Playmaker',
+          filmAnalysis: 'Silky midfield conductor with great composure in tight corridors and progressive line-breaking passing.',
+          tacticalPitch: 'Central midfield conductor orchestrating tempo between our double pivot and front three.',
+          preferredRole: 'Creative Central Midfielder',
+        };
+      case 'pr_us_culbreath':
+        return {
+          role: 'Leverkusen Dynamic Right Winger (RW)',
+          filmAnalysis: 'Silky line-breaking passes, rapid acceleration, and dangerous crosses cutting in from the right flank.',
+          tacticalPitch: 'Creative attacking right-winger operating high and wide in the 4-3-3 front three.',
+          preferredRole: 'Dynamic Right Winger',
+        };
+      case 'pr_us_chase':
+        return {
+          role: 'Towering Bundesliga Central Defender',
+          filmAnalysis: '6\'2 VfB Stuttgart center-back boasting commanding aerial reach and physical presence.',
+          tacticalPitch: 'Anchor our Olympic defensive spine and dominate opposing set-pieces.',
+          preferredRole: 'Commanding Center-Back Anchor',
+        };
+      case 'pr_us_ojea':
+        return {
+          role: 'Anderlecht / Spain / Belgium Elite Attacking Winger',
+          filmAnalysis: 'World-class 1v1 dribbler with lightning lateral burst, low center of gravity, and deadly cut-backs.',
+          tacticalPitch: 'Marquee left-winger isolation role with total creative freedom to terrorize opposing fullbacks.',
+          preferredRole: 'Elite Attacking Winger',
+        };
+      case 'pr_us_skovsgaard':
+        return {
+          role: '15-Year-Old Phenomenal Scandinavian Striker',
+          filmAnalysis: 'Generational penalty box instincts, lethal finishing with both feet, and rapid acceleration at KFUM-Kameratene Oslo.',
+          tacticalPitch: 'Protected wonderkid pathway with guaranteed senior Olympic tournament exposure.',
+          preferredRole: 'Generational Striking Phenomenon',
+        };
+      case 'pr_us_staff':
+        return {
+          role: 'Clinical German-American Striker',
+          filmAnalysis: 'Intelligent penalty box runs and physical hold-up play in Frankfurt academy.',
+          tacticalPitch: 'Target-man presence stretching defensive lines and clinical conversion.',
+          preferredRole: 'Box Finisher',
+        };
+      case 'pr_us_ruffin':
+        return {
+          role: 'CF Monterrey First-Team Explosive Winger',
+          filmAnalysis: 'Rapid 1v1 bursts, vicious acceleration, and curling strikes cutting inside from the right flank for Monterrey.',
+          tacticalPitch: 'Direct attacking winger isolating fullbacks and driving into the penalty area.',
+          preferredRole: 'Dynamic Right Winger',
+        };
+      case 'pr_us_mcfarlane':
+        return {
+          role: 'High-Speed Modern Left-Back (Leicester / Man City)',
+          filmAnalysis: 'Explosive pace, aggressive physical tackling, and precision crossing on the overlap for Leicester on loan from Man City.',
+          tacticalPitch: 'Dynamic left flank engine providing defensive solidity and attacking overloads.',
+          preferredRole: 'Starting Olympic Left-Back',
+        };
+      case 'pr_us_west':
+        return {
+          role: 'FC Copenhagen Dynamic Right Winger (RW)',
+          filmAnalysis: 'Scandinavian-American winger at FC Copenhagen with sharp acceleration, direct crossing, and intelligent wide positioning.',
+          tacticalPitch: 'Attacking right-winger role providing width and precision service into the box.',
+          preferredRole: 'Dynamic Right Winger',
+        };
+      case 'pr_us_fields':
+        return {
+          role: 'Hoffenheim Clinical Striker (ST)',
+          filmAnalysis: 'Clinical 19-year-old German-American center-forward with great physicality and sharp penalty-box instincts at Hoffenheim.',
+          tacticalPitch: 'Direct central striking focal point to stretch tired opposition lines and convert half-chances.',
+          preferredRole: 'Impact Center-Forward',
+        };
+      case 'pr_us_dills':
+        return {
+          role: 'Eintracht Frankfurt Rapid Right-Winger (RW)',
+          filmAnalysis: 'Speedy 19-year-old German-American right-winger endowed with sharp acceleration and direct crossing for Frankfurt.',
+          tacticalPitch: 'Wide right-winger providing high crossing volume and relentless flank pressing.',
+          preferredRole: 'Dynamic Right Winger',
+        };
+      default:
+        return {
+          role: 'Dynamic All-Round Midfielder',
+          filmAnalysis: 'Mature ball retention and progressive passing range.',
+          tacticalPitch:
+            currentFederation === 'USA'
+              ? 'Midfield apprentice grooming in our Olympic central setup.'
+              : 'Midfield apprentice grooming under Alex Iwobi.',
+          preferredRole: 'Future Midfield Engine',
+        };
+    }
+  }, []);
+
+  // START NEGOTIATION WITH A PROSPECT
+  const startNegotiation = (prospect: Prospect) => {
+    gameAudio.playConfirmSelect();
+    setActiveProspect(prospect);
+    setNegotiationPhase(1);
+    setNegotiationStep(0);
+    setProspectInterest(prospect.interest);
+    setProspectPatience(prospect.tier === 'elite' ? 80 : 100);
+
+    const prevMeetings = meetingHistory[prospect.id]?.meetings || 0;
+    const lastWeek = meetingHistory[prospect.id]?.lastWeek || 0;
+    const lastMatches = meetingHistory[prospect.id]?.lastMatchesPlayed || 0;
+
+    const isRapidRepeat =
+      prevMeetings > 0 &&
+      currentWeek === lastWeek &&
+      friendlyMatchesPlayed === lastMatches;
+
+    const isElite = prospect.tier === 'elite';
+    const fedName = currentFederation === 'USA' ? 'USA' : 'Nigeria';
+    let biddingWarIntro = '';
+
+    if (isRapidRepeat) {
+      biddingWarIntro = `\"Coach, you just spoke with us earlier this week! Unless ${fedName} has shown new results on the pitch or you have an updated proposal, repeating yourself won't change our minds.\"`;
+    } else if (prospect.id === 'pr_chukwuemeka') {
+      biddingWarIntro = `\"Coach, what are you willing to offer me? I have other federations knocking on my door. The Austrian ÖFB wants me for EURO qualifiers, and England FA is actively pushing my senior debut!\"`;
+    } else if (prospect.id === 'pr_tomori') {
+      biddingWarIntro = `\"Coach, Canada Soccer has presented a starting talisman role for the 2026 World Cup, and England remains in regular contact. What are you willing to put on the table for Nigeria?\"`;
+    } else if (prospect.id === 'pr_us_nozawa') {
+      biddingWarIntro = `\"Coach, I'm honored, but Japan Samurai Blue have already scouted me as their future senior #1. It will take a truly exceptional project and guaranteed starting role for me to even consider switching.\"`;
+    } else if (prospect.id === 'pr_us_koleosho' || prospect.id === 'pr_koleosho') {
+      biddingWarIntro = `\"Coach, Italy Azzurri and other federations are in touch with my agent almost weekly. If you want me to commit, your tactical pitch must be airtight.\"`;
+    } else if (prospect.id === 'pr_us_ojea') {
+      biddingWarIntro = `\"Coach, the Spanish RFEF and Belgian FA have both prepared developmental pathways for me. Convince me why the American Olympic project stands above European powerhouses.\"`;
+    } else if (prospect.id === 'pr_us_prescott') {
+      biddingWarIntro = `\"Coach, Bayern Munich and the German DFB have mapped out an elite long-term pathway for me. Germany doesn't let top talent go easily. Convincing me to choose Team USA requires an extraordinary project and proven pedigree!\"`;
+    } else if (prospect.id === 'pr_us_demarzi') {
+      biddingWarIntro = `\"Coach, developing in Rome under the Italian goalkeeper tradition has been a tremendous honor. The FIGC keeps tabs on my academy performances. How does US Soccer plan to support my development?\"`;
+    } else if (prospect.id === 'pr_us_ruffin') {
+      biddingWarIntro = `\"Coach, I'm playing first-team minutes with Monterrey and Mexico FMF is offering me a direct senior call-up. What can USA offer that matches that?\"`;
+    } else if (isElite) {
+      biddingWarIntro = `\"Coach, my agent and I are listening, but let's be real: I have direct senior interest from ${prospect.rivalNation}. If ${fedName} wants me, you need to present an airtight tactical plan matching my exact playstyle.\"`;
+    } else {
+      biddingWarIntro = `\"Coach, what are you willing to offer me? I have other federations knocking on my door from ${prospect.rivalNation}. Convince me why ${fedName}'s project is the right choice.\"`;
+    }
+
+    setDialogueLog([
+      {
+        speaker: 'Football Agent',
+        role: 'agent',
+        text: `Welcome, Coach. ${prospect.name}'s camp has received aggressive interest from ${
+          prospect.dualNations
+        }. We are weighing several lucrative federations. Have you prepared concrete tactical homework for my client?`,
+      },
+      {
+        speaker: prospect.name,
+        role: 'prospect',
+        text: biddingWarIntro,
+      },
+    ]);
+  };
+
+  // EXECUTE CONTRACT SIGNING
+  const executeContractSigning = (prospect: Prospect) => {
+    gameAudio.playLevelUpStinger();
+    const signedProspect = {...prospect, status: 'SIGNED' as const};
+
+    setProspects((prev) =>
+      prev.map((p) => (p.id === prospect.id ? signedProspect : p)),
+    );
+
+    const newPlayer: PlayerData = {
+      id: `signed_${signedProspect.id}`,
+      name: signedProspect.name,
+      position: signedProspect.position,
+      assignedSlot: signedProspect.preferredSlot,
+      ovr: signedProspect.ovr,
+      potential: signedProspect.potential,
+      age: signedProspect.age,
+      jerseyNumber: signedProspect.preferredJersey,
+      dualNations: signedProspect.dualNations,
+      club: signedProspect.club,
+      morale: 95,
+      isRecruit: true,
+      caps: 0,
+      isCapLocked: false,
+      birthCountry: signedProspect.rivalNation,
+      fitness: 100,
+      injuryWeeks: 0,
+      promisedMinutes: true,
+      assetKey: signedProspect.assetKey,
+      isOverage: signedProspect.age > 23,
+    };
+
+    setStartingSquad((prev) => {
+      const slot = signedProspect.preferredSlot;
+      const existingIdx = prev.findIndex((p) => p.assignedSlot === slot);
+      let newStarting = [...prev];
+      let displacedStarter: PlayerData | null = null;
+      if (existingIdx !== -1) {
+        displacedStarter = prev[existingIdx];
+        newStarting[existingIdx] = newPlayer;
+      } else {
+        newStarting.push(newPlayer);
+      }
+
+      setBenchSquad((b) => {
+        let pool = displacedStarter
+          ? [{...displacedStarter, assignedSlot: 'BENCH' as const, morale: 75}, ...b]
+          : [...b];
+
+        if (pool.length > 15) {
+          const sorted = [...pool].sort((x, y) => {
+            const xIsReserve = x.assignedSlot === 'RESERVE' ? 0 : 1;
+            const yIsReserve = y.assignedSlot === 'RESERVE' ? 0 : 1;
+            if (xIsReserve !== yIsReserve) return xIsReserve - yIsReserve;
+            return x.ovr - y.ovr;
+          });
+          const cutPlayer = sorted[0];
+          const remainingPool = pool.filter((p) => p.id !== cutPlayer.id);
+
+          setStandbySquad((sb) => [
+            {...cutPlayer, assignedSlot: 'STANDBY', morale: Math.max(30, cutPlayer.morale - 15)},
+            ...sb,
+          ]);
+
+          setNewsFeed((prevNews) => [
+            `⚠️ 26-MAN ROSTER LIMIT: ${cutPlayer.name} (${cutPlayer.ovr} OVR) moved to Standby Cut-List to register new recruit ${newPlayer.name}! Feathers ruffled (Morale -15).`,
+            ...prevNews.slice(0, 4),
+          ]);
+
+          return remainingPool;
+        }
+
+        return pool;
+      });
+
+      return newStarting;
+    });
+
+    const celebrationNews = `🌟 HISTORIC SIGNING: ${signedProspect.name} commits to ${currentFederation === 'USA' ? 'the United States' : 'Nigeria'} (0/3 Caps)! Needs 3 international appearances to achieve permanent FIFA Cap-Lock!`;
+    setNewsFeed((prev) => [celebrationNews, ...prev.slice(0, 4)]);
+
+    // Update meeting history
+    setMeetingHistory((prev) => ({
+      ...prev,
+      [prospect.id]: {
+        meetings: (prev[prospect.id]?.meetings || 0) + 1,
+        lastWeek: currentWeek,
+        lastMatchesPlayed: friendlyMatchesPlayed,
+      },
+    }));
+
+    setActiveProspect(null);
+    setCelebrationProspect(signedProspect);
+
+    if (Math.random() < 0.5) {
+      setTimeout(() => triggerOfficeDilemma('PLAYING_TIME'), 1000);
+    }
+  };
+
+  // MULTI-STAGE NEGOTIATION CHOICE HANDLER
+  const handleSelectNegotiationChoice = (choice: {
+    category: string;
+    coachSpeech: string;
+    prospectReaction: string;
+    agentReaction: string;
+    interestDelta: number;
+    patienceDelta: number;
+    action?: () => void;
+  }) => {
+    if (!activeProspect) return;
+
+    if (choice.action) {
+      choice.action();
+      return;
+    }
+
+    const nextInterest = Math.max(
+      5,
+      Math.min(100, prospectInterest + choice.interestDelta),
+    );
+    const nextPatience = Math.max(
+      0,
+      Math.min(100, prospectPatience + choice.patienceDelta),
+    );
+
+    setProspectInterest(nextInterest);
+    setProspectPatience(nextPatience);
+
+    // Play appropriate sound effect
+    if (choice.patienceDelta < 0) {
+      gameAudio.playErrorBuzz();
+    } else if (choice.interestDelta >= 18) {
+      gameAudio.playCoinPickup();
+    } else {
+      gameAudio.playConfirmSelect();
+    }
+
+    setDialogueLog((prev) => [
+      ...prev,
+      {speaker: 'Head Coach', role: 'coach', text: choice.coachSpeech},
+      {speaker: activeProspect.name, role: 'prospect', text: choice.prospectReaction},
+      {speaker: 'Football Agent', role: 'agent', text: choice.agentReaction},
+    ]);
+
+    // Check if patience collapsed
+    if (nextPatience <= 0) {
+      setTimeout(() => {
+        gameAudio.playErrorBuzz();
+        setDialogueLog((prev) => [
+          ...prev,
+          {
+            speaker: 'Football Agent',
+            role: 'agent',
+            text: `Coach, this conversation is going in circles and your empty promises are wasting our time. My client is keeping his options open with ${activeProspect.rivalNation}. Negotiations are terminated for this window.`,
+          },
+          {
+            speaker: activeProspect.name,
+            role: 'prospect',
+            text: `I think we are done here. Good luck with your team, Coach.`,
+          },
+        ]);
+        setProspects((prev) =>
+          prev.map((p) =>
+            p.id === activeProspect.id
+              ? {...p, status: 'STALLED', stalledWeeks: 2, interest: Math.max(10, nextInterest - 10)}
+              : p,
+          ),
+        );
+        setNewsFeed((prev) => [
+          `❌ NEGOTIATIONS COLLAPSED: Talks with ${activeProspect.name} broke down! Agent cited lack of tactical seriousness.`,
+          ...prev.slice(0, 4),
+        ]);
+        setTimeout(() => {
+          setActiveProspect(null);
+        }, 2200);
+      }, 600);
+      return;
+    }
+
+    // Advance to next conversational phase
+    if (negotiationPhase === 1) {
+      setNegotiationPhase(2);
+    } else if (negotiationPhase === 2) {
+      setNegotiationPhase(3);
+    }
+  };
+
+  // SWAPPING ROSTER POSITIONS (Across 11 Starters, 15 Bench/Reserves, and Standby Cut-List)
+  const handlePlayerSlotClick = (clickedPlayer: PlayerData) => {
+    gameAudio.playCrispClick();
+    if (!selectedSquadPlayerId) {
+      setSelectedSquadPlayerId(clickedPlayer.id);
+      return;
+    }
+
+    if (selectedSquadPlayerId === clickedPlayer.id) {
+      setSelectedSquadPlayerId(null);
+      return;
+    }
+
+    const allSquad = [...startingSquad, ...benchSquad, ...standbySquad];
+    const p1 = allSquad.find((p) => p.id === selectedSquadPlayerId);
+    const p2 = clickedPlayer;
+
+    if (!p1 || !p2) {
+      setSelectedSquadPlayerId(null);
+      return;
+    }
+
+    const isP1Standby = standbySquad.some((p) => p.id === p1.id);
+    const isP2Standby = standbySquad.some((p) => p.id === p2.id);
+
+    // INJURY RESTRICTION: Injured players cannot be placed into the Starting XI!
+    const isTargetingStart =
+      startingSquad.some((p) => p.id === p1.id) ||
+      startingSquad.some((p) => p.id === p2.id);
+    if (isTargetingStart) {
+      if (p1.injuryWeeks && p1.injuryWeeks > 0 && !startingSquad.some((p) => p.id === p1.id)) {
+        gameAudio.playErrorBuzz();
+        setNewsFeed((prev) => [
+          `🚑 MEDICAL RESTRICTION: ${p1.name} cannot start! Sidelined with ${p1.injuryName || 'injury'} for ${p1.injuryWeeks} match(es). Rotate squad!`,
+          ...prev.slice(0, 4),
+        ]);
+        setSelectedSquadPlayerId(null);
+        return;
+      }
+      if (p2.injuryWeeks && p2.injuryWeeks > 0 && !startingSquad.some((p) => p.id === p2.id)) {
+        gameAudio.playErrorBuzz();
+        setNewsFeed((prev) => [
+          `🚑 MEDICAL RESTRICTION: ${p2.name} cannot start! Sidelined with ${p2.injuryName || 'injury'} for ${p2.injuryWeeks} match(es). Rotate squad!`,
+          ...prev.slice(0, 4),
+        ]);
+        setSelectedSquadPlayerId(null);
+        return;
+      }
+    }
+
+    // Case A: Swapping between Active 26 Squad and Standby Pool
+    if (isP1Standby !== isP2Standby) {
+      const activePlayer = isP1Standby ? p2 : p1;
+      const standbyPlayer = isP1Standby ? p1 : p2;
+
+      // activePlayer is demoted to Standby; standbyPlayer takes activePlayer's slot!
+      const targetSlot = activePlayer.assignedSlot || 'BENCH';
+
+      if (startingSquad.some((p) => p.id === activePlayer.id)) {
+        setStartingSquad((prev) =>
+          prev.map((p) =>
+            p.id === activePlayer.id
+              ? {...standbyPlayer, assignedSlot: targetSlot, morale: 90}
+              : p,
+          ),
+        );
+      } else {
+        setBenchSquad((prev) =>
+          prev.map((p) =>
+            p.id === activePlayer.id
+              ? {...standbyPlayer, assignedSlot: targetSlot, morale: 90}
+              : p,
+          ),
+        );
+      }
+
+      const demoteMoraleDrop =
+        currentFederation === 'USA'
+          ? (activePlayer.isOverage || activePlayer.age > 23)
+            ? 5 // Senior veterans are unphased
+            : 20 // U-23 prospects fighting for Olympic spots are hit hard
+          : 15;
+
+      setStandbySquad((prev) =>
+        prev
+          .filter((p) => p.id !== standbyPlayer.id)
+          .concat({
+            ...activePlayer,
+            assignedSlot: 'STANDBY',
+            morale: Math.max(30, activePlayer.morale - demoteMoraleDrop),
+          }),
+      );
+
+      // Warning when omitting high reputation or unlocked prospect
+      const feathersRuffled = activePlayer.ovr >= 76 || activePlayer.isRecruit;
+      const defectionAlert = !activePlayer.isCapLocked && activePlayer.caps < 3;
+
+      setNewsFeed((prev) => [
+        `⚠️ 26-MAN ADJUSTMENT: ${standbyPlayer.name} promoted to 26; ${activePlayer.name} moved to Standby Cut-List!${
+          feathersRuffled ? ' Feathers ruffled (-15 Morale)!' : ''
+        }${defectionAlert ? ' 🚨 Acute defection risk (<3 Caps)!' : ''}`,
+        ...prev.slice(0, 4),
+      ]);
+
+      if (feathersRuffled || defectionAlert) {
+        gameAudio.playErrorBuzz();
+      } else {
+        gameAudio.playConfirmSelect();
+      }
+
+      setSelectedSquadPlayerId(null);
+      return;
+    }
+
+    // Case B: Swapping within Standby pool (no-op, just clear selection)
+    if (isP1Standby && isP2Standby) {
+      setSelectedSquadPlayerId(null);
+      return;
+    }
+
+    // Case C: Standard swapping between Starting XI, Bench, and Reserves
+    const slot1 = p1.assignedSlot;
+    const slot2 = p2.assignedSlot;
+
+    const isP1Starting = startingSquad.some((p) => p.id === p1.id);
+    const isP2Starting = startingSquad.some((p) => p.id === p2.id);
+
+    if (isP1Starting !== isP2Starting) {
+      const startingPlayer = isP1Starting ? p1 : p2;
+      const subPlayer = isP1Starting ? p2 : p1;
+      const targetSubSlot = subPlayer.assignedSlot || 'BENCH';
+
+      const updatedStarting = startingSquad
+        .filter((p) => p.id !== startingPlayer.id)
+        .concat({...subPlayer, assignedSlot: startingPlayer.assignedSlot});
+
+      const updatedBench = benchSquad
+        .filter((p) => p.id !== subPlayer.id)
+        .concat({...startingPlayer, assignedSlot: targetSubSlot});
+
+      setStartingSquad(updatedStarting);
+      setBenchSquad(updatedBench);
+    } else if (isP1Starting && isP2Starting) {
+      setStartingSquad((prev) =>
+        prev.map((p) => {
+          if (p.id === p1.id) return {...p, assignedSlot: slot2};
+          if (p.id === p2.id) return {...p, assignedSlot: slot1};
+          return p;
+        }),
+      );
+    } else {
+      setBenchSquad((prev) =>
+        prev.map((p) => {
+          if (p.id === p1.id) return {...p, assignedSlot: slot2};
+          if (p.id === p2.id) return {...p, assignedSlot: slot1};
+          return p;
+        }),
+      );
+    }
+
+    gameAudio.playConfirmSelect();
+    setSelectedSquadPlayerId(null);
+  };
+
+  // Quick Action: Move player between Bench and Reserves
+  const handleToggleBenchReserve = (player: PlayerData) => {
+    gameAudio.playCrispClick();
+    const currentSlot = player.assignedSlot;
+    const newSlot: 'BENCH' | 'RESERVE' = currentSlot === 'BENCH' ? 'RESERVE' : 'BENCH';
+
+    // Check capacity constraints: Bench max 9, Reserves max 6
+    const benchCount = benchSquad.filter((p) => p.assignedSlot === 'BENCH').length;
+    const reserveCount = benchSquad.filter((p) => p.assignedSlot === 'RESERVE').length;
+
+    if (newSlot === 'BENCH' && benchCount >= 9) {
+      // Find lowest rated player on bench to swap to reserve
+      const benchPlayers = benchSquad.filter((p) => p.assignedSlot === 'BENCH').sort((a, b) => a.ovr - b.ovr);
+      const swapCandidate = benchPlayers[0];
+      if (swapCandidate) {
+        setBenchSquad((prev) =>
+          prev.map((p) => {
+            if (p.id === player.id) return {...p, assignedSlot: 'BENCH'};
+            if (p.id === swapCandidate.id) return {...p, assignedSlot: 'RESERVE'};
+            return p;
+          }),
+        );
+        gameAudio.playConfirmSelect();
+        return;
+      }
+    }
+
+    if (newSlot === 'RESERVE' && reserveCount >= 6) {
+      // Find player on reserves to swap to bench
+      const reservePlayers = benchSquad.filter((p) => p.assignedSlot === 'RESERVE').sort((a, b) => b.ovr - a.ovr);
+      const swapCandidate = reservePlayers[0];
+      if (swapCandidate) {
+        setBenchSquad((prev) =>
+          prev.map((p) => {
+            if (p.id === player.id) return {...p, assignedSlot: 'RESERVE'};
+            if (p.id === swapCandidate.id) return {...p, assignedSlot: 'BENCH'};
+            return p;
+          }),
+        );
+        gameAudio.playConfirmSelect();
+        return;
+      }
+    }
+
+    setBenchSquad((prev) =>
+      prev.map((p) => (p.id === player.id ? {...p, assignedSlot: newSlot} : p)),
+    );
+    gameAudio.playConfirmSelect();
+  };
+
+  // Dedicated Actions for 26-Man Squad Management
+  const handleDemoteToStandby = (player: PlayerData) => {
+    gameAudio.playCrispClick();
+    const totalActive = startingSquad.length + benchSquad.length;
+    if (totalActive <= 11) {
+      // Cannot cut below starting 11
+      gameAudio.playErrorBuzz();
+      return;
+    }
+
+    setBenchSquad((prev) => prev.filter((p) => p.id !== player.id));
+    setStartingSquad((prev) => prev.filter((p) => p.id !== player.id));
+
+    const demoteMoraleDrop =
+      currentFederation === 'USA'
+        ? (player.isOverage || player.age > 23)
+          ? 5 // Senior veterans are unphased
+          : 22 // U-23 prospects fighting for Olympic spots are hit hard
+        : 15;
+
+    setStandbySquad((prev) => [
+      {
+        ...player,
+        assignedSlot: 'STANDBY',
+        morale: Math.max(25, player.morale - demoteMoraleDrop),
+      },
+      ...prev,
+    ]);
+
+    const feathersRuffled = player.ovr >= 76 || player.isRecruit;
+    const defectionAlert = !player.isCapLocked && player.caps < 3;
+
+    setNewsFeed((prev) => [
+      `⚠️ 26-MAN CUT: ${player.name} moved to Standby Cut-List!${
+        feathersRuffled ? ' Feathers ruffled (-15 Morale)!' : ''
+      }${defectionAlert ? ' 🚨 Defection risk surged (<3 Caps)!' : ''}`,
+      ...prev.slice(0, 4),
+    ]);
+
+    if (feathersRuffled || defectionAlert) {
+      gameAudio.playErrorBuzz();
+    } else {
+      gameAudio.playConfirmSelect();
+    }
+  };
+
+  const handlePromoteFromStandby = (player: PlayerData) => {
+    gameAudio.playConfirmSelect();
+    const totalActive = startingSquad.length + benchSquad.length;
+
+    if (totalActive < 26) {
+      // Room in 26-man squad! Add directly
+      setStandbySquad((prev) => prev.filter((p) => p.id !== player.id));
+      setBenchSquad((prev) => [
+        ...prev,
+        {...player, assignedSlot: 'RESERVE', morale: 90},
+      ]);
+      setNewsFeed((prev) => [
+        `✅ 26-MAN SQUAD PROMOTION: ${player.name} registered into tournament roster!`,
+        ...prev.slice(0, 4),
+      ]);
+      return;
+    }
+
+    // Squad is at 26/26: Swap with lowest-rated reserve to maintain strict 26-man limit!
+    const sortedBench = [...benchSquad].sort((a, b) => a.ovr - b.ovr);
+    const demoted = sortedBench[0];
+
+    if (!demoted) return;
+
+    setStandbySquad((prev) =>
+      prev
+        .filter((p) => p.id !== player.id)
+        .concat({
+          ...demoted,
+          assignedSlot: 'STANDBY',
+          morale: Math.max(30, demoted.morale - 15),
+        }),
+    );
+
+    setBenchSquad((prev) =>
+      prev.map((p) =>
+        p.id === demoted.id
+          ? {...player, assignedSlot: demoted.assignedSlot || 'RESERVE', morale: 90}
+          : p,
+      ),
+    );
+
+    setNewsFeed((prev) => [
+      `📋 26-MAN ADJUSTMENT: ${player.name} promoted to tournament squad; ${demoted.name} moved to Standby Cut-List (26/26 limit maintained).`,
+      ...prev.slice(0, 4),
+    ]);
+  };
+
+  // =========================================================================
+  // FRIENDLY MATCH SIMULATION ENGINE & DYNAMIC PLAYER DEVELOPMENT
+  // =========================================================================
+  const generateMatchSimulation = useCallback(
+    (opponent: FriendlyOpponent, tactic: 'PRESS' | 'BALANCED' | 'COUNTER') => {
+      const oppProfile = getOpponentProfile(opponent);
+
+      // Calculate effective team ratings with tactic modifier & harmony bonus
+      let tacticBonusAtk = 0;
+      let tacticBonusDef = 0;
+      if (tactic === 'PRESS') {
+        tacticBonusAtk = 2.5;
+        tacticBonusDef = -1.5;
+      } else if (tactic === 'COUNTER') {
+        tacticBonusAtk = 1.0;
+        tacticBonusDef = 1.5;
+      } else {
+        tacticBonusAtk = 1.0;
+        tacticBonusDef = 0.5;
+      }
+
+      const harmonyBonus = (squadHarmony - 75) * 0.05;
+      const effectiveNigeriaOvr = squadRating + tacticBonusAtk + harmonyBonus;
+      const effectiveOpponentOvr = oppProfile.ovr;
+      const ovrDiff = effectiveNigeriaOvr - effectiveOpponentOvr;
+
+      // Determine score probabilities
+      let expectedHome = Math.max(
+        0,
+        Math.min(5, 1.4 + ovrDiff * 0.18 + (Math.random() * 0.8 - 0.4)),
+      );
+      let expectedAway = Math.max(
+        0,
+        Math.min(5, 1.2 - ovrDiff * 0.16 + (Math.random() * 0.8 - 0.4)),
+      );
+
+      const homeGoals = Math.round(expectedHome);
+      const awayGoals = Math.round(expectedAway);
+
+      // Generate Timeline Events
+      const events: MatchEvent[] = [];
+      const minutePool = [8, 17, 26, 38, 44, 52, 63, 71, 79, 88, 92];
+
+      const attackers = startingSquad.filter((p) =>
+        ['ST', 'LW', 'RW'].includes(p.position),
+      );
+      const midfielders = startingSquad.filter((p) =>
+        ['CM', 'CDM'].includes(p.position),
+      );
+      const defenders = startingSquad.filter((p) =>
+        ['CB', 'LB', 'RB'].includes(p.position),
+      );
+      const gk = startingSquad.find((p) => p.position === 'GK') || startingSquad[0];
+
+      // Occasional Injuries System (Calculated on Starters based on fatigue)
+      const matchInjuries: {playerId: string; name: string; type: string; weeks: number}[] = [];
+      for (const p of startingSquad) {
+        if (matchInjuries.length >= 2) break;
+        let injuryRisk = 0.025; // Base low risk (Green: 80-100%)
+        if (p.fitness < 50) {
+          injuryRisk = 0.35; // High risk (Red: <50%)
+        } else if (p.fitness < 80) {
+          injuryRisk = 0.12; // Moderate risk (Yellow: 50-79%)
+        }
+
+        if (Math.random() < injuryRisk) {
+          const randRoll = Math.random();
+          const weeks = randRoll < 0.5 ? 1 : randRoll < 0.8 ? 2 : 3;
+          const type =
+            weeks === 1
+              ? 'Knock (1 match)'
+              : weeks === 2
+              ? 'Hamstring strain (2 matches)'
+              : 'Ankle sprain (3 matches)';
+          matchInjuries.push({playerId: p.id, name: p.name, type, weeks});
+          events.push({
+            minute: Math.floor(Math.random() * 45 + 30),
+            type: 'CARD',
+            description: `🚑 INJURY: ${p.name} pulls up clutching his leg! Sidelined with ${type}.`,
+          });
+        }
+      }
+
+      // Home goals events
+      for (let i = 0; i < homeGoals; i++) {
+        const minute = minutePool[i * 2 + 1] || 15 + i * 25;
+        const scorerPool = attackers.length > 0 ? attackers : startingSquad;
+        const scorer = scorerPool[Math.floor(Math.random() * scorerPool.length)];
+        const assistCandidates = startingSquad.filter((p) => p.id !== scorer.id);
+        const assister =
+          Math.random() < 0.8
+            ? assistCandidates[Math.floor(Math.random() * assistCandidates.length)]
+            : undefined;
+
+        events.push({
+          minute,
+          type: 'GOAL',
+          description: `⚽ GOAL ${currentFederation === 'USA' ? 'USA' : 'NIGERIA'}! ${scorer.name} strikes with authority!${
+            assister ? ` Assisted by ${assister.name}.` : ''
+          }`,
+          scorer: scorer.name,
+          assister: assister ? assister.name : undefined,
+        });
+      }
+
+      // Away goals events: If unrecruited dual-nationals are suiting up for the rival, they can score against Nigeria!
+      const oppStarArray = opponent.keyStars.split(', ');
+      const rivalDualNames = oppProfile.activeForRival.map((d) => d.name);
+
+      for (let j = 0; j < awayGoals; j++) {
+        const minute = minutePool[j * 2] || 20 + j * 30;
+        const isDualScorer = rivalDualNames.length > 0 && Math.random() < 0.55;
+        const oppScorer = isDualScorer
+          ? rivalDualNames[Math.floor(Math.random() * rivalDualNames.length)]
+          : oppStarArray[j % oppStarArray.length] || 'Opponent Forward';
+
+        events.push({
+          minute,
+          type: 'OPP_GOAL',
+          description: isDualScorer
+            ? `🚨 GOAL ${opponent.name}! ${oppScorer} (unrecruited dual-national suiting up against ${currentFederation === 'USA' ? 'USA' : 'Nigeria'}) fires past ${gk.name}!`
+            : `🚨 GOAL ${opponent.name}! ${oppScorer} breaks through the defense to beat ${gk.name}!`,
+          scorer: oppScorer,
+        });
+      }
+
+      // Opponent Goalkeeper Spotlight: If Germany and Noah Atubolu is unrecruited, he starts in goal for Germany!
+      const isAtuboluGermanyGK =
+        opponent.id === 'germany' &&
+        oppProfile.activeForRival.some((p) => p.id === 'pr_noah_atubolu');
+
+      if (isAtuboluGermanyGK) {
+        events.push({
+          minute: 41,
+          type: 'SAVE',
+          description: `🧤 WORLD-CLASS SAVE: Noah Atubolu (starting in goal for Germany) leaps across the woodwork to tip a vicious curling strike over the crossbar!`,
+        });
+      }
+
+      // Add match moments for Nigeria (Strictly using actual players on pitch)
+      if (gk) {
+        events.push({
+          minute: 34,
+          type: 'SAVE',
+          description: `🧤 SPECTACULAR SAVE: ${gk.name} dives acrobatically to tip a fierce blast away!`,
+        });
+      }
+      if (defenders.length > 0) {
+        const def = defenders[Math.floor(Math.random() * defenders.length)];
+        events.push({
+          minute: 68,
+          type: 'TACKLE',
+          description: `🛡️ CRUNCHING TACKLE: ${def.name} wins a decisive tackle inside the 18-yard box!`,
+        });
+      }
+      if (midfielders.length > 0) {
+        const mid = midfielders[Math.floor(Math.random() * midfielders.length)];
+        events.push({
+          minute: 55,
+          type: 'CHANCE',
+          description: `⚡ THREAT: ${mid.name} dictates play from deep and unleashes a curling rocket!`,
+        });
+      }
+
+      // Sort events by minute
+      events.sort((a, b) => a.minute - b.minute);
+
+      const matchResult =
+        homeGoals > awayGoals
+          ? 'WIN'
+          : homeGoals === awayGoals
+          ? 'DRAW'
+          : 'LOSS';
+
+      const possession = Math.round(
+        50 +
+          ovrDiff * 1.5 +
+          (tactic === 'PRESS' ? 4 : tactic === 'COUNTER' ? -4 : 0) +
+          (Math.random() * 6 - 3),
+      );
+      const shotsHome = Math.max(5, homeGoals * 3 + Math.floor(Math.random() * 5));
+      const shotsAway = Math.max(4, awayGoals * 3 + Math.floor(Math.random() * 4));
+      const shotsOnTargetHome = Math.max(homeGoals, Math.floor(shotsHome * 0.55));
+      const shotsOnTargetAway = Math.max(awayGoals, Math.floor(shotsAway * 0.5));
+
+      // Calculate Player Match Ratings & Development XP
+      let bestRating = 0;
+      let motmId = '';
+
+      const playerStats: PlayerMatchStat[] = startingSquad.map((player) => {
+        let baseRating =
+          6.5 +
+          (matchResult === 'WIN' ? 0.7 : matchResult === 'DRAW' ? 0.2 : -0.3) +
+          (player.ovr >= 82 ? 0.4 : 0) +
+          (Math.random() * 0.8 - 0.4);
+
+        const goalsScored = events.filter(
+          (e) => e.type === 'GOAL' && e.scorer === player.name,
+        ).length;
+        const assistsMade = events.filter(
+          (e) => e.type === 'GOAL' && e.assister === player.name,
+        ).length;
+
+        baseRating += goalsScored * 1.1;
+        baseRating += assistsMade * 0.6;
+
+        const isCleanSheet =
+          awayGoals === 0 && ['GK', 'LB', 'CB', 'RB'].includes(player.position);
+        if (isCleanSheet) baseRating += 0.8;
+        if (awayGoals >= 3 && ['GK', 'LB', 'CB', 'RB'].includes(player.position)) {
+          baseRating -= 0.5;
+        }
+
+        const finalRating = Math.max(
+          6.0,
+          Math.min(10.0, Math.round(baseRating * 10) / 10),
+        );
+
+        if (finalRating > bestRating) {
+          bestRating = finalRating;
+          motmId = player.id;
+        }
+
+        // Development Calculation:
+        let growth = 0;
+        const roomToGrow = player.potential - player.ovr;
+
+        if (roomToGrow > 0) {
+          const ageBonus =
+            player.age <= 19 ? 0.65 : player.age <= 22 ? 0.5 : player.age <= 25 ? 0.3 : 0.15;
+          const perfFactor =
+            finalRating >= 8.5
+              ? 0.7
+              : finalRating >= 7.8
+              ? 0.5
+              : finalRating >= 7.0
+              ? 0.3
+              : 0.1;
+
+          const talentBonus = Math.min(1.0, roomToGrow / 10);
+          const devChance = (ageBonus + perfFactor + talentBonus) * 0.65;
+
+          if (Math.random() < devChance) {
+            if (
+              (player.age <= 20 || finalRating >= 8.8) &&
+              roomToGrow >= 2 &&
+              Math.random() < 0.45
+            ) {
+              growth = 2;
+            } else {
+              growth = 1;
+            }
+          }
+        }
+
+        return {
+          playerId: player.id,
+          name: player.name,
+          position: player.position,
+          ovr: player.ovr,
+          rating: finalRating,
+          goals: goalsScored,
+          assists: assistsMade,
+          cleanSheet: isCleanSheet,
+          isMOTM: false,
+          growth,
+          newOvr: Math.min(player.potential, player.ovr + growth),
+        };
+      });
+
+      const updatedStats = playerStats.map((p) => ({
+        ...p,
+        isMOTM: p.playerId === motmId,
+      }));
+
+      return {
+        opponent,
+        tactic:
+          tactic === 'PRESS'
+            ? currentFederation === 'USA'
+              ? 'American High Press'
+              : 'Afro-Beat High Press'
+            : tactic === 'COUNTER'
+            ? currentFederation === 'USA'
+              ? 'Direct Vertical Counter'
+              : 'Direct Counter-Strike'
+            : currentFederation === 'USA'
+            ? 'Balanced Tactical Control'
+            : 'Balanced Afro Rhythm',
+        homeGoals,
+        awayGoals,
+        timeline: events,
+        playerStats: updatedStats,
+        possession,
+        shotsHome,
+        shotsAway,
+        shotsOnTargetHome,
+        shotsOnTargetAway,
+        matchInjuries,
+      };
+    },
+    [squadRating, startingSquad, squadHarmony],
+  );
+
+  // START LIVE MATCH SIMULATION
+  const handleStartFriendlySimulation = (instant = false) => {
+    // 0. OLYMPIC REGULATION: Max 3 overage players allowed in USA active 26 roster
+    if (currentFederation === 'USA' && overageCount > 3) {
+      gameAudio.playErrorBuzz();
+      setTacticalAlert(
+        `Olympic Roster Alert: The Olympic Men's Soccer Tournament strictly permits a maximum of 3 overage players (Age 24+). Your active 26-man tournament roster currently contains ${overageCount} overage players. Please rotate ${overageCount - 3} overage star(s) into Standby or adjust the lineup before kickoff!`,
+      );
+      setActiveTab('SQUAD');
+      return;
+    }
+
+    // 1. RULE CHECK: Mandatory Goalkeeper in Starting XI
+    const startingGK = startingSquad.find((p) => p.position === 'GK');
+    if (!startingGK) {
+      gameAudio.playErrorBuzz();
+      setTacticalAlert('Match Rule: You must have a Goalkeeper (GK) in your Starting XI!');
+      return;
+    }
+
+    // 2. MATCHDAY RULE: Mandatory Goalkeeper on the Active Bench!
+    const benchGK = benchSquad.find(
+      (p) => p.assignedSlot === 'BENCH' && p.position === 'GK',
+    );
+    if (!benchGK) {
+      gameAudio.playErrorBuzz();
+      setTacticalAlert('Match Rule: You must have at least one Goalkeeper on the bench!');
+      return;
+    }
+
+    // 3. Check if any player in the Starting XI is currently sidelined by injury
+    const injuredStarters = startingSquad.filter(
+      (p) => p.injuryWeeks && p.injuryWeeks > 0,
+    );
+    if (injuredStarters.length > 0) {
+      gameAudio.playErrorBuzz();
+      setTacticalAlert(
+        `Medical Clearance Denied: ${injuredStarters
+          .map((p) => `${p.name} (${p.injuryName || 'Injured'})`)
+          .join(', ')} cannot play! Rotate them out of the Starting XI before kickoff.`,
+      );
+      setActiveTab('SQUAD');
+      return;
+    }
+
+    gameAudio.playConfirmSelect();
+    const result = generateMatchSimulation(selectedOpponent, selectedTactic);
+    setFullMatchResult(result);
+
+    if (instant) {
+      setMatchPhase('POST_MATCH');
+      setLiveMinute(90);
+      setLiveHomeGoals(result.homeGoals);
+      setLiveAwayGoals(result.awayGoals);
+      setLiveEvents(result.timeline);
+
+      if (result.homeGoals > result.awayGoals) {
+        gameAudio.playVictoryFanfare();
+      } else {
+        gameAudio.playPowerupChime();
+      }
+    } else {
+      setMatchPhase('LIVE_SIM');
+      setLiveMinute(0);
+      setLiveHomeGoals(0);
+      setLiveAwayGoals(0);
+      setLiveEvents([]);
+      setSimSpeed(1);
+    }
+  };
+
+  // LIVE SIMULATION CLOCK TICKER
+  useEffect(() => {
+    if (matchPhase !== 'LIVE_SIM' || !fullMatchResult) return;
+
+    const intervalMs = simSpeed === 3 ? 120 : 350;
+    const timer = setInterval(() => {
+      setLiveMinute((prevMinute) => {
+        const nextMinute = prevMinute + 3;
+        if (nextMinute >= 90) {
+          clearInterval(timer);
+          setLiveMinute(90);
+          setLiveHomeGoals(fullMatchResult.homeGoals);
+          setLiveAwayGoals(fullMatchResult.awayGoals);
+          setLiveEvents(fullMatchResult.timeline);
+          setTimeout(() => {
+            setMatchPhase('POST_MATCH');
+            if (fullMatchResult.homeGoals > fullMatchResult.awayGoals) {
+              gameAudio.playVictoryFanfare();
+            } else {
+              gameAudio.playPowerupChime();
+            }
+          }, 800);
+          return 90;
+        }
+
+        const currentEvents = fullMatchResult.timeline.filter(
+          (e) => e.minute <= nextMinute,
+        );
+        const homeCount = currentEvents.filter((e) => e.type === 'GOAL').length;
+        const awayCount = currentEvents.filter((e) => e.type === 'OPP_GOAL').length;
+
+        setLiveHomeGoals(homeCount);
+        setLiveAwayGoals(awayCount);
+        setLiveEvents(currentEvents);
+
+        return nextMinute;
+      });
+    }, intervalMs);
+
+    return () => clearInterval(timer);
+  }, [matchPhase, fullMatchResult, simSpeed]);
+
+  // APPLY DEVELOPMENT PROGRESS, FATIGUE, INJURIES & 3-CAPS LOCKING PERMANENTLY TO SQUAD
+  const handleApplyMatchDevelopment = () => {
+    if (!fullMatchResult) return;
+    gameAudio.playLevelUpStinger();
+
+    const newlyCapLocked: string[] = [];
+    const matchInjuries = fullMatchResult.matchInjuries || [];
+
+    // All starters gain +1 international cap, stamina depletion, possible injuries and OVR growth!
+    const updatedStarting = startingSquad.map((player) => {
+      const stat = fullMatchResult.playerStats.find((s) => s.playerId === player.id);
+      const nextCaps = (player.caps || 0) + 1;
+      const willBeLocked = player.isCapLocked || nextCaps >= 3;
+
+      if (!player.isCapLocked && willBeLocked) {
+        newlyCapLocked.push(player.name);
+      }
+
+      const nextOvr = stat && stat.growth > 0 ? stat.newOvr : player.ovr;
+
+      // Fatigue depletion for 90 minutes of international football:
+      // GOALKEEPER ENGINE: Goalkeeper physical exertion in soccer matches is drastically lower than outfield running.
+      // GK match fatigue drain is reduced by ~85%: A goalkeeper loses only ~1-2% stamina per match and easily stays
+      // in the GREEN fitness tier (>= 80%) for 10+ consecutive fixtures!
+      let staminaDrop: number;
+      if (player.position === 'GK') {
+        staminaDrop = Math.floor(Math.random() * 2 + 1); // 1 - 2% drain per match (10+ games in green!)
+      } else if (player.ovr >= 85) {
+        staminaDrop = Math.floor(Math.random() * 3 + 10); // 10 - 12% drain (leaves at 88 - 90%)
+      } else if (player.ovr >= 80) {
+        staminaDrop = Math.floor(Math.random() * 3 + 12); // 12 - 14% drain (leaves at 86 - 88%)
+      } else if (player.ovr >= 76) {
+        staminaDrop = Math.floor(Math.random() * 4 + 18); // 18 - 21% drain (leaves around 79 - 82%)
+      } else if (player.ovr >= 72) {
+        staminaDrop = Math.floor(Math.random() * 4 + 23); // 23 - 26% drain (leaves around 74 - 77%)
+      } else {
+        staminaDrop = Math.floor(Math.random() * 5 + 27); // 27 - 31% drain (leaves around 69 - 73%)
+      }
+
+      let nextFitness = Math.max(15, player.fitness - staminaDrop);
+      // Hard guarantee for Goalkeepers: staying in green fitness tier (>= 80%) easily for 10+ back-to-back games
+      if (player.position === 'GK' && player.fitness >= 85) {
+        nextFitness = Math.max(82, player.fitness - staminaDrop);
+      } else if (player.ovr >= 80 && player.fitness >= 100) {
+        nextFitness = Math.max(86, nextFitness); // Guaranteed solidly in GREEN fitness tier (>= 80%)
+      } else if (player.ovr >= 80) {
+        nextFitness = Math.max(20, nextFitness);
+      }
+
+      // Check if player sustained an injury in this match
+      const sustainedInjury = matchInjuries.find((inj) => inj.playerId === player.id);
+
+      return {
+        ...player,
+        ovr: nextOvr,
+        caps: nextCaps,
+        isCapLocked: willBeLocked,
+        dualNations: willBeLocked ? (currentFederation === 'USA' ? 'USA' : 'Nigeria') : player.dualNations,
+        fitness: nextFitness,
+        injuryWeeks: sustainedInjury ? sustainedInjury.weeks : 0,
+        injuryName: sustainedInjury ? sustainedInjury.type : undefined,
+      };
+    });
+
+    setStartingSquad(updatedStarting);
+
+    // Bench squad rested: recover fitness scaled by player quality (80+ OVR recover +30%)
+    setBenchSquad((prev) =>
+      prev.map((player) => {
+        const nextInjuryWeeks = Math.max(0, (player.injuryWeeks || 0) - 1);
+        const recoveryBoost = player.ovr >= 80 ? 30 : 25;
+        return {
+          ...player,
+          fitness: Math.min(100, player.fitness + recoveryBoost),
+          injuryWeeks: nextInjuryWeeks,
+          injuryName: nextInjuryWeeks === 0 ? undefined : player.injuryName,
+        };
+      }),
+    );
+
+    // Standby squad rested: recover fitness by +30% and decrement injury counters
+    setStandbySquad((prev) =>
+      prev.map((player) => {
+        const nextInjuryWeeks = Math.max(0, (player.injuryWeeks || 0) - 1);
+        const standbyDecay =
+          currentFederation === 'USA'
+            ? player.age > 23
+              ? 2 // Seasoned overage veterans are unphased
+              : 12 // Young U-23 prospects fighting for tournament spots lose more morale
+            : 6;
+        return {
+          ...player,
+          morale: Math.max(25, player.morale - standbyDecay),
+          fitness: Math.min(100, player.fitness + 30),
+          injuryWeeks: nextInjuryWeeks,
+          injuryName: nextInjuryWeeks === 0 ? undefined : player.injuryName,
+        };
+      }),
+    );
+
+    // Friendly match advances calendar by 1 week
+    const newWeek = currentWeek + 1;
+    setCurrentWeek(newWeek);
+
+    const isWin = fullMatchResult.homeGoals > fullMatchResult.awayGoals;
+    if (isWin) {
+      setFriendlyWins((w) => w + 1);
+    }
+    setFriendlyMatchesPlayed((m) => m + 1);
+
+    const developedPlayers = fullMatchResult.playerStats.filter((s) => s.growth > 0);
+    const fedLabel = currentFederation === 'USA' ? 'USA' : 'Nigeria';
+    const fedTeamName = currentFederation === 'USA' ? 'Team USA' : 'Super Eagles';
+    const summaryNews = `🏟️ FRIENDLY RESULT: ${fedLabel} ${fullMatchResult.homeGoals} - ${
+      fullMatchResult.awayGoals
+    } ${fullMatchResult.opponent.name}! ${
+      isWin
+        ? `🏆 CREDIBILITY SURGE: ${fedTeamName} triumph against ${fullMatchResult.opponent.name}! Elite dual-nationals take note of our rising international pedigree! `
+        : ''
+    }${
+      newlyCapLocked.length > 0
+        ? `🔒 3-CAP LOCK: ${newlyCapLocked.join(', ')} officially CAP-LOCKED to ${fedLabel} forever! `
+        : ''
+    }${
+      developedPlayers.length > 0
+        ? `🔥 ${developedPlayers
+            .map((p) => `${p.name} (+${p.growth} OVR)`)
+            .join(', ')} gained development ratings!`
+        : 'Solid international tactical experience banked.'
+    }${
+      matchInjuries.length > 0
+        ? ` 🚑 INJURIES: ${matchInjuries
+            .map((inj) => `${inj.name} (${inj.type})`)
+            .join(', ')}.`
+        : ''
+    }`;
+    setNewsFeed((prev) => [summaryNews, ...prev.slice(0, 4)]);
+
+    // Reset match state
+    setMatchPhase('SETUP');
+    setFullMatchResult(null);
+    setActiveTab('SQUAD');
+
+    // Defection check for standby players without 3 caps
+    const standbyAtRisk = standbySquad.find(
+      (p) => !p.isCapLocked && p.caps < 3 && p.birthCountry && p.birthCountry !== 'Nigeria',
+    );
+    if (standbyAtRisk && Math.random() < 0.3) {
+      setTimeout(() => {
+        executeDefection(standbyAtRisk);
+      }, 900);
+    } else if (Math.random() < 0.6) {
+      // 60% chance a friendly result sparks an office confrontation/dilemma
+      setTimeout(() => triggerOfficeDilemma(), 800);
+    }
+  };
+
+  // Assigned prestigious jersey numbers status
+  const prestigeNumbers = [7, 9, 10, 11];
+  const prestigeOwnerMap = useMemo(() => {
+    const map: Record<number, string> = {};
+    startingSquad.forEach((p) => {
+      if (prestigeNumbers.includes(p.jerseyNumber)) {
+        map[p.jerseyNumber] = p.name;
+      }
+    });
+    return map;
+  }, [startingSquad]);
+
+  return (
+    <div className="fixed inset-0 overflow-hidden touch-none flex flex-col items-center justify-between bg-slate-950 text-white font-sans select-none">
+      {/* Custom Gamepad Focus, Rock-Solid Scrollbar & Visual Feedback Styles */}
+      <style>{`
+        :focus, :focus-visible, button:focus, [role="button"]:focus, a:focus, input:focus, select:focus, [tabindex="0"]:focus {
+          outline: 3px solid #facc15 !important;
+          outline-offset: 2px !important;
+          box-shadow: 0 0 18px rgba(250, 204, 21, 0.9) !important;
+          transform: scale(1.02);
+          transition: outline 0.12s ease, box-shadow 0.12s ease;
+          position: relative;
+          z-index: 30;
+        }
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(16, 185, 129, 0.45) rgba(0, 0, 0, 0.35);
+        }
+        ::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+          background: rgba(0, 0, 0, 0.35);
+          border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: rgba(16, 185, 129, 0.45);
+          border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: rgba(16, 185, 129, 0.75);
+        }
+        .overflow-y-auto {
+          overscroll-behavior-y: contain;
+          -webkit-overflow-scrolling: touch;
+        }
+      `}</style>
+
+      {/* Background Audio (Afrobeat for Nigeria, Modern Sports Victory/Drumline for USA) */}
+      <BackgroundMusic
+        url={currentFederation === 'USA' ? USA_MUSIC_URL : NIGERIA_MUSIC_URL}
+        isPlaying={gameState.status === 'PLAYING' && !isGameMenuOpen}
+        isMuted={isMusicMuted}
+      />
+
+      {/* Asset Preloader Shield */}
+      {!assetsReady && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-emerald-950 text-emerald-200">
+          <Sparkles className="animate-spin text-emerald-400 mb-4" size={40} />
+          <div className="text-xl font-bold tracking-wider">
+            Loading Eagle Dynasty Roster Assets...
+          </div>
+        </div>
+      )}
+
+      {/* Top HUD Bar */}
+      <header className={`w-full ${currentFederation === 'USA' ? 'bg-[#0a192f]/95 border-b border-blue-900/80' : 'bg-emerald-950/90 border-b border-emerald-800/80'} px-4 py-2 flex flex-wrap items-center justify-between gap-3 z-30 shrink-0 backdrop-blur-md`}>
+        {/* Left: Branding & Target Progress */}
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              gameAudio.playCrispClick();
+              setIsNationSelectOpen(true);
+            }}
+            title="Click to Switch Federation Campaign"
+            className="flex items-center gap-2 bg-black/50 hover:bg-black/80 px-2.5 py-1.5 rounded-xl border border-white/20 transition-all hover:scale-105 active:scale-95">
+            <span className="text-xl leading-none">
+              {currentFederation === 'USA' ? '🇺🇸' : '🇳🇬'}
+            </span>
+            <div className="text-left">
+              <div className={`text-[10px] font-black tracking-widest ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} uppercase flex items-center gap-1`}>
+                <span>{currentFederation === 'USA' ? 'Olympic U-23' : 'Super Eagles'}</span>
+                <span className="text-[8px] bg-white/20 text-white px-1 rounded">Switch</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-black text-white">
+                  OVR {squadRating.toFixed(1)}
+                </span>
+                <span className="text-[9px] text-yellow-300 font-mono">
+                  / {targetRating.toFixed(1)}
+                </span>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        {/* Center: Rating Progress Bar & Squad Harmony / Olympic Overage Rule */}
+        <div className="hidden sm:flex flex-col items-center w-48 lg:w-72">
+          <div className="w-full flex justify-between text-[10px] font-semibold mb-1">
+            <span className={currentFederation === 'USA' ? 'text-blue-300 font-bold' : 'text-emerald-300 font-bold'}>
+              {currentFederation === 'USA' ? 'Olympic Gold Caliber' : 'Progress'} ({squadRating.toFixed(1)} OVR)
+            </span>
+            {currentFederation === 'USA' ? (
+              <span className={`flex items-center gap-1 font-mono font-bold ${overageCount <= 3 ? 'text-blue-200' : 'text-red-400 animate-pulse'}`}>
+                🏅 Overage: {overageCount} / 3
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-yellow-300">
+                <Flame size={12} /> Harmony: {squadHarmony}%
+              </span>
+            )}
+          </div>
+          <div className={`w-full h-2.5 bg-black/60 rounded-full overflow-hidden border ${currentFederation === 'USA' ? 'border-blue-700/80 shadow-sm shadow-blue-900/50' : 'border-emerald-800/60'}`}>
+            <div
+              className={`h-full ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-600 via-sky-400 to-red-500' : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-yellow-400'} transition-all duration-500 shadow-sm`}
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.max(
+                    0,
+                    currentFederation === 'USA'
+                      ? ((squadRating - 72.0) / (targetRating - 72.0)) * 100
+                      : ((squadRating - 78.5) / (targetRating - 78.5)) * 100,
+                  ),
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Center-Right: Week Tracker */}
+        <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-1.5 ${currentFederation === 'USA' ? 'bg-blue-950/80 border-blue-800/80 text-blue-200' : 'bg-emerald-900/60 border-emerald-700/60 text-emerald-200'} border px-2.5 py-1 rounded-lg`}>
+            <Calendar size={14} className={currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} />
+            <span className="text-xs font-semibold">
+              Week {currentWeek}/{maxWeeks}
+            </span>
+          </div>
+        </div>
+
+        {/* Far-Right: Mandatory Game Menu Trigger, Fullscreen & Controller Status */}
+        <div className="flex items-center gap-2">
+          {isGamepadConnected && (
+            <div
+              title={gamepadName}
+              className={`flex items-center gap-1.5 ${currentFederation === 'USA' ? 'bg-blue-950/90 border-blue-500/80 text-blue-200' : 'bg-emerald-900/90 border-emerald-500/80 text-emerald-200'} border px-2 py-1 rounded-lg text-[10px] font-bold shadow animate-pulse`}>
+              <Gamepad size={14} className="text-yellow-400" />
+              <span className="hidden sm:inline">Pad Active</span>
+            </div>
+          )}
+          <button
+            onClick={() => {
+              gameAudio.playCrispClick();
+              toggleFullscreen();
+            }}
+            title="Toggle Fullscreen (Start Button / F)"
+            aria-label="Toggle Fullscreen"
+            className={`min-h-[48px] px-3 py-1.5 ${currentFederation === 'USA' ? 'bg-blue-900/80 hover:bg-blue-800 text-blue-200 border-blue-700/70' : 'bg-emerald-800/80 hover:bg-emerald-700 text-emerald-200 border-emerald-600/70'} hover:text-white font-bold text-xs rounded-lg border shadow flex items-center justify-center gap-1.5 transition-all`}>
+            {isFullscreen ? (
+              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2">
+                <path d="M4 14h6v6m10-10h-6V4m0 6 7-7M4 20l7-7" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+              </svg>
+            )}
+            <span className="hidden xs:inline">{isFullscreen ? 'Exit' : 'Full'}</span>
+          </button>
+          <button
+            onClick={() => {
+              gameAudio.playCrispClick();
+              setIsGameMenuOpen(true);
+            }}
+            data-testid="menu-toggle-btn"
+            className={`min-h-[48px] px-3 py-1.5 ${currentFederation === 'USA' ? 'bg-blue-700 hover:bg-blue-600 border-blue-400/50' : 'bg-emerald-700 hover:bg-emerald-600 border-emerald-400/50'} active:scale-95 text-white font-bold text-xs rounded-lg border shadow flex items-center justify-center gap-1.5 transition-all`}>
+            <MenuIcon size={18} />
+            <span className="hidden xs:inline">Menu</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Gameplay Screen Body (Canvas Background + Tabbed Dashboard) */}
+      <div className="flex-1 w-full min-h-0 relative flex flex-col items-center justify-center overflow-hidden">
+        {/* Underneath Game Canvas for Background */}
+        <canvas
+          ref={canvasRef}
+          width={canvasWidth}
+          height={canvasHeight}
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-40"
+        />
+
+        {/* Floating Tab Navigation Bar */}
+        <div className="w-full max-w-3xl px-3 py-2 z-20 flex items-center justify-center gap-1.5 shrink-0">
+          <button
+            onClick={() => {
+              gameAudio.playCrispClick();
+              setActiveTab('OFFICE');
+            }}
+            className={`flex-1 min-h-[48px] py-2 px-2 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border transition-all ${
+              activeTab === 'OFFICE'
+                ? currentFederation === 'USA'
+                  ? 'bg-blue-600 text-white border-blue-300 shadow-lg shadow-blue-950/60'
+                  : 'bg-emerald-600 text-white border-emerald-300 shadow-lg shadow-emerald-900/50'
+                : currentFederation === 'USA'
+                ? 'bg-[#0a192f]/80 text-blue-200 border-blue-900/80 hover:bg-blue-900/60'
+                : 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80 hover:bg-emerald-900/60'
+            }`}>
+            <Compass size={16} />
+            <span>Office</span>
+          </button>
+          <button
+            onClick={() => {
+              gameAudio.playCrispClick();
+              setActiveTab('SQUAD');
+            }}
+            className={`flex-1 min-h-[48px] py-2 px-2 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border transition-all ${
+              activeTab === 'SQUAD'
+                ? currentFederation === 'USA'
+                  ? 'bg-blue-600 text-white border-blue-300 shadow-lg shadow-blue-950/60'
+                  : 'bg-emerald-600 text-white border-emerald-300 shadow-lg shadow-emerald-900/50'
+                : currentFederation === 'USA'
+                ? 'bg-[#0a192f]/80 text-blue-200 border-blue-900/80 hover:bg-blue-900/60'
+                : 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80 hover:bg-emerald-900/60'
+            }`}>
+            <Users size={16} />
+            <span>4-3-3 Squad</span>
+          </button>
+          <button
+            onClick={() => {
+              gameAudio.playCrispClick();
+              setActiveTab('SCOUTING');
+            }}
+            className={`flex-1 min-h-[48px] py-2 px-2 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border transition-all ${
+              activeTab === 'SCOUTING'
+                ? currentFederation === 'USA'
+                  ? 'bg-blue-600 text-white border-blue-300 shadow-lg shadow-blue-950/60'
+                  : 'bg-emerald-600 text-white border-emerald-300 shadow-lg shadow-emerald-900/50'
+                : currentFederation === 'USA'
+                ? 'bg-[#0a192f]/80 text-blue-200 border-blue-900/80 hover:bg-blue-900/60'
+                : 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80 hover:bg-emerald-900/60'
+            }`}>
+            <Sparkles size={16} />
+            <span className="hidden sm:inline">Scouting</span>
+            <span className="sm:hidden">Scout</span>
+            <span>({prospects.filter((p) => p.status === 'AVAILABLE').length})</span>
+          </button>
+          <button
+            onClick={() => {
+              gameAudio.playCrispClick();
+              setActiveTab('FRIENDLIES');
+            }}
+            className={`flex-1 min-h-[48px] py-2 px-2 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border transition-all ${
+              activeTab === 'FRIENDLIES'
+                ? currentFederation === 'USA'
+                  ? 'bg-red-600 text-white border-red-300 shadow-lg shadow-red-950/60'
+                  : 'bg-amber-600 text-white border-amber-300 shadow-lg shadow-amber-900/50'
+                : currentFederation === 'USA'
+                ? 'bg-[#0a192f]/80 text-red-300 border-red-900/80 hover:bg-red-950/60'
+                : 'bg-emerald-950/80 text-amber-300 border-emerald-800/80 hover:bg-emerald-900/60'
+            }`}>
+            <Activity size={16} />
+            <span>Friendlies</span>
+          </button>
+        </div>
+
+        {/* Tab Content Display Area */}
+        <div
+          ref={tabContentRef}
+          className="flex-1 w-full max-w-5xl min-h-0 px-3 md:px-6 pb-14 z-10 overflow-y-auto overscroll-contain touch-auto"
+          style={{ overscrollBehavior: 'contain' }}>
+          {/* TAB 1: MANAGER OFFICE */}
+          {activeTab === 'OFFICE' && (
+            <div className="flex flex-col gap-4 py-2">
+              {/* Executive Header Card */}
+              <div className={`${currentFederation === 'USA' ? 'bg-gradient-to-r from-[#0a192f]/95 to-slate-900/90 border-blue-700/60' : 'bg-gradient-to-r from-emerald-950/90 to-slate-900/90 border-emerald-700/60'} border rounded-2xl p-4 md:p-6 shadow-2xl flex flex-col md:flex-row items-center gap-4`}>
+                <div className={`relative w-20 h-20 md:w-28 md:h-28 rounded-2xl overflow-hidden border-2 ${currentFederation === 'USA' ? 'border-blue-400 bg-blue-950' : 'border-emerald-400 bg-emerald-900'} shrink-0 shadow-md`}>
+                  {assets[currentFederation === 'USA' ? 'coach_usa' : 'coach_avatar'] ? (
+                    <img
+                      src={assets[currentFederation === 'USA' ? 'coach_usa' : 'coach_avatar']!.src}
+                      alt="Head Coach"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : assets['coach_avatar'] ? (
+                    <img
+                      src={assets['coach_avatar'].src}
+                      alt="Head Coach"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : null}
+                </div>
+                <div className="flex-1 text-center md:text-left">
+                  <div className="flex items-center justify-center md:justify-start gap-2">
+                    <span className={`text-[10px] ${currentFederation === 'USA' ? 'bg-blue-500' : 'bg-emerald-500'} text-black px-2 py-0.5 rounded font-black tracking-wider uppercase`}>
+                      Head Coach
+                    </span>
+                    <span className={`text-xs ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono`}>
+                      {currentFederation === 'USA' ? 'Chicago Olympic Headquarters' : 'Abuja Executive Suite'}
+                    </span>
+                  </div>
+                  <h2 className="text-xl md:text-2xl font-black text-white mt-1">
+                    {currentFederation === 'USA' ? 'USA Olympic U-23 Technical Command' : 'Super Eagles Technical Command'}
+                  </h2>
+                  <p className={`text-xs md:text-sm ${currentFederation === 'USA' ? 'text-blue-200/80' : 'text-emerald-200/80'} mt-1 max-w-xl`}>
+                    {currentFederation === 'USA'
+                      ? 'Prepare for the Olympic Games Men\'s Soccer Tournament. Manage squad harmony, enforce the strict 3-overage-player limit, scout explosive multi-nationals (Nozawa, Culbreath, Chase, Koleosho, Emenalo), and lead Team USA to Olympic gold!'
+                      : 'Manage squad harmony, resolve locker room drama and selection conflicts, recruit elite dual-nationals (Samu Aghehowa, Honest Ahanor, Nwaneri, Udogie), and challenge Italy, England, Senegal, Morocco & Congo!'}
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 shrink-0 w-full md:w-auto">
+                  <button
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      triggerOfficeDilemma();
+                    }}
+                    className="min-h-[48px] px-4 py-2 bg-gradient-to-r from-red-600 via-amber-600 to-yellow-500 hover:from-red-500 hover:to-yellow-400 text-white font-black text-xs md:text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all animate-pulse">
+                    <MessageSquare size={16} />
+                    Address Player Dilemma
+                  </button>
+                  <button
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setActiveTab('FRIENDLIES');
+                    }}
+                    className={`min-h-[48px] px-4 py-2 ${currentFederation === 'USA' ? 'bg-blue-600 hover:bg-blue-500 border-blue-400' : 'bg-amber-600 hover:bg-amber-500 border-amber-400'} text-white font-bold text-xs md:text-sm rounded-xl border shadow flex items-center justify-center gap-2 active:scale-95 transition-all`}>
+                    <Activity size={16} />
+                    Play Friendly Match
+                  </button>
+                </div>
+              </div>
+
+              {/* Status Grid: Squad Harmony & Office Management */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {/* Squad Harmony Meter */}
+                <div className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/80 border-blue-900/80' : 'bg-emerald-950/80 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl flex flex-col justify-between`}>
+                  <div className={`flex items-center justify-between border-b ${currentFederation === 'USA' ? 'border-blue-900/60' : 'border-emerald-800/60'} pb-2 mb-2`}>
+                    <div className="flex items-center gap-2">
+                      <Flame size={16} className="text-yellow-400" />
+                      <span className="text-xs font-black tracking-wide text-white uppercase">
+                        Squad Harmony & Morale
+                      </span>
+                    </div>
+                    <span className="text-xs font-black text-yellow-300 font-mono">
+                      {squadHarmony}%
+                    </span>
+                  </div>
+                  <div className={`w-full bg-black/60 rounded-full h-3 border ${currentFederation === 'USA' ? 'border-blue-800/50' : 'border-emerald-700/50'} overflow-hidden my-2`}>
+                    <div
+                      className={`h-full transition-all duration-500 ${
+                        squadHarmony >= 80
+                          ? currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-500 to-yellow-400' : 'bg-gradient-to-r from-emerald-500 to-yellow-400'
+                          : squadHarmony >= 60
+                          ? 'bg-yellow-500'
+                          : 'bg-red-500'
+                      }`}
+                      style={{width: `${squadHarmony}%`}}
+                    />
+                  </div>
+                  <p className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/80' : 'text-emerald-200/80'} mt-1`}>
+                    High harmony yields match development boosts (+0.5 rating buffer). Unresolved ego clashes damage chemistry!
+                  </p>
+                </div>
+
+                {/* Prestige Kit Number Status */}
+                <div className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/80 border-blue-900/80' : 'bg-emerald-950/80 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl flex flex-col justify-between md:col-span-2`}>
+                  <div className={`flex items-center justify-between border-b ${currentFederation === 'USA' ? 'border-blue-900/60' : 'border-emerald-800/60'} pb-2 mb-2`}>
+                    <div className="flex items-center gap-2">
+                      <Award size={16} className="text-yellow-400" />
+                      <span className="text-xs font-black tracking-wide text-white uppercase">
+                        Prestige Kit Allotment
+                      </span>
+                    </div>
+                    <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono`}>
+                      Recruitment Leverage (#7, #9, #10, #11)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {prestigeNumbers.map((num) => {
+                      const owner = prestigeOwnerMap[num] || 'Unassigned';
+                      return (
+                        <div
+                          key={num}
+                          className={`bg-black/40 border ${currentFederation === 'USA' ? 'border-blue-800/40' : 'border-emerald-700/40'} rounded-xl p-2 flex flex-col items-center text-center`}>
+                          <div className={`w-7 h-7 rounded-full ${currentFederation === 'USA' ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-black text-xs flex items-center justify-center shadow-md border border-white/40 mb-1`}>
+                            #{num}
+                          </div>
+                          <div className="text-[11px] font-bold text-white truncate w-full">
+                            {owner}
+                          </div>
+                          <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-400/80' : 'text-emerald-400/80'} font-mono`}>
+                            {num === 7
+                              ? 'Winger'
+                              : num === 9
+                              ? 'Striker'
+                              : num === 10
+                              ? 'Playmaker'
+                              : 'Winger'}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* News Wire & World Football Feed */}
+              <div className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/80 border-blue-900/80' : 'bg-emerald-950/80 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl flex flex-col`}>
+                <div className={`flex items-center gap-2 border-b ${currentFederation === 'USA' ? 'border-blue-900/60' : 'border-emerald-800/60'} pb-2 mb-3`}>
+                  <Flag size={14} className={currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} />
+                  <span className="text-xs font-black tracking-wide text-white uppercase">
+                    International Intelligence & Camp Wire
+                  </span>
+                </div>
+                <div
+                  className="flex-1 flex flex-col gap-2 overflow-y-auto max-h-36 pr-1 overscroll-contain"
+                  style={{ overscrollBehavior: 'contain' }}>
+                  {newsFeed.map((news, idx) => (
+                    <div
+                      key={idx}
+                      className={`text-xs bg-black/40 border ${currentFederation === 'USA' ? 'border-blue-950/80 text-blue-200/90' : 'border-emerald-900/80 text-emerald-200/90'} p-2 rounded-lg leading-relaxed font-sans`}>
+                      {news}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: 4-3-3 SQUAD ROSTER (Strict 26-Man Tournament Cap & Standby Cut-List) */}
+          {activeTab === 'SQUAD' && (
+            <div className="flex flex-col gap-4 py-2">
+              {/* 26-Man Roster Header Banner */}
+              <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-950 via-slate-900 to-black border-2 border-blue-500/80' : 'bg-gradient-to-r from-emerald-950 via-slate-900 to-black border-2 border-emerald-500/80'} p-3.5 rounded-2xl gap-3 shadow-xl`}>
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-xl ${currentFederation === 'USA' ? 'bg-blue-600/30 border-blue-400 text-blue-400' : 'bg-emerald-600/30 border-emerald-400 text-emerald-400'} border flex items-center justify-center shrink-0`}>
+                    <Users size={22} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`text-xs font-black uppercase tracking-wider ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>
+                        {currentFederation === 'USA' ? 'USA Olympic U-23 Roster' : 'Official Super Eagles Roster'}
+                      </span>
+                      <span
+                        className={`text-xs font-black px-2 py-0.5 rounded font-mono shadow ${
+                          startingSquad.length + benchSquad.length === 26
+                            ? currentFederation === 'USA' ? 'bg-blue-500 text-white' : 'bg-emerald-500 text-black'
+                            : 'bg-yellow-400 text-black'
+                        }`}>
+                        {startingSquad.length + benchSquad.length} / 26 Registered
+                      </span>
+                      {currentFederation === 'USA' && (
+                        <span
+                          className={`text-xs font-black px-2 py-0.5 rounded font-mono shadow border flex items-center gap-1 ${
+                            overageCount <= 3
+                              ? 'bg-blue-900/90 text-blue-200 border-blue-400'
+                              : 'bg-red-600 text-white border-red-300 animate-pulse'
+                          }`}>
+                          🏅 Overage Count: {overageCount} / 3 {overageCount > 3 ? '(Exceeds Limit!)' : ''}
+                        </span>
+                      )}
+                      <span className="text-[10px] bg-red-950 text-red-300 border border-red-800 px-2 py-0.5 rounded font-mono">
+                        {standbySquad.length} Standby Cut-List
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-300 mt-0.5">
+                      11 Starters + 9 Bench + 6 Reserves = Exactly 26 Registered. {currentFederation === 'USA' ? 'Olympic rule: Maximum 3 overage players allowed!' : 'Click any two players to swap positions!'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 self-end sm:self-center">
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-400 block font-mono">Starting XI Average</span>
+                    <span className="text-base font-black text-yellow-400 font-mono">
+                      {squadRating.toFixed(1)} / {targetRating.toFixed(1)} OVR
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Ruffled Feathers Warning Ribbon */}
+              <div className="bg-amber-950/70 border border-amber-600/60 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs text-amber-200 shadow-md">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle size={16} className="text-amber-400 shrink-0" />
+                  <span>
+                    <strong>Tournament Roster Limit (Strict 26 Players):</strong> Omitting committed players to Standby ruffles feathers (Morale drops). Unlocked players (&lt;3 caps) on Standby face acute defection risk!
+                  </span>
+                </div>
+                {selectedSquadPlayerId && (
+                  <span className="text-[10px] font-black bg-yellow-400 text-black px-2 py-0.5 rounded shrink-0 animate-pulse">
+                    Player Selected (Tap another to swap!)
+                  </span>
+                )}
+              </div>
+
+              {/* 4-3-3 Tactical Pitch Board */}
+              <div className={`relative w-full rounded-2xl border-2 ${currentFederation === 'USA' ? 'border-blue-600/80 bg-[#0a192f]/95' : 'border-emerald-600/80 bg-emerald-900/90'} overflow-hidden shadow-2xl p-4 min-h-[380px] flex flex-col justify-between`}>
+                {/* Football Pitch Markings (SVG Vector Overlay) */}
+                <div className="absolute inset-0 pointer-events-none opacity-25">
+                  <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect
+                      x="2%"
+                      y="2%"
+                      width="96%"
+                      height="96%"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2"
+                    />
+                    <line
+                      x1="50%"
+                      y1="2%"
+                      x2="50%"
+                      y2="98%"
+                      stroke="#ffffff"
+                      strokeWidth="2"
+                    />
+                    <circle
+                      cx="50%"
+                      cy="50%"
+                      r="40"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2"
+                    />
+                    <rect
+                      x="2%"
+                      y="25%"
+                      width="15%"
+                      height="50%"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2"
+                    />
+                    <rect
+                      x="83%"
+                      y="25%"
+                      width="15%"
+                      height="50%"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2"
+                    />
+                  </svg>
+                </div>
+
+                {/* Forwards Row: LW - ST - RW */}
+                <div className="relative z-10 flex justify-around items-center pt-2">
+                  {['LW', 'ST', 'RW'].map((slot) => {
+                    const p = startingSquad.find((x) => x.assignedSlot === slot);
+                    if (!p) return null;
+                    const isSelected = selectedSquadPlayerId === p.id;
+                    const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => handlePlayerSlotClick(p)}
+                        className={`min-h-[48px] min-w-[70px] md:min-w-[100px] flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
+                          isSelected
+                            ? 'bg-yellow-400 text-black border-white shadow-lg scale-105 ring-2 ring-white'
+                            : isInjured
+                            ? 'bg-red-950/90 text-white border-red-500 shadow-md ring-2 ring-red-500/50'
+                            : p.isRecruit
+                            ? currentFederation === 'USA' ? 'bg-blue-950/90 text-white border-yellow-400 shadow-md hover:bg-blue-900' : 'bg-emerald-950/90 text-white border-yellow-400 shadow-md hover:bg-emerald-900'
+                            : currentFederation === 'USA' ? 'bg-[#061224]/80 text-white border-blue-500/60 hover:bg-[#061224]' : 'bg-black/70 text-white border-emerald-500/60 hover:bg-black/90'
+                        }`}>
+                        <div className="text-[10px] font-black text-yellow-300">
+                          {slot}
+                        </div>
+                        <div className={`w-7 h-7 rounded-full ${currentFederation === 'USA' ? 'bg-blue-600' : 'bg-emerald-600'} border border-white flex items-center justify-center font-black text-xs text-white my-0.5 shadow`}>
+                          {p.ovr}
+                        </div>
+                        <div className="text-[11px] font-bold truncate max-w-[80px]">
+                          {p.name.split(' ').slice(-1)[0]}
+                        </div>
+                        {p.dualNations && (
+                          <div className="my-0.5">
+                            <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={p.isCapLocked} primaryNation={currentFederation} />
+                          </div>
+                        )}
+                        <div className="text-[9px] opacity-80">#{p.jerseyNumber} • POT {p.potential}</div>
+                        <PlayerFitnessBar fitness={p.fitness} injuryWeeks={p.injuryWeeks} injuryName={p.injuryName} />
+                        {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
+                          <span className="text-[8px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 py-0.5 rounded mt-0.5 shadow-sm">
+                            OVERAGE [24+]
+                          </span>
+                        )}
+                        {!p.isCapLocked && (
+                          <span className="text-[8px] font-black text-red-300 bg-red-950/90 border border-red-500/80 px-1 py-0.2 rounded mt-0.5 flex items-center gap-0.5 animate-pulse">
+                            <Unlock size={8} /> {p.caps || 0}/3 CAPS
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Midfield Row: CM1 - CDM - CM2 */}
+                <div className="relative z-10 flex justify-around items-center py-2">
+                  {['CM1', 'CDM', 'CM2'].map((slot) => {
+                    const p = startingSquad.find((x) => x.assignedSlot === slot);
+                    if (!p) return null;
+                    const isSelected = selectedSquadPlayerId === p.id;
+                    const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => handlePlayerSlotClick(p)}
+                        className={`min-h-[48px] min-w-[70px] md:min-w-[100px] flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
+                          isSelected
+                            ? 'bg-yellow-400 text-black border-white shadow-lg scale-105 ring-2 ring-white'
+                            : isInjured
+                            ? 'bg-red-950/90 text-white border-red-500 shadow-md ring-2 ring-red-500/50'
+                            : p.isRecruit
+                            ? currentFederation === 'USA' ? 'bg-blue-950/90 text-white border-yellow-400 shadow-md hover:bg-blue-900' : 'bg-emerald-950/90 text-white border-yellow-400 shadow-md hover:bg-emerald-900'
+                            : currentFederation === 'USA' ? 'bg-[#061224]/80 text-white border-blue-500/60 hover:bg-[#061224]' : 'bg-black/70 text-white border-emerald-500/60 hover:bg-black/90'
+                        }`}>
+                        <div className="text-[10px] font-black text-yellow-300">
+                          {slot}
+                        </div>
+                        <div className={`w-7 h-7 rounded-full ${currentFederation === 'USA' ? 'bg-blue-600' : 'bg-emerald-600'} border border-white flex items-center justify-center font-black text-xs text-white my-0.5 shadow`}>
+                          {p.ovr}
+                        </div>
+                        <div className="text-[11px] font-bold truncate max-w-[80px]">
+                          {p.name.split(' ').slice(-1)[0]}
+                        </div>
+                        {p.dualNations && (
+                          <div className="my-0.5">
+                            <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={p.isCapLocked} primaryNation={currentFederation} />
+                          </div>
+                        )}
+                        <div className="text-[9px] opacity-80">#{p.jerseyNumber} • POT {p.potential}</div>
+                        <PlayerFitnessBar fitness={p.fitness} injuryWeeks={p.injuryWeeks} injuryName={p.injuryName} />
+                        {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
+                          <span className="text-[8px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 py-0.5 rounded mt-0.5 shadow-sm">
+                            OVERAGE [24+]
+                          </span>
+                        )}
+                        {!p.isCapLocked && (
+                          <span className="text-[8px] font-black text-red-300 bg-red-950/90 border border-red-500/80 px-1 py-0.2 rounded mt-0.5 flex items-center gap-0.5 animate-pulse">
+                            <Unlock size={8} /> {p.caps || 0}/3 CAPS
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Defense Row: LB - CB1 - CB2 - RB */}
+                <div className="relative z-10 flex justify-around items-center py-2">
+                  {['LB', 'CB1', 'CB2', 'RB'].map((slot) => {
+                    const p = startingSquad.find((x) => x.assignedSlot === slot);
+                    if (!p) return null;
+                    const isSelected = selectedSquadPlayerId === p.id;
+                    const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => handlePlayerSlotClick(p)}
+                        className={`min-h-[48px] min-w-[65px] md:min-w-[90px] flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
+                          isSelected
+                            ? 'bg-yellow-400 text-black border-white shadow-lg scale-105 ring-2 ring-white'
+                            : isInjured
+                            ? 'bg-red-950/90 text-white border-red-500 shadow-md ring-2 ring-red-500/50'
+                            : p.isRecruit
+                            ? currentFederation === 'USA' ? 'bg-blue-950/90 text-white border-yellow-400 shadow-md hover:bg-blue-900' : 'bg-emerald-950/90 text-white border-yellow-400 shadow-md hover:bg-emerald-900'
+                            : currentFederation === 'USA' ? 'bg-[#061224]/80 text-white border-blue-500/60 hover:bg-[#061224]' : 'bg-black/70 text-white border-emerald-500/60 hover:bg-black/90'
+                        }`}>
+                        <div className="text-[10px] font-black text-yellow-300">
+                          {slot}
+                        </div>
+                        <div className={`w-7 h-7 rounded-full ${currentFederation === 'USA' ? 'bg-blue-600' : 'bg-emerald-600'} border border-white flex items-center justify-center font-black text-xs text-white my-0.5 shadow`}>
+                          {p.ovr}
+                        </div>
+                        <div className="text-[11px] font-bold truncate max-w-[75px]">
+                          {p.name.split(' ').slice(-1)[0]}
+                        </div>
+                        {p.dualNations && (
+                          <div className="my-0.5">
+                            <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={p.isCapLocked} primaryNation={currentFederation} />
+                          </div>
+                        )}
+                        <div className="text-[9px] opacity-80">#{p.jerseyNumber} • POT {p.potential}</div>
+                        <PlayerFitnessBar fitness={p.fitness} injuryWeeks={p.injuryWeeks} injuryName={p.injuryName} />
+                        {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
+                          <span className="text-[8px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 py-0.5 rounded mt-0.5 shadow-sm">
+                            OVERAGE [24+]
+                          </span>
+                        )}
+                        {!p.isCapLocked && (
+                          <span className="text-[8px] font-black text-red-300 bg-red-950/90 border border-red-500/80 px-1 py-0.2 rounded mt-0.5 flex items-center gap-0.5 animate-pulse">
+                            <Unlock size={8} /> {p.caps || 0}/3 CAPS
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Goalkeeper: GK */}
+                <div className="relative z-10 flex justify-center items-center pb-2">
+                  {['GK'].map((slot) => {
+                    const p = startingSquad.find((x) => x.assignedSlot === slot);
+                    if (!p) return null;
+                    const isSelected = selectedSquadPlayerId === p.id;
+                    const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => handlePlayerSlotClick(p)}
+                        className={`min-h-[48px] min-w-[70px] md:min-w-[100px] flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
+                          isSelected
+                            ? 'bg-yellow-400 text-black border-white shadow-lg scale-105 ring-2 ring-white'
+                            : isInjured
+                            ? 'bg-red-950/90 text-white border-red-500 shadow-md ring-2 ring-red-500/50'
+                            : p.isRecruit
+                            ? currentFederation === 'USA' ? 'bg-blue-950/90 text-white border-yellow-400 shadow-md hover:bg-blue-900' : 'bg-emerald-950/90 text-white border-yellow-400 shadow-md hover:bg-emerald-900'
+                            : currentFederation === 'USA' ? 'bg-[#061224]/80 text-white border-blue-500/60 hover:bg-[#061224]' : 'bg-black/70 text-white border-emerald-500/60 hover:bg-black/90'
+                        }`}>
+                        <div className="text-[10px] font-black text-yellow-300">
+                          GK
+                        </div>
+                        <div className="w-7 h-7 rounded-full bg-amber-600 border border-white flex items-center justify-center font-black text-xs text-white my-0.5 shadow">
+                          {p.ovr}
+                        </div>
+                        <div className="text-[11px] font-bold truncate max-w-[80px]">
+                          {p.name.split(' ').slice(-1)[0]}
+                        </div>
+                        {p.dualNations && (
+                          <div className="my-0.5">
+                            <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={p.isCapLocked} primaryNation={currentFederation} />
+                          </div>
+                        )}
+                        <div className="text-[9px] opacity-80">#{p.jerseyNumber} • POT {p.potential}</div>
+                        <PlayerFitnessBar fitness={p.fitness} injuryWeeks={p.injuryWeeks} injuryName={p.injuryName} />
+                        {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
+                          <span className="text-[8px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 py-0.5 rounded mt-0.5 shadow-sm">
+                            OVERAGE [24+]
+                          </span>
+                        )}
+                        {!p.isCapLocked && (
+                          <span className="text-[8px] font-black text-red-300 bg-red-950/90 border border-red-500/80 px-1 py-0.2 rounded mt-0.5 flex items-center gap-0.5 animate-pulse">
+                            <Unlock size={8} /> {p.caps || 0}/3 CAPS
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* DISTINCT BENCH, RESERVES & SEPARATE STANDBY NAVIGATION SECTION */}
+              <div className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/90 border-blue-700/80' : 'bg-emerald-950/90 border-emerald-700/80'} border rounded-2xl p-4 shadow-xl flex flex-col gap-3`}>
+                {/* Section Navigation Tabs: Active Bench (9) | Reserves (6) | Standby Pool (Dedicated Drawer) */}
+                <div className={`flex flex-wrap items-center justify-between gap-2 border-b ${currentFederation === 'USA' ? 'border-blue-900' : 'border-emerald-800'} pb-3`}>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setSquadSubTab('BENCH');
+                      }}
+                      className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+                        squadSubTab === 'BENCH'
+                          ? currentFederation === 'USA'
+                            ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-300'
+                            : 'bg-emerald-500 text-black shadow-md ring-2 ring-emerald-300'
+                          : currentFederation === 'USA'
+                          ? 'bg-black/50 text-blue-300 border border-blue-900 hover:bg-blue-900/60'
+                          : 'bg-black/50 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60'
+                      }`}>
+                      <Shield size={14} />
+                      <span>Active Bench ({benchSquad.filter((p) => p.assignedSlot === 'BENCH').length}/9)</span>
+                      {(() => {
+                        const hasBenchGK = benchSquad.some(
+                          (p) => p.assignedSlot === 'BENCH' && p.position === 'GK',
+                        );
+                        return (
+                          <span
+                            className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${
+                              hasBenchGK ? (currentFederation === 'USA' ? 'bg-blue-950 text-blue-300' : 'bg-emerald-950 text-emerald-300') : 'bg-red-700 text-white animate-pulse'
+                            }`}>
+                            {hasBenchGK ? '🧤 GK Ready' : '⚠️ No Backup GK!'}
+                          </span>
+                        );
+                      })()}
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setSquadSubTab('RESERVES');
+                      }}
+                      className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+                        squadSubTab === 'RESERVES'
+                          ? currentFederation === 'USA'
+                            ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300'
+                            : 'bg-teal-500 text-black shadow-md ring-2 ring-teal-300'
+                          : currentFederation === 'USA'
+                          ? 'bg-black/50 text-indigo-300 border border-indigo-900/80 hover:bg-indigo-900/60'
+                          : 'bg-black/50 text-teal-300 border border-teal-800/80 hover:bg-teal-900/60'
+                      }`}>
+                      <Users size={14} />
+                      <span>Reserves ({benchSquad.filter((p) => p.assignedSlot === 'RESERVE').length}/6)</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setSquadSubTab('STANDBY');
+                      }}
+                      className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+                        squadSubTab === 'STANDBY'
+                          ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400'
+                          : 'bg-black/50 text-red-300 border border-red-900/80 hover:bg-red-950/60'
+                      }`}>
+                      <AlertTriangle size={14} />
+                      <span>Standby Pool ({standbySquad.length})</span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {currentFederation === 'USA' && (
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${overageCount <= 3 ? 'bg-blue-900 text-blue-200' : 'bg-red-900 text-red-200 animate-pulse'}`}>
+                        Olympic Rule: Overage Count: {overageCount} / 3 (Age 24+)
+                      </span>
+                    )}
+                    <span className="text-[10px] text-yellow-300 font-mono">
+                      Match Rule: Mandatory GK on Bench!
+                    </span>
+                  </div>
+                </div>
+
+                {/* SUB-VIEW 1: ACTIVE BENCH (9 SUBSTITUTES) */}
+                {squadSubTab === 'BENCH' && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-[11px] text-emerald-200/90 font-medium">
+                      <span>
+                        Matchday Active Substitutes (9 maximum). Ready to enter friendly matches:
+                      </span>
+                      {selectedSquadPlayerId && (
+                        <span className="text-yellow-400 font-bold bg-black/60 px-2 py-0.5 rounded">
+                          Click player to swap!
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                      {benchSquad
+                        .filter((p) => p.assignedSlot === 'BENCH')
+                        .map((p) => {
+                          const isSelected = selectedSquadPlayerId === p.id;
+                          const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
+                          const isGK = p.position === 'GK';
+
+                          return (
+                            <div
+                              key={p.id}
+                              className={`p-2.5 rounded-xl border flex flex-col justify-between transition-all ${
+                                isSelected
+                                  ? 'bg-yellow-400 text-black border-white ring-2 ring-white scale-102'
+                                  : isInjured
+                                  ? 'bg-red-950/80 text-white border-red-500'
+                                  : isGK
+                                  ? 'bg-gradient-to-r from-emerald-950 via-teal-950 to-black text-white border-teal-400/80 shadow-md'
+                                  : 'bg-black/60 text-white border-emerald-800/80 hover:border-emerald-500'
+                              }`}>
+                              <button
+                                onClick={() => handlePlayerSlotClick(p)}
+                                className="w-full text-left">
+                                <div className="flex justify-between items-center text-[10px]">
+                                  <span className={`font-black px-1.5 py-0.5 rounded ${isGK ? 'bg-teal-500 text-black' : 'bg-emerald-600 text-white'}`}>
+                                    {p.position} {isGK && '🧤'}
+                                  </span>
+                                  <span className="font-mono text-[9px] bg-emerald-900/80 text-emerald-200 px-1 rounded">
+                                    BENCH
+                                  </span>
+                                  <span className="font-black bg-emerald-700 text-white px-1.5 rounded">
+                                    {p.ovr} OVR
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-xs font-black truncate">
+                                      {p.name}
+                                    </div>
+                                    {p.dualNations && (
+                                      <div className="my-0.5">
+                                        <DualFlagBadges
+                                          dualNations={p.dualNations}
+                                          size="sm"
+                                          isLocked={p.isCapLocked}
+                                          primaryNation={currentFederation}
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-300/80' : 'text-emerald-300/80'} truncate`}>
+                                  {p.club} • POT {p.potential}
+                                </div>
+                                <PlayerFitnessBar
+                                  fitness={p.fitness}
+                                  injuryWeeks={p.injuryWeeks}
+                                  injuryName={p.injuryName}
+                                />
+                                {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
+                                  <div className="mt-0.5">
+                                    <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm inline-block">
+                                      OVERAGE [24+]
+                                    </span>
+                                  </div>
+                                )}
+                                {!p.isCapLocked && (
+                                  <div className="mt-1">
+                                    <span className="text-[8px] font-black text-red-300 bg-red-950/80 border border-red-500/60 px-1 py-0.5 rounded flex items-center gap-0.5">
+                                      <Unlock size={8} /> {p.caps || 0}/3 Caps
+                                    </span>
+                                  </div>
+                                )}
+                              </button>
+
+                              <div className="mt-2 pt-1 border-t border-emerald-900/60 flex items-center justify-between gap-1">
+                                <button
+                                  onClick={() => handleToggleBenchReserve(p)}
+                                  title="Move to Tournament Reserves"
+                                  className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[9px] font-bold active:scale-95 transition-all">
+                                  To Reserves
+                                </button>
+                                <button
+                                  onClick={() => handleDemoteToStandby(p)}
+                                  title="Cut to Standby Pool"
+                                  className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
+                                  Cut to Standby
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+                {/* SUB-VIEW 2: RESERVES (6 REGISTERED TOURNAMENT BACKUPS) */}
+                {squadSubTab === 'RESERVES' && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between text-[11px] text-teal-200/90 font-medium">
+                      <span>
+                        Tournament Reserves (Registered in 26-man roster, not on active 9-sub matchday bench):
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                      {benchSquad
+                        .filter((p) => p.assignedSlot === 'RESERVE')
+                        .map((p) => {
+                          const isSelected = selectedSquadPlayerId === p.id;
+                          const isInjured = p.injuryWeeks && p.injuryWeeks > 0;
+                          const isGK = p.position === 'GK';
+
+                          return (
+                            <div
+                              key={p.id}
+                              className={`p-2.5 rounded-xl border flex flex-col justify-between transition-all ${
+                                isSelected
+                                  ? 'bg-yellow-400 text-black border-white ring-2 ring-white scale-102'
+                                  : isInjured
+                                  ? 'bg-red-950/80 text-white border-red-500'
+                                  : 'bg-black/60 text-white border-teal-800/80 hover:border-teal-500'
+                              }`}>
+                              <button
+                                onClick={() => handlePlayerSlotClick(p)}
+                                className="w-full text-left">
+                                <div className="flex justify-between items-center text-[10px]">
+                                  <span className={`font-black px-1.5 py-0.5 rounded ${isGK ? 'bg-teal-500 text-black' : 'bg-teal-700 text-white'}`}>
+                                    {p.position} {isGK && '🧤'}
+                                  </span>
+                                  <span className="font-mono text-[9px] bg-teal-900/80 text-teal-200 px-1 rounded">
+                                    RESERVE
+                                  </span>
+                                  <span className="font-black bg-teal-700 text-white px-1.5 rounded">
+                                    {p.ovr} OVR
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-xs font-black truncate">
+                                      {p.name}
+                                    </div>
+                                    {p.dualNations && (
+                                      <div className="my-0.5">
+                                        <DualFlagBadges
+                                          dualNations={p.dualNations}
+                                          size="sm"
+                                          isLocked={p.isCapLocked}
+                                          primaryNation={currentFederation}
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-indigo-300/80' : 'text-teal-300/80'} truncate`}>
+                                  {p.club} • POT {p.potential}
+                                </div>
+                                <PlayerFitnessBar
+                                  fitness={p.fitness}
+                                  injuryWeeks={p.injuryWeeks}
+                                  injuryName={p.injuryName}
+                                />
+                                {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
+                                  <div className="mt-0.5">
+                                    <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm inline-block">
+                                      OVERAGE [24+]
+                                    </span>
+                                  </div>
+                                )}
+                                {!p.isCapLocked && (
+                                  <div className="mt-1">
+                                    <span className="text-[8px] font-black text-red-300 bg-red-950/80 border border-red-500/60 px-1 py-0.5 rounded flex items-center gap-0.5">
+                                      <Unlock size={8} /> {p.caps || 0}/3 Caps
+                                    </span>
+                                  </div>
+                                )}
+                              </button>
+
+                              <div className="mt-2 pt-1 border-t border-teal-900/60 flex items-center justify-between gap-1">
+                                <button
+                                  onClick={() => handleToggleBenchReserve(p)}
+                                  title="Promote to Active Match Bench"
+                                  className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-black rounded text-[9px] font-black active:scale-95 transition-all">
+                                  Promote to Bench
+                                </button>
+                                <button
+                                  onClick={() => handleDemoteToStandby(p)}
+                                  title="Cut to Standby Pool"
+                                  className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
+                                  Cut to Standby
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+                {/* SUB-VIEW 3: DEDICATED STANDBY POOL (CLEANLY SEPARATED AWAY FROM ACTIVE SQUAD) */}
+                {squadSubTab === 'STANDBY' && (
+                  <div className="flex flex-col gap-3 bg-black/60 border border-red-900/70 p-3.5 rounded-xl">
+                    <div className="flex items-center justify-between border-b border-red-900/60 pb-2">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle size={16} className="text-red-400" />
+                        <span className="text-xs font-black text-white uppercase tracking-wider">
+                          Standby Pool / Unregistered List ({standbySquad.length} Players)
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-red-300">
+                        Outside 26-man tournament quota. Morale decays; defection risk if &lt;3 caps!
+                      </span>
+                    </div>
+
+                    {standbySquad.length === 0 ? (
+                      <div className="text-xs text-slate-400 italic py-4 text-center">
+                        No players currently on Standby. All available players are registered in the 26-man tournament squad!
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                        {standbySquad.map((p) => {
+                          const isSelected = selectedSquadPlayerId === p.id;
+                          const feathersRuffled = p.ovr >= 76 || p.isRecruit;
+                          const defectionRisk = !p.isCapLocked && p.caps < 3;
+
+                          return (
+                            <div
+                              key={p.id}
+                              className={`p-3 rounded-xl border flex flex-col justify-between transition-all ${
+                                isSelected
+                                  ? 'bg-yellow-400 text-black border-white ring-2 ring-white scale-102'
+                                  : 'bg-black/80 text-white border-red-800/80 hover:border-red-500'
+                              }`}>
+                              <div>
+                                <div className="flex items-center justify-between mb-1.5 flex-wrap gap-1">
+                                  <span className="text-[10px] font-black bg-red-900 text-white px-1.5 py-0.5 rounded">
+                                    {p.position} {p.position === 'GK' && '🧤'}
+                                  </span>
+                                  <span className="text-xs font-black text-yellow-400">
+                                    {p.ovr} OVR
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 font-mono">
+                                    Age {p.age} • POT {p.potential}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-2 mb-1">
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center justify-between gap-1">
+                                      <h4 className="text-xs font-black truncate">{p.name}</h4>
+                                      {p.dualNations && (
+                                        <DualFlagBadges
+                                          dualNations={p.dualNations}
+                                          size="sm"
+                                          isLocked={p.isCapLocked}
+                                          primaryNation={currentFederation}
+                                        />
+                                      )}
+                                    </div>
+                                    <div className="text-[10px] text-slate-300 truncate mt-0.5">
+                                      {p.club}
+                                    </div>
+                                  </div>
+                                </div>
+                                <PlayerFitnessBar
+                                  fitness={p.fitness}
+                                  injuryWeeks={p.injuryWeeks}
+                                  injuryName={p.injuryName}
+                                />
+                                {currentFederation === 'USA' && (p.isOverage || p.age > 23) && (
+                                  <div className="mt-1">
+                                    <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm inline-block">
+                                      OVERAGE [24+]
+                                    </span>
+                                  </div>
+                                )}
+
+                                {feathersRuffled && (
+                                  <div className="mt-1.5 bg-red-950/90 border border-red-600/70 p-1.5 rounded text-[10px] text-red-200 font-bold flex items-center gap-1">
+                                    <Flame size={12} className="text-red-400 shrink-0" />
+                                    <span>Demoted Star! Morale: {p.morale}%</span>
+                                  </div>
+                                )}
+
+                                {defectionRisk && (
+                                  <div className="mt-1 bg-red-900/90 border border-yellow-400/80 p-1.5 rounded text-[10px] text-yellow-200 font-bold flex items-center gap-1 animate-pulse">
+                                    <AlertTriangle size={12} className="text-yellow-400 shrink-0" />
+                                    <span>🚨 Defection Threat ({p.caps}/3 Caps)! Left off 26!</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="mt-3 pt-2 border-t border-red-950 flex items-center justify-between gap-2">
+                                <button
+                                  onClick={() => handlePlayerSlotClick(p)}
+                                  className="flex-1 min-h-[32px] px-2 py-1 bg-black/60 hover:bg-black/90 border border-amber-600/60 text-amber-300 rounded-lg text-[10px] font-bold active:scale-95 transition-all text-center">
+                                  {isSelected ? 'Selected (Tap Active)' : 'Select for Swap'}
+                                </button>
+                                <button
+                                  onClick={() => handlePromoteFromStandby(p)}
+                                  className="flex-1 min-h-[32px] px-2 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-[10px] font-black shadow active:scale-95 transition-all text-center">
+                                  Promote to 26
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: SCOUTING DOSSIERS (Dual Nationals) */}
+          {activeTab === 'SCOUTING' && (
+            <div className="flex flex-col gap-3 py-2">
+              {/* Header Banner */}
+              <div className={`flex flex-wrap items-center justify-between ${currentFederation === 'USA' ? 'bg-[#0a192f]/95 border-blue-600/70 shadow-blue-950/50' : 'bg-emerald-950/90 border-emerald-700/60'} border px-4 py-2.5 rounded-xl gap-2 shadow-md`}>
+                <div className="flex items-center gap-2">
+                  <Sparkles size={16} className={currentFederation === 'USA' ? 'text-blue-400' : 'text-yellow-400'} />
+                  <span className="text-xs font-bold text-white">
+                    {currentFederation === 'USA' ? 'USA Olympic Dual-National Scouting Database' : 'Dual-National Scouting Database'} (Sorted by Current OVR)
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`text-[10px] font-mono ${currentFederation === 'USA' ? 'bg-blue-950/90 text-blue-200 border-blue-500/80' : 'bg-emerald-900/80 text-emerald-300 border-emerald-600'} border px-2 py-0.5 rounded-md`}>
+                    {prospects.filter((p) => p.status === 'SIGNED').length}/
+                    {prospects.length} Recruited
+                  </span>
+                </div>
+              </div>
+
+              {/* Sorting & Filter Controls Bar */}
+              <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 ${currentFederation === 'USA' ? 'bg-[#061224]/90 border-blue-900/90' : 'bg-black/60 border-emerald-800/80'} border p-2.5 rounded-xl`}>
+                {/* Sort Option Buttons */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className={`text-[10px] font-black uppercase ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} tracking-wider mr-1`}>
+                    Sort:
+                  </span>
+                  <button
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setScoutingSort('OVR_DESC');
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 ${
+                      scoutingSort === 'OVR_DESC'
+                        ? currentFederation === 'USA' ? 'bg-blue-500 text-white shadow-md ring-1 ring-white' : 'bg-yellow-400 text-black shadow-md ring-1 ring-white'
+                        : currentFederation === 'USA' ? 'bg-[#0a192f] text-blue-200 border border-blue-800 hover:bg-blue-900' : 'bg-emerald-950/90 text-emerald-200 border border-emerald-800 hover:bg-emerald-900'
+                    }`}>
+                    <Trophy size={12} /> Highest OVR
+                  </button>
+                  <button
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setScoutingSort('POT_DESC');
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 ${
+                      scoutingSort === 'POT_DESC'
+                        ? currentFederation === 'USA' ? 'bg-blue-500 text-white shadow-md ring-1 ring-white' : 'bg-yellow-400 text-black shadow-md ring-1 ring-white'
+                        : currentFederation === 'USA' ? 'bg-[#0a192f] text-blue-200 border border-blue-800 hover:bg-blue-900' : 'bg-emerald-950/90 text-emerald-200 border border-emerald-800 hover:bg-emerald-900'
+                    }`}>
+                    <Zap size={12} /> Potential
+                  </button>
+                  <button
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setScoutingSort('AGE_ASC');
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 ${
+                      scoutingSort === 'AGE_ASC'
+                        ? currentFederation === 'USA' ? 'bg-blue-500 text-white shadow-md ring-1 ring-white' : 'bg-yellow-400 text-black shadow-md ring-1 ring-white'
+                        : currentFederation === 'USA' ? 'bg-[#0a192f] text-blue-200 border border-blue-800 hover:bg-blue-900' : 'bg-emerald-950/90 text-emerald-200 border border-emerald-800 hover:bg-emerald-900'
+                    }`}>
+                    <Star size={12} /> Youngest
+                  </button>
+                  <button
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setScoutingSort('STATUS');
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 ${
+                      scoutingSort === 'STATUS'
+                        ? currentFederation === 'USA' ? 'bg-blue-500 text-white shadow-md ring-1 ring-white' : 'bg-yellow-400 text-black shadow-md ring-1 ring-white'
+                        : currentFederation === 'USA' ? 'bg-[#0a192f] text-blue-200 border border-blue-800 hover:bg-blue-900' : 'bg-emerald-950/90 text-emerald-200 border border-emerald-800 hover:bg-emerald-900'
+                    }`}>
+                    <CheckCircle size={12} /> Status
+                  </button>
+                </div>
+
+                {/* Position Filter Tabs */}
+                <div className="flex items-center gap-1 self-start sm:self-auto">
+                  {(['ALL', 'FWD', 'MID', 'DEF'] as const).map((pos) => (
+                    <button
+                      key={pos}
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setScoutingFilter(pos);
+                      }}
+                      className={`min-h-[30px] px-2.5 py-0.5 rounded-md text-[11px] font-bold border transition-all ${
+                        scoutingFilter === pos
+                          ? currentFederation === 'USA' ? 'bg-blue-600 text-white border-blue-300' : 'bg-emerald-600 text-white border-emerald-300'
+                          : currentFederation === 'USA' ? 'bg-black/50 text-blue-300 border-blue-950 hover:bg-blue-950' : 'bg-black/40 text-emerald-300 border-emerald-900 hover:bg-emerald-950'
+                      }`}>
+                      {pos === 'ALL'
+                        ? 'All'
+                        : pos === 'FWD'
+                        ? 'Attackers'
+                        : pos === 'MID'
+                        ? 'Midfield'
+                        : 'Defenders'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Scouting Network Banner with Club Teammate Chemistry Intelligence */}
+              <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 rounded-xl border text-xs gap-2 ${currentFederation === 'USA' ? 'bg-[#061224]/85 border-blue-800/80 text-blue-200' : 'bg-emerald-950/75 border-emerald-800/80 text-emerald-200'}`}>
+                <div className="flex items-start gap-2.5">
+                  <Sparkles size={16} className="text-yellow-400 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <span>Scouting Network &amp; Club Teammate Leverage</span>
+                      <span className="text-[9px] bg-yellow-400 text-black px-1.5 py-0.2 rounded font-black uppercase">Active Feature</span>
+                    </span>
+                    <div className="text-[11px] opacity-90 mt-0.5 leading-relaxed">
+                      Recruits sharing clubs with players already in your squad (e.g. Borussia Dortmund, Tottenham, Crystal Palace, Brentford, Everton, Juventus) unlock exclusive <strong className="text-yellow-300">Club Teammate Chemistry</strong> negotiation leverage to bypass skepticism and secure swift commitments!
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Prospect Cards Grid (Sorted by Highest OVR First) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {displayedProspects.map((prospect) => {
+                  const isAvailable = prospect.status === 'AVAILABLE';
+                  const isStalled = prospect.status === 'STALLED';
+                  const isSigned = prospect.status === 'SIGNED';
+                  const isRival = prospect.status === 'COMMITTED_RIVAL';
+                  const isElite = prospect.tier === 'elite';
+
+                  return (
+                    <div
+                      key={prospect.id}
+                      className={`rounded-2xl p-4 border flex flex-col justify-between transition-all ${
+                        isSigned
+                          ? currentFederation === 'USA' ? 'bg-blue-950/50 border-blue-400 shadow-md' : 'bg-emerald-900/40 border-emerald-500 shadow-md'
+                          : isRival
+                          ? 'bg-red-950/40 border-red-800/80 opacity-60'
+                          : isStalled
+                          ? 'bg-amber-950/40 border-amber-600/80 shadow-md'
+                          : isElite
+                          ? currentFederation === 'USA'
+                            ? 'bg-gradient-to-b from-[#0e2a5a]/90 to-[#07152b]/95 border-yellow-400/90 shadow-xl shadow-blue-950/60'
+                            : 'bg-gradient-to-b from-yellow-950/60 to-emerald-950/90 border-yellow-400/90 shadow-xl'
+                          : currentFederation === 'USA'
+                          ? 'bg-gradient-to-b from-[#0b1d3a]/90 to-[#061224]/95 border-blue-700/80 hover:border-blue-400 shadow-xl'
+                          : 'bg-emerald-950/80 border-emerald-800/80 hover:border-emerald-500 shadow-xl'
+                      }`}>
+                      <div>
+                        {/* Top Badge Row */}
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={`text-[10px] font-black ${currentFederation === 'USA' ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white'} px-2 py-0.5 rounded`}>
+                              {prospect.position}
+                            </span>
+                            <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono`}>
+                              Age {prospect.age}
+                            </span>
+                            {isElite && (
+                              <span className="text-[9px] font-black bg-yellow-400 text-black px-1.5 py-0.5 rounded uppercase">
+                                ⭐ Elite Target
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`text-[10px] font-black px-2 py-0.5 rounded uppercase ${
+                              isSigned
+                                ? currentFederation === 'USA' ? 'bg-blue-500 text-white' : 'bg-emerald-500 text-black'
+                                : isRival
+                                ? 'bg-red-600 text-white'
+                                : isStalled
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-blue-600 text-white'
+                            }`}>
+                            {prospect.status}
+                          </span>
+                        </div>
+
+                        {/* Player Header with Prominent Dual Flags Next to Name */}
+                        <div className="flex items-center gap-3 my-2">
+                          {!isSigned && (
+                            <div className={`w-12 h-12 rounded-xl overflow-hidden border ${currentFederation === 'USA' ? 'border-blue-400 bg-blue-950' : 'border-emerald-400 bg-emerald-900'} shrink-0 shadow relative`}>
+                              <ImageWithFallback
+                                player={prospect}
+                                assets={assets}
+                                imgClassName="w-full h-full object-cover"
+                              />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                              <h3 className="text-sm font-black text-white truncate">
+                                {prospect.name}
+                              </h3>
+                              {(() => {
+                                const playerInstance =
+                                  startingSquad.find((p) => p.name === prospect.name) ||
+                                  benchSquad.find((p) => p.name === prospect.name) ||
+                                  standbySquad.find((p) => p.name === prospect.name);
+                                const isLocked = isSigned && (playerInstance?.isCapLocked ?? false);
+                                return (
+                                  <DualFlagBadges
+                                    dualNations={prospect.dualNations}
+                                    showLabels
+                                    isLocked={isLocked}
+                                    primaryNation={currentFederation}
+                                  />
+                                );
+                              })()}
+                            </div>
+                            <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-300/90' : 'text-emerald-300/90'} truncate`}>
+                              {prospect.club}
+                            </div>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="text-xs font-black text-yellow-400">
+                                OVR {prospect.ovr}
+                              </span>
+                              <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono`}>
+                                POT {prospect.potential}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Demands & Stance */}
+                        <div className={`border rounded-lg p-2 my-2 text-[11px] leading-snug ${currentFederation === 'USA' ? 'bg-black/50 border-blue-900/60 text-blue-200/90' : 'bg-black/40 border-emerald-800/50 text-emerald-200/80'}`}>
+                          {prospect.demands}
+                        </div>
+                      </div>
+
+                      {/* Action Button */}
+                      <div className="mt-3">
+                        {isSigned && (() => {
+                          const playerInstance =
+                            startingSquad.find((p) => p.name === prospect.name) ||
+                            benchSquad.find((p) => p.name === prospect.name) ||
+                            standbySquad.find((p) => p.name === prospect.name);
+                          const isLocked = playerInstance?.isCapLocked ?? false;
+                          const caps = playerInstance?.caps ?? 0;
+
+                          return (
+                            <div className="flex flex-col items-center justify-center gap-1 text-xs font-black py-1.5">
+                              <div className={`flex items-center gap-1.5 ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-400'}`}>
+                                <CheckCircle size={15} /> Signed to {currentFederation === 'USA' ? 'Team USA' : 'Super Eagles'}
+                              </div>
+                              {isLocked ? (
+                                <span className={`text-[10px] font-black ${currentFederation === 'USA' ? 'text-blue-200 bg-blue-950/90 border-blue-400' : 'text-emerald-300 bg-emerald-950/80 border-emerald-500/80'} border px-2.5 py-0.5 rounded-full flex items-center gap-1`}>
+                                  {currentFederation === 'USA' ? '🇺🇸 Fully Committed American' : '🇳🇬 Fully Committed Nigerian'}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-black text-amber-300 bg-red-950/80 border border-red-500 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
+                                  <Unlock size={10} /> Switch Eligible ({caps}/3 Caps)
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        {isRival && (
+                          <div className="text-xs font-bold text-red-400 text-center py-2">
+                            Committed to {prospect.rivalNation}
+                          </div>
+                        )}
+                        {(isAvailable || isStalled) && (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => startNegotiation(prospect)}
+                              className={`flex-1 min-h-[48px] py-2 px-3 ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-400' : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500'} text-white font-black text-xs rounded-xl shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all`}>
+                              <Play size={14} />
+                              {isStalled ? 'Resume Talks' : isElite ? 'Pitch Elite Deal' : 'Host Meeting'}
+                            </button>
+                            <button
+                              onClick={() => handleStallProspect(prospect)}
+                              title="Stall / Defer (Advances 1 week, risk of rival commit or +1 OVR form)"
+                              className={`min-h-[48px] px-3 ${currentFederation === 'USA' ? 'bg-blue-950/80 hover:bg-blue-900 border-amber-600/60' : 'bg-emerald-950/80 hover:bg-emerald-900 border-amber-600/60'} border text-amber-300 font-bold text-xs rounded-xl flex items-center justify-center gap-1 active:scale-95 transition-all`}>
+                              <Clock size={14} />
+                              Stall
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: FRIENDLY MATCH SIMULATOR & PLAYER DEVELOPMENT */}
+          {activeTab === 'FRIENDLIES' && (
+            <div className="flex flex-col gap-4 py-2">
+              {/* Setup Phase */}
+              {matchPhase === 'SETUP' && (
+                <div className="flex flex-col gap-4">
+                  {/* Header Banner */}
+                  <div className={`${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-950/95 via-slate-900 to-[#0a192f] border-blue-500/80' : 'bg-gradient-to-r from-amber-950/80 to-emerald-950/90 border-amber-600/60'} border rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-3`}>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Activity size={18} className={currentFederation === 'USA' ? 'text-blue-400' : 'text-amber-400'} />
+                        <h2 className="text-lg md:text-xl font-black text-white">
+                          {currentFederation === 'USA' ? 'Olympic U-23 Friendly Simulator' : 'International Friendly Match Simulator'}
+                        </h2>
+                      </div>
+                      <p className={`text-xs ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-amber-200/90'} mt-1 max-w-xl`}>
+                        {currentFederation === 'USA'
+                          ? 'Challenge Olympic rivals: Spain, England, Germany, Italy, Mexico, Nigeria, Japan & Norway! High individual ratings (6.0 - 10.0) trigger permanent +1 or +2 OVR upgrades for prospects.'
+                          : 'Challenge Italy, England, Senegal, Morocco & Congo! High individual ratings (6.0 - 10.0) trigger tangible +1 or +2 OVR permanent upgrades for young talents.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs font-bold ${currentFederation === 'USA' ? 'text-blue-200 bg-blue-950/90 border-blue-600' : 'text-emerald-300 bg-emerald-900/60 border-emerald-700'} px-3 py-1 rounded-lg border shadow`}>
+                        {currentFederation === 'USA' ? 'USA' : 'Nigeria'} OVR: {squadRating.toFixed(1)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Opponent Selection Grid (8 National Teams with Dynamic OVR & Poaching) */}
+                  <div>
+                    <h3 className={`text-xs font-black tracking-wider ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} uppercase mb-2`}>
+                      1. Select National Team Opponent (Dynamic Strength & Poaching Impact)
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {activeOpponentsPool.map((opp) => {
+                        const isSelected = selectedOpponent.id === opp.id;
+                        const profile = getOpponentProfile(opp);
+                        const hasPoached = profile.poached.length > 0;
+                        const hasRivalDuals = profile.activeForRival.length > 0;
+
+                        return (
+                          <button
+                            key={opp.id}
+                            onClick={() => {
+                              gameAudio.playCrispClick();
+                              setSelectedOpponent(opp);
+                            }}
+                            className={`min-h-[48px] p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
+                              isSelected
+                                ? currentFederation === 'USA' ? 'bg-[#102a5c] border-blue-400 shadow-xl ring-2 ring-blue-400/50' : 'bg-amber-950/90 border-amber-400 shadow-xl ring-2 ring-amber-400/40'
+                                : currentFederation === 'USA' ? 'bg-[#0a192f]/85 border-blue-900/80 hover:border-blue-500' : 'bg-emerald-950/80 border-emerald-800/80 hover:border-emerald-600'
+                            }`}>
+                            <div>
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-2xl">{opp.flag}</span>
+                                  <span className="text-sm font-black text-white">
+                                    {opp.name}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                                    opp.difficulty === 'Legendary'
+                                      ? 'bg-red-600 text-white'
+                                      : opp.difficulty === 'Hard'
+                                      ? 'bg-amber-600 text-white'
+                                      : opp.difficulty === 'Medium'
+                                      ? 'bg-blue-600 text-white'
+                                      : 'bg-emerald-600 text-white'
+                                  }`}>
+                                  {opp.difficulty}
+                                </span>
+                              </div>
+                              <div className="flex items-baseline gap-1.5 mt-1">
+                                <span className="text-xs font-black text-yellow-400">
+                                  {profile.ovr.toFixed(1)} OVR
+                                </span>
+                                {hasPoached && (
+                                  <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                                    (-{(profile.poached.length * 1.5).toFixed(1)} Poached)
+                                  </span>
+                                )}
+                              </div>
+                              <div className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-semibold mt-0.5`}>
+                                {opp.style}
+                              </div>
+
+                              {/* Poached vs Suiting Up Dynamic Chips */}
+                              {hasPoached && (
+                                <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-200 bg-blue-950/80 border-blue-700/60' : 'text-emerald-300 bg-emerald-950/70 border-emerald-700/60'} p-1.5 rounded-lg border mt-1.5 leading-tight`}>
+                                  <span className="font-bold text-white block mb-1">
+                                    🟢 Poached by {currentFederation === 'USA' ? 'USA' : 'Nigeria'} (-OVR):
+                                  </span>
+                                  <div className="flex flex-wrap gap-1">
+                                    {profile.poached.map((p) => {
+                                      const playerInst = [...startingSquad, ...benchSquad].find((x) => x.name === p.name);
+                                      const isLocked = playerInst?.isCapLocked ?? false;
+                                      return (
+                                        <span
+                                          key={p.id}
+                                          className={`inline-flex items-center gap-1 bg-black/60 px-1.5 py-0.5 rounded border ${currentFederation === 'USA' ? 'border-blue-800' : 'border-emerald-800'} text-[9px] text-white`}>
+                                          <span>{p.name}</span>
+                                          <DualFlagBadges dualNations={p.dualNations} size="sm" isLocked={isLocked} primaryNation={currentFederation} />
+                                        </span>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+
+                              {hasRivalDuals && (
+                                <div className="text-[9px] text-amber-200 bg-red-950/60 p-1.5 rounded-lg border border-red-700/50 mt-1.5 leading-tight">
+                                  <span className="font-bold text-red-300 block mb-1">
+                                    ⚔️ Suiting Up vs {currentFederation === 'USA' ? 'USA' : 'Nigeria'}:
+                                  </span>
+                                  <div className="flex flex-wrap gap-1">
+                                    {profile.activeForRival.map((p) => (
+                                      <span
+                                        key={p.id}
+                                        className="inline-flex items-center gap-1 bg-black/60 px-1.5 py-0.5 rounded border border-red-800 text-[9px] text-white">
+                                        <span>{p.name}</span>
+                                        <DualFlagBadges dualNations={p.dualNations} size="sm" primaryNation={currentFederation} />
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+
+                              {!hasPoached && !hasRivalDuals && (
+                                <div className="text-[10px] text-slate-300/80 mt-1">
+                                  Stars: {opp.keyStars}
+                                </div>
+                              )}
+                            </div>
+                            <div className={`mt-2 text-[9px] text-slate-400 border-t ${currentFederation === 'USA' ? 'border-blue-900/60' : 'border-emerald-900/60'} pt-1.5 truncate`}>
+                              {opp.description}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Tactical Approach Selection */}
+                  <div>
+                    <h3 className={`text-xs font-black tracking-wider ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} uppercase mb-2`}>
+                      2. Choose Tactical Blueprint
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      {[
+                        {
+                          id: 'PRESS' as const,
+                          label: currentFederation === 'USA' ? 'American High Press' : 'Afro-Beat High Press',
+                          boost: '+2.5 Attack / -1.5 Defense',
+                          desc: currentFederation === 'USA' ? 'Aggressive front three pressing to pin Olympic rivals in their defensive third.' : 'Aggressive front three pressing to pin opponents in their half.',
+                        },
+                        {
+                          id: 'BALANCED' as const,
+                          label: currentFederation === 'USA' ? 'Balanced Tactical Control' : 'Balanced Afro Rhythm',
+                          boost: '+1.0 Attack / +0.5 Defense',
+                          desc: 'Fluid midfield circulation with patient buildup and structure.',
+                        },
+                        {
+                          id: 'COUNTER' as const,
+                          label: currentFederation === 'USA' ? 'Direct Vertical Counter' : 'Direct Counter-Strike',
+                          boost: '+1.0 Attack / +1.5 Defense',
+                          desc: currentFederation === 'USA' ? 'Deep defensive shape with rapid vertical transitions to Pulisic and Sullivan.' : 'Deep defensive shape with rapid vertical balls to Osimhen and Lookman.',
+                        },
+                      ].map((tac) => {
+                        const isSelected = selectedTactic === tac.id;
+                        return (
+                          <button
+                            key={tac.id}
+                            onClick={() => {
+                              gameAudio.playCrispClick();
+                              setSelectedTactic(tac.id);
+                            }}
+                            className={`min-h-[48px] p-3 rounded-xl border text-left transition-all ${
+                              isSelected
+                                ? currentFederation === 'USA' ? 'bg-blue-600 text-white border-blue-300 shadow-md ring-1 ring-blue-300' : 'bg-emerald-700 text-white border-yellow-300 shadow-md'
+                                : currentFederation === 'USA' ? 'bg-black/50 text-blue-200 border-blue-900 hover:bg-blue-950' : 'bg-black/50 text-emerald-200 border-emerald-800 hover:bg-emerald-900/40'
+                            }`}>
+                            <div className="font-black text-xs">{tac.label}</div>
+                            <div className="text-[10px] text-yellow-300 font-mono mt-0.5">
+                              {tac.boost}
+                            </div>
+                            <div className="text-[9px] opacity-80 mt-1">
+                              {tac.desc}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Match Preview & Action Bar */}
+                  <div className={`bg-black/60 border ${currentFederation === 'USA' ? 'border-blue-700/60' : 'border-emerald-700/60'} rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4`}>
+                    <div className="flex items-center gap-4 text-center md:text-left">
+                      <div className="flex items-center gap-2">
+                        <span className="text-3xl">{currentFederation === 'USA' ? '🇺🇸' : '🇳🇬'}</span>
+                        <div>
+                          <div className="text-sm font-black text-white">
+                            {currentFederation === 'USA' ? 'USA' : 'Nigeria'}
+                          </div>
+                          <div className="text-xs text-yellow-400 font-mono">
+                            {squadRating.toFixed(1)} OVR
+                          </div>
+                        </div>
+                      </div>
+                      <div className={`text-sm font-black ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} px-2`}>
+                        VS
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-3xl">{selectedOpponent.flag}</span>
+                        <div>
+                          <div className="text-sm font-black text-white">
+                            {selectedOpponent.name}
+                          </div>
+                          <div className="text-xs text-yellow-400 font-mono">
+                            {getOpponentProfile(selectedOpponent).ovr.toFixed(1)} OVR
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 w-full md:w-auto">
+                      <button
+                        onClick={() => handleStartFriendlySimulation(false)}
+                        className={`flex-1 md:flex-none min-h-[48px] px-6 py-2.5 ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 hover:from-blue-500 hover:to-red-500 text-white' : 'bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-black'} font-black text-xs md:text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all`}>
+                        <Play size={16} />
+                        Simulate Match (Live)
+                      </button>
+                      <button
+                        onClick={() => handleStartFriendlySimulation(true)}
+                        className={`min-h-[48px] px-4 py-2.5 ${currentFederation === 'USA' ? 'bg-blue-900 hover:bg-blue-800 text-white border-blue-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border-emerald-600'} font-bold text-xs md:text-sm rounded-xl border shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all`}>
+                        <Zap size={16} />
+                        Quick Sim
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* LIVE SIMULATION VIEW */}
+              {matchPhase === 'LIVE_SIM' && fullMatchResult && (
+                <div className="bg-gradient-to-b from-emerald-950 via-slate-900 to-black border-2 border-amber-500/80 rounded-3xl p-4 md:p-6 shadow-2xl flex flex-col gap-4">
+                  {/* Scoreboard */}
+                  <div className="flex items-center justify-between bg-black/80 border border-emerald-700/60 rounded-2xl p-4">
+                    <div className="flex items-center gap-3">
+                      <span className="text-3xl">{currentFederation === 'USA' ? '🇺🇸' : '🇳🇬'}</span>
+                      <div>
+                        <div className="text-base font-black text-white">{currentFederation === 'USA' ? 'USA' : 'Nigeria'}</div>
+                        <div className="text-[10px] text-emerald-400 font-mono">
+                          {currentFederation === 'USA' ? 'USMNT' : 'Super Eagles'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-center">
+                      <div className="text-2xl md:text-4xl font-black text-yellow-400 tracking-widest font-mono">
+                        {liveHomeGoals} - {liveAwayGoals}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-1 bg-emerald-900/80 px-2.5 py-0.5 rounded-full border border-emerald-600 text-xs font-mono font-bold text-emerald-200">
+                        <Clock size={12} className="animate-spin text-amber-400" />
+                        <span>{liveMinute}' / 90'</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 text-right">
+                      <div>
+                        <div className="text-base font-black text-white">
+                          {selectedOpponent.name}
+                        </div>
+                        <div className="text-[10px] text-slate-300 font-mono">
+                          {selectedOpponent.style}
+                        </div>
+                      </div>
+                      <span className="text-3xl">{selectedOpponent.flag}</span>
+                    </div>
+                  </div>
+
+                  {/* Interactive Pitch Radar Simulation */}
+                  <div className="relative w-full h-32 md:h-40 bg-emerald-900/90 rounded-2xl border border-emerald-600/60 overflow-hidden flex items-center justify-between px-6">
+                    {/* Pitch markings */}
+                    <div className="absolute inset-0 pointer-events-none opacity-20">
+                      <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="50%" y1="0%" x2="50%" y2="100%" stroke="#fff" strokeWidth="2" />
+                        <circle cx="50%" cy="50%" r="35" fill="none" stroke="#fff" strokeWidth="2" />
+                      </svg>
+                    </div>
+
+                    {/* Animated attacking momentum ball */}
+                    <div
+                      className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white shadow-lg shadow-yellow-400 border-2 border-emerald-800 transition-all duration-300 flex items-center justify-center text-[8px]"
+                      style={{
+                        left: `${Math.max(
+                          10,
+                          Math.min(90, 50 + Math.sin(liveMinute * 0.4) * 35),
+                        )}%`,
+                      }}>
+                      ⚽
+                    </div>
+
+                    <div className="z-10 flex flex-col items-center">
+                      <span className={`text-xs font-black ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>
+                        {currentFederation === 'USA' ? 'USA Box' : 'Nigeria Box'}
+                      </span>
+                      <span className="text-[10px] opacity-75 font-semibold">
+                        {startingSquad.find((p) => p.position === 'GK')?.name || 'Goalkeeper'}
+                      </span>
+                    </div>
+                    <div className="z-10 flex flex-col items-center">
+                      <span className="text-xs font-black text-yellow-300">Midfield Engine</span>
+                      <span className="text-[10px] opacity-75 font-semibold">
+                        {startingSquad
+                          .filter((p) => ['CM', 'CDM'].includes(p.position))
+                          .map((p) => p.name.split(' ').slice(-1)[0])
+                          .join(' • ') || 'Midfield'}
+                      </span>
+                    </div>
+                    <div className="z-10 flex flex-col items-center">
+                      <span className="text-xs font-black text-emerald-300">{selectedOpponent.name} Box</span>
+                      <span className="text-[10px] opacity-75 font-semibold">
+                        {startingSquad
+                          .filter((p) => ['ST', 'LW', 'RW'].includes(p.position))
+                          .map((p) => p.name.split(' ').slice(-1)[0])
+                          .join(' • ') || 'Attackers'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Live Commentary Feed */}
+                  <div
+                    className="bg-black/60 border border-emerald-900/80 rounded-xl p-3 flex flex-col gap-2 max-h-48 overflow-y-auto overscroll-contain"
+                    style={{ overscrollBehavior: 'contain' }}>
+                    <div className="text-[11px] font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1.5 border-b border-emerald-900 pb-1">
+                      <Activity size={14} /> Live Match Commentary
+                    </div>
+                    {liveEvents.length === 0 ? (
+                      <div className="text-xs text-slate-400 italic py-2">
+                        Kick-off! Both teams settling into tactical formations...
+                      </div>
+                    ) : (
+                      liveEvents.map((ev, i) => (
+                        <div
+                          key={i}
+                          className={`text-xs p-1.5 rounded-lg flex items-start gap-2 ${
+                            ev.type === 'GOAL'
+                              ? 'bg-emerald-900/70 border border-emerald-500 font-bold text-yellow-200'
+                              : ev.type === 'OPP_GOAL'
+                              ? 'bg-red-950/70 border border-red-700 font-bold text-red-200'
+                              : 'bg-black/40 text-slate-200'
+                          }`}>
+                          <span className="font-mono text-emerald-400 font-bold">
+                            {ev.minute}'
+                          </span>
+                          <span>{ev.description}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Simulation Controls */}
+                  <div className="flex items-center justify-between pt-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          gameAudio.playCrispClick();
+                          setSimSpeed(1);
+                        }}
+                        className={`min-h-[48px] px-3 py-1 rounded-lg text-xs font-bold border transition-all ${
+                          simSpeed === 1
+                            ? 'bg-emerald-600 text-white border-white'
+                            : 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                        }`}>
+                        1x Speed
+                      </button>
+                      <button
+                        onClick={() => {
+                          gameAudio.playCrispClick();
+                          setSimSpeed(3);
+                        }}
+                        className={`min-h-[48px] px-3 py-1 rounded-lg text-xs font-bold border transition-all ${
+                          simSpeed === 3
+                            ? 'bg-emerald-600 text-white border-white'
+                            : 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                        }`}>
+                        3x Speed
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        gameAudio.playConfirmSelect();
+                        setLiveMinute(90);
+                        setLiveHomeGoals(fullMatchResult.homeGoals);
+                        setLiveAwayGoals(fullMatchResult.awayGoals);
+                        setLiveEvents(fullMatchResult.timeline);
+                        setMatchPhase('POST_MATCH');
+                        if (fullMatchResult.homeGoals > fullMatchResult.awayGoals) {
+                          gameAudio.playVictoryFanfare();
+                        } else {
+                          gameAudio.playPowerupChime();
+                        }
+                      }}
+                      className="min-h-[48px] px-4 py-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-xs rounded-xl shadow active:scale-95 transition-all flex items-center gap-1.5">
+                      <Zap size={14} />
+                      Skip to Full Time
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* POST-MATCH REPORT & DYNAMIC PLAYER DEVELOPMENT VIEW */}
+              {matchPhase === 'POST_MATCH' && fullMatchResult && (
+                <div className="bg-gradient-to-b from-emerald-950 via-slate-900 to-black border-2 border-yellow-400 rounded-3xl p-4 md:p-6 shadow-2xl flex flex-col gap-5">
+                  {/* Result Header */}
+                  <div className="flex flex-col items-center text-center">
+                    <div
+                      className={`text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider mb-2 ${
+                        fullMatchResult.homeGoals > fullMatchResult.awayGoals
+                          ? 'bg-emerald-500 text-black'
+                          : fullMatchResult.homeGoals === fullMatchResult.awayGoals
+                          ? 'bg-yellow-500 text-black'
+                          : 'bg-red-600 text-white'
+                      }`}>
+                      {fullMatchResult.homeGoals > fullMatchResult.awayGoals
+                        ? `${currentFederation === 'USA' ? 'USMNT' : 'Super Eagles'} Victory!`
+                        : fullMatchResult.homeGoals === fullMatchResult.awayGoals
+                        ? 'Hard-Fought Draw'
+                        : 'Defeat to Quality Opponent'}
+                    </div>
+
+                    <div className="flex items-center gap-6 my-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-3xl">{currentFederation === 'USA' ? '🇺🇸' : '🇳🇬'}</span>
+                        <span className="text-xl md:text-2xl font-black">{currentFederation === 'USA' ? 'USA' : 'Nigeria'}</span>
+                      </div>
+                      <div className="text-3xl md:text-5xl font-black text-yellow-400 font-mono tracking-widest">
+                        {fullMatchResult.homeGoals} - {fullMatchResult.awayGoals}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl md:text-2xl font-black">
+                          {fullMatchResult.opponent.name}
+                        </span>
+                        <span className="text-3xl">{fullMatchResult.opponent.flag}</span>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-emerald-300 font-mono">
+                      Tactical Approach: {fullMatchResult.tactic}
+                    </p>
+                  </div>
+
+                  {/* Team Statistics Bar */}
+                  <div className="bg-black/60 border border-emerald-800/80 rounded-2xl p-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Possession</span>
+                      <span className="font-extrabold text-white font-mono">
+                        {fullMatchResult.possession}% - {100 - fullMatchResult.possession}%
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Total Shots</span>
+                      <span className="font-extrabold text-white font-mono">
+                        {fullMatchResult.shotsHome} - {fullMatchResult.shotsAway}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Shots On Target</span>
+                      <span className="font-extrabold text-white font-mono">
+                        {fullMatchResult.shotsOnTargetHome} - {fullMatchResult.shotsOnTargetAway}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Fouls Committed</span>
+                      <span className="font-extrabold text-white font-mono">
+                        {Math.floor(Math.random() * 5 + 6)} - {Math.floor(Math.random() * 5 + 7)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Match Casualty & Injury Bulletin */}
+                  {fullMatchResult.matchInjuries && fullMatchResult.matchInjuries.length > 0 && (
+                    <div className="bg-red-950/80 border-2 border-red-500 rounded-2xl p-4 shadow-xl">
+                      <div className="flex items-center gap-2 border-b border-red-800 pb-2 mb-2 text-xs font-black text-red-200 uppercase tracking-wider">
+                        <AlertTriangle size={16} className="text-red-400" />
+                        <span>Medical Casualty Report (Fatigue Factor)</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {fullMatchResult.matchInjuries.map((inj, idx) => (
+                          <div
+                            key={idx}
+                            className="bg-black/60 border border-red-700/60 p-2.5 rounded-xl flex items-center justify-between">
+                            <div>
+                              <div className="text-xs font-black text-white">{inj.name}</div>
+                              <div className="text-[10px] text-red-300">{inj.type}</div>
+                            </div>
+                            <span className="text-xs font-mono font-bold text-red-400 bg-red-950 px-2 py-0.5 rounded border border-red-800">
+                              {inj.weeks} match{inj.weeks > 1 ? 'es' : ''} out
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Dynamic Player Development Report */}
+                  <div className="bg-emerald-950/80 border-2 border-emerald-500 rounded-2xl p-4 shadow-xl">
+                    <div className="flex items-center justify-between border-b border-emerald-700/60 pb-2 mb-3">
+                      <div className="flex items-center gap-2">
+                        <Sparkles size={16} className="text-yellow-400" />
+                        <span className="text-sm font-black text-white uppercase tracking-wider">
+                          Player Development & XP Upgrades
+                        </span>
+                      </div>
+                      <span className="text-xs text-yellow-300 font-bold">
+                        Formula: P = min(96, O + B_age + B_talent)
+                      </span>
+                    </div>
+
+                    {fullMatchResult.playerStats.filter((p) => p.growth > 0).length === 0 ? (
+                      <div className="text-xs text-slate-300 italic p-2 text-center">
+                        All participating players gained match fitness, but no permanent +1 OVR upgrades occurred this match. Challenge stronger opponents with high match ratings!
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                        {fullMatchResult.playerStats
+                          .filter((p) => p.growth > 0)
+                          .map((p) => (
+                            <div
+                              key={p.playerId}
+                              className="bg-black/60 border border-emerald-400 rounded-xl p-2.5 flex items-center justify-between shadow-md">
+                              <div>
+                                <div className="text-xs font-black text-white">
+                                  {p.name}
+                                </div>
+                                <div className="text-[10px] text-emerald-300">
+                                  {p.position} • Rating {p.rating.toFixed(1)}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-mono line-through opacity-70">
+                                  {p.ovr}
+                                </span>
+                                <ChevronRight size={12} className="text-yellow-400" />
+                                <span className="text-sm font-black text-yellow-300 bg-emerald-700 px-2 py-0.5 rounded shadow">
+                                  {p.newOvr} OVR
+                                </span>
+                                <span className="text-[10px] font-black text-emerald-300">
+                                  (+{p.growth})
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Individual Player Match Ratings (6.0 - 10.0 scale) */}
+                  <div>
+                    <h3 className="text-xs font-black text-emerald-300 uppercase tracking-wider mb-2">
+                      Starting XI Performance Ratings (6.0 - 10.0 Scale)
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                      {fullMatchResult.playerStats.map((p) => (
+                        <div
+                          key={p.playerId}
+                          className="bg-black/50 border border-emerald-800/80 rounded-xl p-2 flex flex-col justify-between">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-emerald-400">
+                              {p.position}
+                            </span>
+                            <span
+                              className={`text-xs font-black px-1.5 py-0.5 rounded font-mono ${
+                                p.rating >= 8.5
+                                  ? 'bg-yellow-400 text-black'
+                                  : p.rating >= 7.5
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-slate-700 text-white'
+                              }`}>
+                              {p.rating.toFixed(1)}
+                            </span>
+                          </div>
+                          <div className="text-xs font-black text-white truncate mt-1">
+                            {p.name}
+                          </div>
+                          <div className="flex flex-wrap gap-1 mt-1 text-[9px]">
+                            {p.goals > 0 && (
+                              <span className="bg-emerald-900 text-emerald-300 px-1 rounded">
+                                {p.goals} Goal{p.goals > 1 ? 's' : ''}
+                              </span>
+                            )}
+                            {p.assists > 0 && (
+                              <span className="bg-blue-900 text-blue-300 px-1 rounded">
+                                {p.assists} Assist{p.assists > 1 ? 's' : ''}
+                              </span>
+                            )}
+                            {p.cleanSheet && (
+                              <span className="bg-teal-900 text-teal-300 px-1 rounded">
+                                Clean Sheet
+                              </span>
+                            )}
+                            {p.isMOTM && (
+                              <span className="bg-yellow-500 text-black font-black px-1 rounded">
+                                ⭐ MOTM
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Apply Development Button */}
+                  <div className="pt-2">
+                    <button
+                      onClick={handleApplyMatchDevelopment}
+                      className="w-full min-h-[48px] py-3.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-yellow-400 hover:from-emerald-400 hover:to-yellow-300 text-black font-black text-sm md:text-base rounded-2xl shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all">
+                      <CheckCircle size={20} />
+                      Apply Development Boosts & Advance to Next Week
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ===================================================================== */}
+      {/* SQUAD CONFLICT & OFFICE DILEMMA CUTSCENE MODAL (CORE FEATURE) */}
+      {/* ===================================================================== */}
+      {activeDilemma && (
+        <div
+          role="dialog"
+          data-modal="true"
+          aria-modal="true"
+          className="absolute inset-0 z-50 bg-black/95 flex flex-col items-center justify-between p-3 md:p-6 overflow-y-auto overscroll-contain touch-auto"
+          style={{ overscrollBehavior: 'contain' }}>
+          {/* Office Background */}
+          <div className="absolute inset-0 pointer-events-none opacity-40">
+            {assets['office_background'] && (
+              <img
+                src={assets['office_background'].src}
+                alt="Executive Office"
+                className="w-full h-full object-cover"
+              />
+            )}
+          </div>
+
+          {/* Header Bar */}
+          <div className="relative z-10 w-full max-w-4xl flex items-center justify-between bg-emerald-950/95 border border-amber-500/80 px-4 py-2.5 rounded-2xl shadow-2xl">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-black bg-red-600 text-white px-2 py-0.5 rounded uppercase flex items-center gap-1">
+                <AlertTriangle size={12} />
+                Locker Room Conflict
+              </span>
+              <span className="text-sm font-black text-white">
+                {activeDilemma.title}
+              </span>
+            </div>
+            <button
+              onClick={() => {
+                gameAudio.playCrispClick();
+                setActiveDilemma(null);
+                setDilemmaResolutionFeedback(null);
+              }}
+              className="min-h-[48px] min-w-[48px] p-2 text-white hover:text-yellow-400 transition-colors flex items-center justify-center">
+              <X size={20} />
+            </button>
+          </div>
+
+          {/* Interactive Character Bust & Office Dialogue Stage */}
+          <div className="relative z-10 w-full max-w-4xl flex items-end justify-around gap-4 my-auto px-4 py-2">
+            {/* Coach Desk Bust */}
+            <div className="flex flex-col items-center w-28 md:w-44">
+              <div className={`w-24 h-32 md:w-36 md:h-48 rounded-2xl overflow-hidden border-2 ${currentFederation === 'USA' ? 'border-blue-400 bg-blue-950' : 'border-emerald-400 bg-emerald-950'} shadow-2xl`}>
+                {assets[currentFederation === 'USA' ? 'coach_usa' : 'coach_avatar'] ? (
+                  <img
+                    src={assets[currentFederation === 'USA' ? 'coach_usa' : 'coach_avatar']!.src}
+                    alt="Head Coach"
+                    className="w-full h-full object-cover"
+                  />
+                ) : assets['coach_avatar'] ? (
+                  <img
+                    src={assets['coach_avatar'].src}
+                    alt="Head Coach"
+                    className="w-full h-full object-cover"
+                  />
+                ) : null}
+              </div>
+              <div className={`text-[11px] font-black text-white mt-1.5 text-center bg-black/80 px-2 py-0.5 rounded-full border ${currentFederation === 'USA' ? 'border-blue-500' : 'border-emerald-600'}`}>
+                Head Coach
+              </div>
+            </div>
+
+            {/* Confronting Player / Personality Bust */}
+            <div className="flex flex-col items-center w-36 md:w-56 scale-105">
+              <div className="w-32 h-44 md:w-48 md:h-60 rounded-2xl overflow-hidden border-2 border-amber-400 bg-emerald-950 shadow-2xl ring-4 ring-red-500/30">
+                <ImageWithFallback
+                  player={{
+                    id: activeDilemma.playerName.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+                    name: activeDilemma.playerName,
+                    assetKey: activeDilemma.assetKey,
+                  }}
+                  assets={assets}
+                  imgClassName="w-full h-full object-cover"
+                />
+              </div>
+              {(() => {
+                const matchedPlayer = [...startingSquad, ...benchSquad].find(
+                  (x) => x.name === activeDilemma.playerName,
+                );
+                return (
+                  <div className="text-xs font-black text-yellow-300 mt-2 text-center bg-black/90 px-3 py-1 rounded-full border border-yellow-500 shadow flex items-center gap-1.5 flex-wrap justify-center">
+                    <span>{activeDilemma.playerName}</span>
+                    {matchedPlayer?.dualNations && (
+                      <DualFlagBadges
+                        dualNations={matchedPlayer.dualNations}
+                        size="sm"
+                        isLocked={matchedPlayer.isCapLocked}
+                      />
+                    )}
+                    <span className="text-[10px] text-emerald-300 font-mono">
+                      ({activeDilemma.playerRole})
+                    </span>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+
+          {/* Dialogue & Dilemma Choice Interactive Panel */}
+          <div className="relative z-10 w-full max-w-4xl bg-gradient-to-t from-black/95 to-slate-950/95 border-2 border-amber-500/80 rounded-2xl p-4 md:p-6 shadow-2xl flex flex-col gap-3">
+            {/* Situation Context */}
+            <div className="text-xs text-amber-200/90 font-medium italic border-b border-emerald-800/80 pb-2">
+              {activeDilemma.situation}
+            </div>
+
+            {/* Player Speech Bubble */}
+            <div className="bg-black/70 border border-emerald-700/60 rounded-xl p-3 text-xs md:text-sm text-yellow-100 font-medium leading-relaxed">
+              <span className="font-black text-amber-400 block mb-0.5">
+                {activeDilemma.playerName} (Confronting):
+              </span>
+              {activeDilemma.speech}
+            </div>
+
+            {/* Feedback resolution result (if chosen) */}
+            {dilemmaResolutionFeedback ? (
+              <div className="bg-emerald-950/90 border-2 border-emerald-400 rounded-xl p-4 flex flex-col gap-2">
+                <div className="text-xs font-black text-emerald-300 uppercase tracking-wide flex items-center gap-1.5">
+                  <CheckCircle size={16} /> Decision Implemented:
+                </div>
+                <div className="text-xs md:text-sm text-white">
+                  <strong>Coach:</strong> "{dilemmaResolutionFeedback.coachReply}"
+                </div>
+                <div className="text-xs md:text-sm text-yellow-300">
+                  <strong>{activeDilemma.playerName}:</strong> "{dilemmaResolutionFeedback.playerReaction}"
+                </div>
+                <div className="text-xs font-bold text-emerald-200 bg-emerald-900/60 p-2 rounded-lg border border-emerald-600 mt-1">
+                  {dilemmaResolutionFeedback.consequenceText}
+                </div>
+
+                <button
+                  onClick={() => {
+                    gameAudio.playConfirmSelect();
+                    setActiveDilemma(null);
+                    setDilemmaResolutionFeedback(null);
+                  }}
+                  autoFocus
+                  className="mt-2 min-h-[48px] py-2.5 px-6 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs md:text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-1.5">
+                  <CheckCircle size={16} />
+                  Return to Office Command
+                </button>
+              </div>
+            ) : (
+              /* Choices Grid */
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+                {activeDilemma.choices.map((choice) => (
+                  <button
+                    key={choice.id}
+                    onClick={() => handleSelectDilemmaChoice(choice)}
+                    className="min-h-[48px] p-3 rounded-xl border text-left transition-all flex flex-col justify-between active:scale-95 bg-emerald-950/80 hover:bg-emerald-900 border-emerald-600/80 hover:border-yellow-400 shadow-md">
+                    <div>
+                      <div className="text-xs font-black text-white flex items-center justify-between">
+                        <span>{choice.title}</span>
+                        <ChevronRight size={14} className="text-yellow-400 shrink-0" />
+                      </div>
+                      <div className="text-[10px] text-emerald-300/90 mt-1 leading-snug">
+                        {choice.subtitle}
+                      </div>
+                    </div>
+                    <div className="mt-2 text-[9px] font-mono font-bold text-yellow-300 bg-black/40 px-2 py-0.5 rounded border border-emerald-800">
+                      Tone: {choice.tone.toUpperCase()}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* FULLSCREEN RECRUITMENT NEGOTIATION MODAL (3-STAGE REALISTIC NEGOTIATION ENGINE) */}
+      {activeProspect && (() => {
+        const profile = getProspectTacticalProfile(activeProspect);
+        const isElite = activeProspect.tier === 'elite';
+        const kitOwner = prestigeOwnerMap[activeProspect.preferredJersey];
+        const isKitConflicted = Boolean(kitOwner && kitOwner !== activeProspect.name);
+
+        // Detect shared club teammates in current squad (both Nigeria & USA)
+        const normProspectClub = normalizeClubName(activeProspect.club);
+        const allCampSquad = [...startingSquad, ...benchSquad];
+        const clubTeammates = allCampSquad.filter((member) => {
+          if (member.id === activeProspect.id || member.name.toLowerCase() === activeProspect.name.toLowerCase()) {
+            return false;
+          }
+          const normMemberClub = normalizeClubName(member.club);
+          return (
+            normMemberClub === normProspectClub ||
+            (normMemberClub && normProspectClub && (normMemberClub.includes(normProspectClub) || normProspectClub.includes(normMemberClub)))
+          );
+        });
+        const hasClubTeammate = clubTeammates.length > 0;
+
+        // Required threshold for Phase 3 signing - Club Teammate significantly eases negotiations & bypasses high skepticism!
+        const isSigningReady =
+          isElite
+            ? (hasClubTeammate
+                ? prospectInterest >= 65 && prospectPatience >= 15
+                : prospectInterest >= 78 && (friendlyWins >= 1 || squadRating >= (currentFederation === 'USA' ? 76.0 : 81.0)))
+            : (hasClubTeammate
+                ? prospectInterest >= 52 && prospectPatience >= 15
+                : prospectInterest >= 65 && prospectPatience >= 25);
+
+        return (
+          <div
+            role="dialog"
+            data-modal="true"
+            aria-modal="true"
+            className="absolute inset-0 z-40 bg-black/95 flex flex-col items-center justify-between p-3 md:p-6 overflow-y-auto overscroll-contain touch-auto"
+            style={{ overscrollBehavior: 'contain' }}>
+            {/* Venue Background Art */}
+            <div className="absolute inset-0 pointer-events-none opacity-40">
+              {activeProspect.venue === 'dinner' &&
+                assets['dinner_restaurant_background'] && (
+                  <img
+                    src={assets['dinner_restaurant_background'].src}
+                    alt="VIP Dinner Negotiation"
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              {activeProspect.venue === 'pitch' &&
+                assets['training_pitch_background'] && (
+                  <img
+                    src={assets['training_pitch_background'].src}
+                    alt="Pitch Training Trial"
+                    className="w-full h-full object-cover"
+                  />
+                )}
+            </div>
+
+            {/* Header Bar with Stepper */}
+            <div className={`relative z-10 w-full max-w-4xl flex flex-col gap-2 ${currentFederation === 'USA' ? 'bg-[#0a192f]/98 border-blue-600/80 shadow-blue-950/60' : 'bg-emerald-950/95 border-emerald-700/80'} border px-4 py-3 rounded-2xl shadow-xl`}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className={`text-xs font-black ${currentFederation === 'USA' ? 'bg-blue-600 text-white' : 'bg-yellow-400 text-black'} px-2 py-0.5 rounded uppercase`}>
+                    {activeProspect.venue === 'dinner'
+                      ? 'VIP Dinner Meeting'
+                      : 'Pitch Training Trial'}
+                  </span>
+                  <span className="text-sm font-black text-white">
+                    {activeProspect.name}
+                  </span>
+                  <DualFlagBadges dualNations={activeProspect.dualNations} showLabels primaryNation={currentFederation} />
+                  <span className={`text-xs ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono`}>({activeProspect.club})</span>
+                  {isElite && (
+                    <span className="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded flex items-center gap-1">
+                      ⭐ Elite Resistance
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setActiveProspect(null);
+                  }}
+                  className="min-h-[44px] min-w-[44px] p-2 text-white hover:text-yellow-400 transition-colors flex items-center justify-center">
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* 3-Stage Progress Indicator */}
+              <div className={`flex items-center justify-between gap-2 pt-1 border-t ${currentFederation === 'USA' ? 'border-blue-900/80' : 'border-emerald-800/80'}`}>
+                <div className="flex items-center gap-2 text-xs font-bold text-white flex-1">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-black ${
+                      negotiationPhase === 1
+                        ? currentFederation === 'USA' ? 'bg-blue-500 text-white' : 'bg-yellow-400 text-black'
+                        : currentFederation === 'USA' ? 'bg-blue-800 text-white' : 'bg-emerald-700 text-white'
+                    }`}>
+                    Round 1/3
+                  </span>
+                  <span className={negotiationPhase === 1 ? (currentFederation === 'USA' ? 'text-blue-300 font-bold' : 'text-yellow-300') : 'opacity-70'}>
+                    The Pitch &amp; Tactical Fit
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-bold text-white flex-1 justify-center">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-black ${
+                      negotiationPhase === 2
+                        ? currentFederation === 'USA' ? 'bg-blue-500 text-white' : 'bg-yellow-400 text-black'
+                        : negotiationPhase > 2
+                        ? currentFederation === 'USA' ? 'bg-blue-800 text-white' : 'bg-emerald-700 text-white'
+                        : 'bg-black/60 text-slate-400'
+                    }`}>
+                    Round 2/3
+                  </span>
+                  <span className={negotiationPhase === 2 ? (currentFederation === 'USA' ? 'text-blue-300 font-bold' : 'text-yellow-300') : 'opacity-70'}>
+                    Demands &amp; Roster Stakes
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-bold text-white flex-1 justify-end">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-black ${
+                      negotiationPhase === 3
+                        ? currentFederation === 'USA' ? 'bg-blue-500 text-white' : 'bg-yellow-400 text-black'
+                        : 'bg-black/60 text-slate-400'
+                    }`}>
+                    Round 3/3
+                  </span>
+                  <span className={negotiationPhase === 3 ? (currentFederation === 'USA' ? 'text-blue-300 font-bold' : 'text-yellow-300') : 'opacity-70'}>
+                    The Verdict
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Interactive Character Portraits Row */}
+            <div className="relative z-10 w-full max-w-4xl flex items-end justify-between gap-2 my-auto px-4 py-1">
+              {/* Coach Portrait */}
+              <div className="flex flex-col items-center w-28 md:w-44">
+                <div className={`w-24 h-32 md:w-36 md:h-48 rounded-2xl overflow-hidden border-2 ${currentFederation === 'USA' ? 'border-blue-400 bg-blue-950' : 'border-emerald-400 bg-emerald-950'} shadow-2xl`}>
+                  {assets[currentFederation === 'USA' ? 'coach_usa' : 'coach_avatar'] ? (
+                    <img
+                      src={assets[currentFederation === 'USA' ? 'coach_usa' : 'coach_avatar']!.src}
+                      alt="Head Coach"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : assets['coach_avatar'] ? (
+                    <img
+                      src={assets['coach_avatar'].src}
+                      alt="Head Coach"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : null}
+                </div>
+                <div className={`text-[11px] font-black text-white mt-1 text-center bg-black/70 px-2 py-0.5 rounded-full border ${currentFederation === 'USA' ? 'border-blue-500' : 'border-emerald-600'}`}>
+                  Head Coach
+                </div>
+              </div>
+
+              {/* Prospect Center Portrait */}
+              <div className="flex flex-col items-center w-36 md:w-56 scale-105">
+                <div className="w-32 h-44 md:w-48 md:h-60 rounded-2xl overflow-hidden border-2 border-yellow-400 bg-emerald-950 shadow-2xl ring-4 ring-yellow-400/20">
+                  <ImageWithFallback
+                    player={activeProspect}
+                    assets={assets}
+                    imgClassName="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="text-xs font-black text-yellow-300 mt-1.5 text-center bg-black/80 px-3 py-1 rounded-full border border-yellow-500 shadow flex items-center gap-1.5 flex-wrap justify-center">
+                  <span>{activeProspect.name}</span>
+                  <DualFlagBadges dualNations={activeProspect.dualNations} />
+                  <span>({activeProspect.ovr} OVR)</span>
+                </div>
+              </div>
+
+              {/* Agent Portrait */}
+              <div className="flex flex-col items-center w-28 md:w-44">
+                <div className="w-24 h-32 md:w-36 md:h-48 rounded-2xl overflow-hidden border-2 border-blue-400 bg-emerald-950 shadow-2xl">
+                  {assets['player_agent_avatar'] && (
+                    <img
+                      src={assets['player_agent_avatar'].src}
+                      alt="Agent"
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="text-[11px] font-black text-white mt-1 text-center bg-black/70 px-2 py-0.5 rounded-full border border-blue-600">
+                  Football Agent
+                </div>
+              </div>
+            </div>
+
+            {/* Dialogue & Decision Panel */}
+            <div className={`relative z-10 w-full max-w-4xl ${currentFederation === 'USA' ? 'bg-gradient-to-t from-[#040c1a] to-[#0a192f] border-2 border-blue-600/80 shadow-blue-950/60' : 'bg-gradient-to-t from-black/95 to-slate-950/95 border-2 border-emerald-600/80'} rounded-2xl p-4 md:p-5 shadow-2xl flex flex-col gap-3`}>
+              {/* Dual Meters: Interest & Patience + Credibility Tracker */}
+              <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${currentFederation === 'USA' ? 'bg-black/60 border-blue-800/80' : 'bg-black/50 border-emerald-800/80'} p-2.5 rounded-xl border`}>
+                {/* Interest Meter */}
+                <div>
+                  <div className={`flex items-center justify-between text-xs font-black ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} mb-1`}>
+                    <span>Agreement Interest: {prospectInterest}%</span>
+                    <span className="text-[10px] text-yellow-400 font-mono">
+                      {isElite ? 'Need >= 78% (Elite)' : 'Need >= 65%'}
+                    </span>
+                  </div>
+                  <div className={`h-2.5 bg-black/80 rounded-full overflow-hidden border ${currentFederation === 'USA' ? 'border-blue-800' : 'border-emerald-800'}`}>
+                    <div
+                      className={`h-full transition-all duration-500 ${
+                        prospectInterest >= 75
+                          ? currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-500 via-sky-400 to-red-400' : 'bg-gradient-to-r from-yellow-400 to-emerald-400'
+                          : currentFederation === 'USA' ? 'bg-blue-500' : 'bg-emerald-500'
+                      }`}
+                      style={{width: `${prospectInterest}%`}}
+                    />
+                  </div>
+                </div>
+
+                {/* Patience Meter (Anti-Spam / Anti-Flattery Guard) */}
+                <div>
+                  <div className="flex items-center justify-between text-xs font-black mb-1">
+                    <span className={prospectPatience < 35 ? 'text-red-400 animate-pulse' : 'text-cyan-300'}>
+                      Patience &amp; Respect: {prospectPatience}%
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-300">
+                      {prospectPatience < 35
+                        ? '⚠️ Critical Breakdown Risk!'
+                        : 'Engaged & Listening'}
+                    </span>
+                  </div>
+                  <div className={`h-2.5 bg-black/80 rounded-full overflow-hidden border ${currentFederation === 'USA' ? 'border-blue-800' : 'border-emerald-800'}`}>
+                    <div
+                      className={`h-full transition-all duration-500 ${
+                        prospectPatience >= 60
+                          ? 'bg-cyan-400'
+                          : prospectPatience >= 35
+                          ? 'bg-amber-400'
+                          : 'bg-red-500'
+                      }`}
+                      style={{width: `${prospectPatience}%`}}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Manager Credibility Notice for Elite Prospects */}
+              {isElite && (
+                <div className={`flex items-center justify-between ${currentFederation === 'USA' ? 'bg-blue-950/80 border-yellow-500/60' : 'bg-emerald-950/80 border-yellow-500/60'} border px-3 py-1.5 rounded-xl text-xs`}>
+                  <div className="flex items-center gap-1.5 text-yellow-300 font-bold">
+                    <Trophy size={14} className="text-yellow-400 shrink-0" />
+                    <span>Manager Track Record:</span>
+                    <span className="text-white font-mono">
+                      {friendlyWins} Win(s) vs Global Contenders
+                    </span>
+                  </div>
+                  <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>
+                    {friendlyWins >= 1 || squadRating >= (currentFederation === 'USA' ? 76.0 : 81.0)
+                      ? '✅ High Credibility: Elite prospect open to signing'
+                      : '⚠️ Elite Skeptic: Demands friendly victory to seal deal'}
+                  </span>
+                </div>
+              )}
+
+              {/* Recent Dialogue Transcript */}
+              <div className={`border rounded-xl p-3 max-h-32 overflow-y-auto flex flex-col gap-1.5 text-xs md:text-sm ${currentFederation === 'USA' ? 'bg-black/70 border-blue-900/80' : 'bg-black/60 border-emerald-900/80'}`}>
+                {dialogueLog.slice(-3).map((item, idx) => (
+                  <div key={idx} className="leading-snug">
+                    <span
+                      className={`font-black mr-2 ${
+                        item.role === 'coach'
+                          ? currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'
+                          : item.role === 'prospect'
+                          ? 'text-yellow-400'
+                          : 'text-sky-400'
+                      }`}>
+                      {item.speaker}:
+                    </span>
+                    <span className="text-white/90">{item.text}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* PHASE 1 CHOICES: THE PITCH & IDENTITY */}
+              {negotiationPhase === 1 && (
+                <div className="flex flex-col gap-2">
+                  <div className={`text-[11px] font-black uppercase ${currentFederation === 'USA' ? 'text-blue-300' : 'text-yellow-400'} tracking-wider flex items-center justify-between`}>
+                    <span>Select Your Strategic Pitch (Choose carefully — no mindless button spam!):</span>
+                    {hasClubTeammate && (
+                      <span className="text-yellow-300 text-[10px] font-bold bg-amber-950/80 border border-yellow-400/80 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
+                        <Sparkles size={11} className="text-yellow-400" />
+                        Teammate Chemistry Active!
+                      </span>
+                    )}
+                  </div>
+
+                  {/* SPECIAL MECHANIC: Club Teammate Leverage */}
+                  {hasClubTeammate && (
+                    <button
+                      onClick={() =>
+                        handleSelectNegotiationChoice({
+                          category: 'CLUB_TEAMMATE_LEVERAGE',
+                          coachSpeech: `Your club teammate ${clubTeammates[0].name} at ${activeProspect.club} is already in our camp and can't stop raving about this project! He told me you two have unbelievable on-pitch chemistry together.`,
+                          prospectReaction: `Wait, ${clubTeammates[0].name} said that? He actually told me how electric the camp atmosphere is! Having my club teammate here makes transitioning into the national team feel completely natural. Count me in!`,
+                          agentReaction: `Direct peer endorsement from ${clubTeammates[0].name} at ${activeProspect.club} completely dissolves our reservations. Club teammate chemistry is invaluable for player adaptation and trust.`,
+                          interestDelta: isElite ? 22 : 26,
+                          patienceDelta: 20,
+                        })
+                      }
+                      className="min-h-[48px] p-3 rounded-xl border-2 text-left bg-gradient-to-r from-amber-900/90 via-emerald-950/90 to-amber-950/90 hover:from-amber-800 hover:to-emerald-900 border-yellow-400 shadow-xl shadow-yellow-500/20 transition-all flex flex-col justify-between active:scale-95 animate-pulse">
+                      <div>
+                        <div className="text-xs font-black text-yellow-300 flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <Sparkles size={14} className="text-yellow-400" />
+                            ⭐ Club Teammate Leverage: {clubTeammates[0].name} ({activeProspect.club})
+                          </span>
+                          <span className="text-[10px] text-emerald-300 font-mono font-bold bg-black/60 px-2 py-0.5 rounded border border-emerald-500">
+                            +{isElite ? 22 : 26}% INT • +20% PAT (Bypasses Skepticism!)
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-white/95 mt-1 leading-snug font-medium">
+                          "Your club teammate {clubTeammates[0].name} is already in our camp and can't stop raving about this project!"
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-yellow-200 font-mono mt-1 flex items-center gap-1">
+                        <span>🤝 Shared Locker Room Chemistry ({activeProspect.club}) • Eases Negotiations &amp; Bypasses Skepticism</span>
+                      </div>
+                    </button>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {/* Choice 1: Specific Tactical Homework */}
+                    <button
+                      onClick={() =>
+                        handleSelectNegotiationChoice({
+                          category: 'TACTICAL_FIT',
+                          coachSpeech: `I've watched your recent matches at ${activeProspect.club}. ${profile.filmAnalysis} Our 4-3-3 setup is designed specifically for this: ${profile.tacticalPitch}`,
+                          prospectReaction: `Coach, that's exactly how I play at ${activeProspect.club}. You actually know my strengths instead of spouting generalities!`,
+                          agentReaction: `Airtight tactical preparation. We appreciate a head coach who has clearly done his analytical homework on my client.`,
+                          interestDelta: isElite ? 14 : 18,
+                          patienceDelta: 10,
+                        })
+                      }
+                      className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80 hover:border-blue-300' : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500/80 hover:border-yellow-400'} transition-all flex flex-col justify-between active:scale-95`}>
+                      <div>
+                        <div className="text-xs font-black text-white flex items-center justify-between">
+                          <span>Tactical Homework: {profile.role}</span>
+                          <span className="text-[10px] text-emerald-400 font-mono font-bold">
+                            +{isElite ? 14 : 18}% INT • +10% PAT
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-emerald-200/90 mt-1 leading-snug">
+                          {profile.tacticalPitch}
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-yellow-300 font-mono mt-1">
+                        Tailored Position Fit • High Credibility
+                      </div>
+                    </button>
+
+                    {/* Choice 2: Cultural Heritage */}
+                    <button
+                      onClick={() =>
+                        handleSelectNegotiationChoice({
+                          category: 'HERITAGE',
+                          coachSpeech: currentFederation === 'USA'
+                            ? `Playing for the United States at the Olympic Games represents something bigger than any club. Wearing the Red, White & Blue with Olympic Gold on the line makes you an American icon.`
+                            : `In Europe, you play for a club salary. In Nigeria, when you score in green-white-green, 200 million people chant your name forever. You become immortal.`,
+                          prospectReaction: currentFederation === 'USA'
+                            ? `Standing on the Olympic podium representing the USA is something every American athlete grows up visualizing.`
+                            : `Hearing that gives me chills. My family always dreamed of seeing me represent our ancestral homeland.`,
+                          agentReaction: currentFederation === 'USA'
+                            ? `The American media market and brand sponsorship opportunities surrounding Olympic gold are astronomically high.`
+                            : `The commercial endorsements and cultural presence across Africa are unmatched. We respect this profound emotional bond.`,
+                          interestDelta: isElite ? 10 : 14,
+                          patienceDelta: 5,
+                        })
+                      }
+                      className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80 hover:border-blue-300' : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500/80 hover:border-yellow-400'} transition-all flex flex-col justify-between active:scale-95`}>
+                      <div>
+                        <div className="text-xs font-black text-white flex items-center justify-between">
+                          <span>{currentFederation === 'USA' ? 'American Calling & Olympic Pride' : 'Cultural Calling & 200M Fans'}</span>
+                          <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
+                            +{isElite ? 10 : 14}% INT • +5% PAT
+                          </span>
+                        </div>
+                        <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
+                          {currentFederation === 'USA' ? 'Appeal to American identity, Olympic glory, and generational sporting legacy.' : 'Appeal to heritage, national pride, and becoming a continental hero.'}
+                        </div>
+                      </div>
+                      <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono mt-1`}>
+                        National Prestige Resonance
+                      </div>
+                    </button>
+
+                    {/* Choice 3: Tournament Showcase */}
+                    <button
+                      onClick={() =>
+                        handleSelectNegotiationChoice({
+                          category: 'GLOBAL_STAGE',
+                          coachSpeech: currentFederation === 'USA'
+                            ? `We are assembling a squad to bring home Olympic Gold. You won't be on the fringes—you'll be our headline attacker in the tournament.`
+                            : `We are assembling a squad to conquer the 2026 World Cup. With Nigeria, you won't be on the fringes—you'll be our global headline act.`,
+                          prospectReaction: `A guaranteed starting platform at the tournament is what every ambitious young player dreams of.`,
+                          agentReaction: `A headline international tournament role dramatically enhances global transfer valuation.`,
+                          interestDelta: isElite ? 9 : 13,
+                          patienceDelta: 0,
+                        })
+                      }
+                      className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80 hover:border-blue-300' : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500/80 hover:border-yellow-400'} transition-all flex flex-col justify-between active:scale-95`}>
+                      <div>
+                        <div className="text-xs font-black text-white flex items-center justify-between">
+                          <span>{currentFederation === 'USA' ? 'Olympic Gold Showcase Headline' : '2026 World Cup Talisman Showcase'}</span>
+                          <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
+                            +{isElite ? 9 : 13}% INT • 0% PAT
+                          </span>
+                        </div>
+                        <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
+                          Offer immediate marquee status on the international tournament stage.
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-amber-300 font-mono mt-1">
+                        Global Stature Proposition
+                      </div>
+                    </button>
+
+                    {/* Choice 4: National Platform & Global Visibility */}
+                    <button
+                      onClick={() =>
+                        handleSelectNegotiationChoice({
+                          category: 'GLOBAL_VISIBILITY',
+                          coachSpeech:
+                            currentFederation === 'USA'
+                              ? `The American Olympic project offers unparalleled global visibility and prime-time broadcast reach. Club scouts and technical directors across Europe and MLS monitor every single match, elevating your international profile and transfer value.`
+                              : `Playing for the Super Eagles puts you directly in the prime-time international spotlight before hundreds of millions of fans. Elite European clubs closely scout every window, providing an unmatched platform to elevate your club stature.`,
+                          prospectReaction: `Having that kind of international showcase and media platform is huge for where I want to take my career.`,
+                          agentReaction: `Prime-time international exposure and global broadcast reach directly translate to market valuation and marquee club interest. We appreciate this strategic angle.`,
+                          interestDelta: isElite ? 11 : 15,
+                          patienceDelta: 5,
+                        })
+                      }
+                      className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80 hover:border-blue-300' : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500/80 hover:border-yellow-400'} transition-all flex flex-col justify-between active:scale-95`}>
+                      <div>
+                        <div className="text-xs font-black text-white flex items-center justify-between">
+                          <span>National Platform &amp; Global Visibility</span>
+                          <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
+                            +{isElite ? 11 : 15}% INT • +5% PAT
+                          </span>
+                        </div>
+                        <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
+                          Guarantee prime-time international broadcast exposure and scout visibility.
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-cyan-300 font-mono mt-1">
+                        Commercial &amp; Platform Leverage
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* PHASE 2 CHOICES: THE STAKES & DEMANDS */}
+              {negotiationPhase === 2 && (
+                <div className="flex flex-col gap-2">
+                  <div className={`text-[11px] font-black uppercase ${currentFederation === 'USA' ? 'text-blue-300' : 'text-yellow-400'} tracking-wider flex items-center justify-between`}>
+                    <span>Address Specific Demands (Round 2 of 3):</span>
+                    {hasClubTeammate && (
+                      <span className="text-yellow-300 text-[10px] font-bold bg-amber-950/80 border border-yellow-400/80 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <Sparkles size={11} className="text-yellow-400" />
+                        Teammate: {clubTeammates[0].name}
+                      </span>
+                    )}
+                  </div>
+
+                  {hasClubTeammate && (
+                    <button
+                      onClick={() =>
+                        handleSelectNegotiationChoice({
+                          category: 'CLUB_TEAMMATE_LEVERAGE',
+                          coachSpeech: `We are building our core around club chemistry. Having both you and ${clubTeammates[0].name} from ${activeProspect.club} in camp gives us instant tactical synergy.`,
+                          prospectReaction: `Playing internationally alongside ${clubTeammates[0].name} would be fantastic. That completely removes my doubts about adapting to the squad.`,
+                          agentReaction: `Leveraging existing club partnerships is top-tier management. My client is fully convinced of the project fit.`,
+                          interestDelta: isElite ? 20 : 25,
+                          patienceDelta: 15,
+                        })
+                      }
+                      className="min-h-[48px] p-3 rounded-xl border-2 text-left bg-gradient-to-r from-amber-950 via-slate-900 to-emerald-950 hover:from-amber-900 hover:to-emerald-900 border-yellow-400 shadow-lg transition-all flex flex-col justify-between active:scale-95">
+                      <div>
+                        <div className="text-xs font-black text-yellow-300 flex items-center justify-between">
+                          <span className="flex items-center gap-1.5">
+                            <Sparkles size={14} className="text-yellow-400" />
+                            ⭐ Club Partner Chemistry: {clubTeammates[0].name} ({activeProspect.club})
+                          </span>
+                          <span className="text-[10px] text-emerald-300 font-mono font-bold bg-black/60 px-2 py-0.5 rounded border border-emerald-500">
+                            +{isElite ? 20 : 25}% INT • +15% PAT
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-white/95 mt-1 leading-snug font-medium">
+                          Build immediate national team chemistry around {activeProspect.club} teammates!
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-yellow-200 font-mono mt-1">
+                        🤝 Seamless Club Adaptation • High Trust Boost
+                      </div>
+                    </button>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {/* Choice 1: Honest Squad Hierarchy */}
+                    {(() => {
+                      const comp = getPositionalCompetition(currentFederation, activeProspect.position);
+                      return (
+                        <button
+                          onClick={() =>
+                            handleSelectNegotiationChoice({
+                              category: 'HONEST_ROSTER',
+                              coachSpeech: comp.speech,
+                              prospectReaction: `I respect a manager who tells the truth. I don't want false promises or handouts—I'll earn my starting shirt on the pitch.`,
+                              agentReaction: `Honesty is rare in modern football. We respect that you refuse to make cheap false promises.`,
+                              interestDelta: isElite ? 12 : 16,
+                              patienceDelta: 15,
+                            })
+                          }
+                          className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80 hover:border-blue-300' : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500/80 hover:border-yellow-400'} transition-all flex flex-col justify-between active:scale-95`}>
+                          <div>
+                            <div className="text-xs font-black text-white flex items-center justify-between">
+                              <span>Honest Squad Hierarchy &amp; Merit</span>
+                              <span className="text-[10px] text-emerald-400 font-mono font-bold">
+                                +{isElite ? 12 : 16}% INT • +15% PAT
+                              </span>
+                            </div>
+                            <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
+                              {comp.summary}
+                            </div>
+                          </div>
+                          <div className="text-[9px] text-yellow-300 font-mono mt-1">
+                            High Integrity • Boosts Player Respect
+                          </div>
+                        </button>
+                      );
+                    })()}
+
+                    {/* Choice 2: Offer Kit Number */}
+                    {isKitConflicted ? (
+                      <button
+                        onClick={() =>
+                          handleSelectNegotiationChoice({
+                            category: 'CONFLICT_KIT',
+                            coachSpeech: `I will strip National Kit #${activeProspect.preferredJersey} away from ${kitOwner} and hand it directly to you!`,
+                            prospectReaction: `Wait... #${activeProspect.preferredJersey} belongs to ${kitOwner}! You would destabilize your own dressing room for me? That sounds chaotic!`,
+                            agentReaction: `That creates an instant toxic ego clash, Coach. My client will not enter a locker room under hostile conditions.`,
+                            interestDelta: -8,
+                            patienceDelta: -25,
+                          })
+                        }
+                        className="min-h-[48px] p-3 rounded-xl border text-left bg-red-950/60 hover:bg-red-900/80 border-red-700/80 hover:border-red-400 transition-all flex flex-col justify-between active:scale-95">
+                        <div>
+                          <div className="text-xs font-black text-red-200 flex items-center justify-between">
+                            <span>⚠️ Strip Kit #{activeProspect.preferredJersey} from {kitOwner}!</span>
+                            <span className="text-[10px] text-red-400 font-mono font-bold">
+                              -8% INT • -25% PAT ⚠️
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-red-300/80 mt-1 leading-snug">
+                            Confiscating #{activeProspect.preferredJersey} from {kitOwner} causes toxic dressing room backlash!
+                          </div>
+                        </div>
+                        <div className="text-[9px] text-red-400 font-mono mt-1">
+                          Locker Room Friction Risk
+                        </div>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() =>
+                          handleSelectNegotiationChoice({
+                            category: 'KIT_AWARD',
+                            coachSpeech: `We have reserved the prestigious National Kit #${activeProspect.preferredJersey} exclusively for you to lead this generation.`,
+                            prospectReaction: `Wearing #${activeProspect.preferredJersey} is a dream! I am ready to carry that historic weight.`,
+                            agentReaction: `A clear mark of genuine prestige from the technical staff. We deeply appreciate this gesture.`,
+                            interestDelta: isElite ? 15 : 20,
+                            patienceDelta: 5,
+                          })
+                        }
+                        className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80 hover:border-blue-300' : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500/80 hover:border-yellow-400'} transition-all flex flex-col justify-between active:scale-95`}>
+                        <div>
+                          <div className="text-xs font-black text-white flex items-center justify-between">
+                            <span>Award Prestige Kit #{activeProspect.preferredJersey}</span>
+                            <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
+                              +{isElite ? 15 : 20}% INT • +5% PAT
+                            </span>
+                          </div>
+                          <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
+                            Kit #{activeProspect.preferredJersey} is vacant and ready to bestow.
+                          </div>
+                        </div>
+                        <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-yellow-300'} font-mono mt-1`}>
+                          Prestige Lever • Unlocks High Appeal
+                        </div>
+                      </button>
+                    )}
+
+                    {/* Choice 3: Guaranteed 26-Man Tournament Role */}
+                    <button
+                      onClick={() =>
+                        handleSelectNegotiationChoice({
+                          category: 'ROSTER_GUARANTEE',
+                          coachSpeech: `I give you my formal word: you are locked into our 26-man tournament roster as ${activeProspect.preferredSlot}, never placed on the standby cut-list.`,
+                          prospectReaction: `Knowing I won't be relegated to standby gives my family and me the peace of mind we need.`,
+                          agentReaction: `Guaranteed 26-man tournament registration is non-negotiable for my client. We accept this clause.`,
+                          interestDelta: isElite ? 12 : 17,
+                          patienceDelta: 0,
+                        })
+                      }
+                      className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80 hover:border-blue-300' : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500/80 hover:border-yellow-400'} transition-all flex flex-col justify-between active:scale-95`}>
+                      <div>
+                        <div className="text-xs font-black text-white flex items-center justify-between">
+                          <span>Contractual 26-Man Roster Guarantee</span>
+                          <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
+                            +{isElite ? 12 : 17}% INT • 0% PAT
+                          </span>
+                        </div>
+                        <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
+                          Guarantee active tournament spot as {activeProspect.preferredSlot}, protecting against standby cuts.
+                        </div>
+                      </div>
+                      <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono mt-1`}>
+                        Contractual Certainty
+                      </div>
+                    </button>
+
+                    {/* Choice 4: VIP Travel & Sports Science Logistics */}
+                    <button
+                      onClick={() =>
+                        handleSelectNegotiationChoice({
+                          category: 'LOGISTICS_VIP',
+                          coachSpeech: `We provide private executive charter flights, 5-star camp accommodations, and premier recovery physios so your club form never suffers.`,
+                          agentReaction: `That completely removes our primary concern about travel fatigue. My client's club will be fully satisfied.`,
+                          prospectReaction: `Professional logistics make a massive difference over a grueling season. Thank you, Coach.`,
+                          interestDelta: 14,
+                          patienceDelta: 10,
+                        })
+                      }
+                      className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80 hover:border-blue-300' : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500/80 hover:border-yellow-400'} transition-all flex flex-col justify-between active:scale-95`}>
+                      <div>
+                        <div className="text-xs font-black text-white flex items-center justify-between">
+                          <span>VIP Logistics &amp; Sports Science</span>
+                          <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
+                            +14% INT • +10% PAT
+                          </span>
+                        </div>
+                        <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
+                          Charter travel, 5-star recovery, and European-standard sports science.
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-blue-300 font-mono mt-1">
+                        Agent Conciliation • Removes Fatigue Fears
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* PHASE 3 CHOICES: THE CLOSING PROPOSITION */}
+              {negotiationPhase === 3 && (
+                <div className="flex flex-col gap-2.5">
+                  <div className={`text-[11px] font-black uppercase ${currentFederation === 'USA' ? 'text-blue-300' : 'text-yellow-400'} tracking-wider`}>
+                    The Closing Proposition (Round 3 of 3 - Final Verdict):
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {/* Closing Choice 1: Push for Formal National Commitment */}
+                    <button
+                      onClick={() => {
+                        if (isSigningReady) {
+                          executeContractSigning(activeProspect);
+                        } else {
+                          // Realistic Resistance!
+                          gameAudio.playErrorBuzz();
+                          let resistanceMsg = '';
+                          if (isElite) {
+                            resistanceMsg = currentFederation === 'USA'
+                              ? `\"Coach, you've made a passionate pitch, but ${activeProspect.rivalNation} FA is on the phone daily. USA has Olympic ambition, but I need to see what this squad can do against top sides first. Win some matches against big rivals in friendlies, and then we'll sign on the dotted line.\"`
+                              : `\"Coach, you've made a passionate pitch, but ${activeProspect.rivalNation} FA is on the phone daily. Nigeria has potential, but I need to see what this squad can do against top sides first. Win some matches against big rivals in friendlies, and then we'll sign on the dotted line.\"`;
+                          } else {
+                            resistanceMsg = `\"We're close, Coach, but my family and I aren't quite ready to commit today. Let's let the dust settle and revisit after next week.\"`;
+                          }
+
+                          setDialogueLog((prev) => [
+                            ...prev,
+                            {
+                              speaker: 'Head Coach',
+                              role: 'coach',
+                              text: `Sign your commitment papers today, ${activeProspect.name}! Represent ${currentFederation === 'USA' ? 'the United States' : 'Nigeria'}.`,
+                            },
+                            {
+                              speaker: activeProspect.name,
+                              role: 'prospect',
+                              text: resistanceMsg,
+                            },
+                            {
+                              speaker: 'Football Agent',
+                              role: 'agent',
+                              text: `My client is keeping his options open. Prove your squad's quality in upcoming fixtures, and our door will remain wide open.`,
+                            },
+                          ]);
+
+                          // Bank interest (+6%), set to STALLED
+                          setProspects((prev) =>
+                            prev.map((p) =>
+                              p.id === activeProspect.id
+                                ? {
+                                    ...p,
+                                    status: 'STALLED',
+                                    interest: Math.min(95, prospectInterest + 6),
+                                  }
+                                : p,
+                            ),
+                          );
+
+                          setNewsFeed((prev) => [
+                            `⚽ ELITE RESISTANCE: ${activeProspect.name} delays decision to watch ${currentFederation === 'USA' ? 'USA' : 'Nigeria'}'s friendly results! Manager must prove team quality on the pitch.`,
+                            ...prev.slice(0, 4),
+                          ]);
+
+                          setTimeout(() => {
+                            setActiveProspect(null);
+                          }, 2600);
+                        }
+                      }}
+                      className={`min-h-[48px] p-3 rounded-xl border text-left transition-all flex flex-col justify-between active:scale-95 ${
+                        isSigningReady
+                          ? currentFederation === 'USA'
+                            ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 text-white border-blue-300 shadow-xl animate-pulse font-black'
+                            : 'bg-gradient-to-r from-yellow-500 via-emerald-500 to-green-400 text-black border-yellow-300 shadow-xl animate-pulse font-black'
+                          : currentFederation === 'USA'
+                          ? 'bg-[#0b1b38]/90 border-blue-600/70 text-white hover:bg-[#122e5d]'
+                          : 'bg-emerald-950/80 border-emerald-600/70 text-white hover:bg-emerald-900'
+                      }`}>
+                      <div>
+                        <div className="text-xs font-black flex items-center justify-between">
+                          <span>Push for Formal National Commitment</span>
+                          <span className="text-[10px] font-mono font-bold">
+                            {isSigningReady ? '✅ READY TO SIGN!' : '⚠️ Resistance Risk'}
+                          </span>
+                        </div>
+                        <div className="text-[11px] opacity-90 mt-1 leading-snug">
+                          {isSigningReady
+                            ? `All conditions met! Prospect commits permanently to ${currentFederation === 'USA' ? 'the United States' : 'Nigeria'}.`
+                            : isElite
+                            ? `Elite target (${activeProspect.rivalNation} leverage). Demands friendly win or 78%+ interest to sign.`
+                            : `Requires >= 65% interest and >= 25% patience to close deal.`}
+                        </div>
+                      </div>
+                      <div className={`text-[9px] font-mono mt-1 ${currentFederation === 'USA' ? 'text-blue-300' : 'text-yellow-300'}`}>
+                        {isSigningReady
+                          ? 'Put Pen to Paper'
+                          : 'If Unmet: Banks +6% Interest & Defers to Friendlies'}
+                      </div>
+                    </button>
+
+                    {/* Closing Choice 2: Mutual Strategic Stall */}
+                    <button
+                      onClick={() => handleStallProspect(activeProspect)}
+                      className="min-h-[48px] p-3 rounded-xl border text-left bg-amber-950/80 hover:bg-amber-900 border-amber-600/70 text-white transition-all flex flex-col justify-between active:scale-95">
+                      <div>
+                        <div className="text-xs font-black text-amber-200 flex items-center justify-between">
+                          <span>Mutual Strategic Stall (Watch Next Friendly)</span>
+                          <span className="text-[10px] text-amber-300 font-mono font-bold">
+                            +5% INT Banked • Advances 1 Wk
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-amber-200/90 mt-1 leading-snug">
+                          Pause talks respectfully. Invite player to watch upcoming {currentFederation === 'USA' ? 'Olympic' : 'Super Eagles'} friendly match.
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-amber-300 font-mono mt-1">
+                        Buys Time • Preserves Harmony
+                      </div>
+                    </button>
+
+                    {/* Closing Choice 3: Conditional Camp Call-Up */}
+                    {prospectInterest >= 55 ? (
+                      <button
+                        onClick={() => {
+                          gameAudio.playConfirmSelect();
+                          executeContractSigning(activeProspect);
+                        }}
+                        className={`min-h-[48px] p-3 rounded-xl border text-left ${currentFederation === 'USA' ? 'bg-[#0b1b38]/90 hover:bg-[#122e5d] border-blue-500/80' : 'bg-teal-950/80 hover:bg-teal-900 border-teal-500/80'} text-white transition-all flex flex-col justify-between active:scale-95`}>
+                        <div>
+                          <div className={`text-xs font-black ${currentFederation === 'USA' ? 'text-blue-200' : 'text-teal-200'} flex items-center justify-between`}>
+                            <span>Probationary Camp Call-Up (Test-Drive)</span>
+                            <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-teal-300'} font-mono font-bold`}>
+                              Unlocked 0/3 Caps • In Squad
+                            </span>
+                          </div>
+                          <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-teal-200/90'} mt-1 leading-snug`}>
+                            Join senior camp without immediate FIFA lock. Test-drive the team dynamic.
+                          </div>
+                        </div>
+                        <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-teal-300'} font-mono mt-1`}>
+                          Pragmatic Compromise Pathway
+                        </div>
+                      </button>
+                    ) : null}
+
+                    {/* Closing Choice 4: Step Back Respectfully */}
+                    <button
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setProspects((prev) =>
+                          prev.map((p) =>
+                            p.id === activeProspect.id
+                              ? {...p, interest: Math.max(p.interest, prospectInterest)}
+                              : p,
+                          ),
+                        );
+                        setActiveProspect(null);
+                      }}
+                      className="min-h-[48px] p-3 rounded-xl border text-left bg-black/60 hover:bg-black/90 border-slate-700 text-slate-300 hover:text-white transition-all flex flex-col justify-between active:scale-95">
+                      <div>
+                        <div className="text-xs font-black flex items-center justify-between">
+                          <span>Step Back Respectfully (Keep Door Open)</span>
+                          <span className="text-[10px] text-emerald-400 font-mono font-bold">
+                            100% Patience Preserved
+                          </span>
+                        </div>
+                        <div className="text-[11px] opacity-80 mt-1 leading-snug">
+                          Conclude meeting gracefully without pressure. Revisit in future scouting cycles.
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-slate-400 font-mono mt-1">
+                        Professional Exit • Zero Relationship Damage
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* TACTICAL ALERT / MATCHDAY RULE BLOCK MODAL (e.g. Goalkeeper on Bench Rule) */}
+      {tacticalAlert && (
+        <MenuOverlay tone="danger" zIndex={80}>
+          <div
+            role="dialog"
+            data-modal="true"
+            aria-modal="true"
+            className="w-full max-w-md bg-gradient-to-b from-red-950 via-slate-900 to-black border-2 border-red-500 rounded-3xl p-6 shadow-2xl text-center flex flex-col items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-red-900/40 border-2 border-red-500 flex items-center justify-center text-red-400 shadow-lg">
+              <AlertTriangle size={32} />
+            </div>
+            <h3 className="text-xl md:text-2xl font-black text-white tracking-wide">
+              TACTICAL REGULATION BLOCKED
+            </h3>
+            <p className="text-xs md:text-sm text-red-200 leading-relaxed font-semibold bg-black/60 p-3 rounded-xl border border-red-800/80">
+              {tacticalAlert}
+            </p>
+            <div className="text-[11px] text-slate-300">
+              Under international tournament match regulations, your active 9-player matchday bench must contain at least one designated backup Goalkeeper (GK) to guard against mid-game injuries!
+            </div>
+            <button
+              onClick={() => {
+                gameAudio.playConfirmSelect();
+                setTacticalAlert(null);
+                setActiveTab('SQUAD');
+                setSquadSubTab('BENCH');
+              }}
+              autoFocus
+              className="w-full min-h-[48px] bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-black font-black text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+              <Users size={16} />
+              Open Squad &amp; Assign Backup GK to Bench
+            </button>
+          </div>
+        </MenuOverlay>
+      )}
+
+      {/* SIGNING CELEBRATION CUTSCENE MODAL */}
+      {celebrationProspect && (
+        <div
+          role="dialog"
+          data-modal="true"
+          aria-modal="true"
+          className="absolute inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4">
+          <div
+            className={`w-full max-w-lg ${
+              currentFederation === 'USA'
+                ? 'bg-gradient-to-b from-[#091b38] via-[#051124] to-[#020712] border-2 border-blue-400 shadow-[0_0_50px_rgba(37,99,235,0.4)]'
+                : 'bg-gradient-to-b from-emerald-950 to-slate-950 border-2 border-yellow-400 shadow-2xl'
+            } rounded-3xl p-6 flex flex-col items-center text-center`}>
+            {/* Cutscene Image: USA athletic gear vector for USA mode; Nigerian green tracksuit for Nigeria mode */}
+            <div
+              className={`w-full h-48 md:h-64 rounded-2xl overflow-hidden border-2 ${
+                currentFederation === 'USA'
+                  ? 'border-blue-400 bg-blue-950 shadow-xl'
+                  : 'border-emerald-400 bg-emerald-900 shadow-xl'
+              } mb-4 relative`}>
+              {currentFederation === 'USA' && assets['celebration_usa'] ? (
+                <img
+                  src={assets['celebration_usa'].src}
+                  alt="Team USA Commitment Celebration"
+                  className="w-full h-full object-cover"
+                />
+              ) : assets['signing_celebration_cutscene'] ? (
+                <img
+                  src={assets['signing_celebration_cutscene'].src}
+                  alt="Signing Dap Celebration"
+                  className="w-full h-full object-cover"
+                />
+              ) : null}
+            </div>
+
+            <div
+              className={`inline-block ${
+                currentFederation === 'USA'
+                  ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 text-white shadow-md'
+                  : 'bg-yellow-400 text-black'
+              } text-xs font-black px-4 py-1 rounded-full uppercase tracking-wider mb-2`}>
+              National Commitment Confirmed!
+            </div>
+            <div className="flex items-center justify-center gap-2 flex-wrap mb-1">
+              <h2 className="text-2xl md:text-3xl font-black text-white">
+                {celebrationProspect.name}
+              </h2>
+              <DualFlagBadges
+                dualNations={celebrationProspect.dualNations}
+                showLabels
+                size="lg"
+                primaryNation={currentFederation}
+              />
+            </div>
+            <div
+              className={`text-sm font-black ${
+                currentFederation === 'USA' ? 'text-blue-300' : 'text-yellow-300'
+              } mb-2`}>
+              {currentFederation === 'USA'
+                ? 'Officially Commits to Team USA Olympic Squad!'
+                : 'Officially Commits to Nigeria!'}
+            </div>
+            <p
+              className={`text-xs md:text-sm ${
+                currentFederation === 'USA' ? 'text-blue-200' : 'text-emerald-200'
+              } mt-1 max-w-md`}>
+              {currentFederation === 'USA'
+                ? `The dual-national superstar has signed his commitment papers! Slotted into the Team USA 4-3-3 Starting XI as ${celebrationProspect.preferredSlot} (OVR ${celebrationProspect.ovr}).`
+                : `The dual-national superstar has put pen to paper! Slotted into the 4-3-3 Starting XI as ${celebrationProspect.preferredSlot} (OVR ${celebrationProspect.ovr}).`}
+            </p>
+
+            <div
+              className={`flex items-center gap-3 bg-black/60 border ${
+                currentFederation === 'USA' ? 'border-blue-500/60' : 'border-emerald-600/60'
+              } rounded-xl px-4 py-2 mt-4`}>
+              <Sparkles
+                className={currentFederation === 'USA' ? 'text-blue-400' : 'text-yellow-400'}
+                size={18}
+              />
+              <span
+                className={`text-sm font-black ${
+                  currentFederation === 'USA' ? 'text-blue-200' : 'text-yellow-300'
+                }`}>
+                New Squad Average: {squadRating.toFixed(1)} / {targetRating.toFixed(1)}
+              </span>
+            </div>
+
+            <button
+              onClick={() => {
+                gameAudio.playConfirmSelect();
+                setCelebrationProspect(null);
+                setActiveTab('SQUAD');
+              }}
+              autoFocus
+              className={`mt-6 min-h-[48px] px-8 py-3 ${
+                currentFederation === 'USA'
+                  ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 hover:from-blue-500 hover:to-red-500 text-white shadow-[0_0_25px_rgba(59,130,246,0.6)]'
+                  : 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg'
+              } active:scale-95 font-black text-base rounded-full transition-all flex items-center gap-2`}>
+              <CheckCircle size={18} />
+              {currentFederation === 'USA' ? 'Inspect Team USA 4-3-3 Pitch' : 'Inspect Tactical 4-3-3 Pitch'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MINIMALIST CINEMATIC SPLASH SCREEN (EAGLE SCOUT) */}
+      {gameState.status === 'START' && (
+        <div
+          role="button"
+          tabIndex={0}
+          data-testid="start-game-btn"
+          onClick={handleSplashAdvance}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              handleSplashAdvance();
+            }
+          }}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-between p-6 md:p-12 cursor-pointer select-none overflow-hidden bg-gradient-to-b from-[#03150d] via-[#062015] to-[#010805] text-white">
+          {/* Subtle Ambient Stadium Lighting / Pitch Vignette */}
+          <div className="absolute inset-0 pointer-events-none opacity-40 bg-[radial-gradient(circle_at_50%_40%,rgba(0,135,81,0.4)_0%,rgba(0,0,0,0.85)_75%)]" />
+
+          {/* Top Subtle Spacer */}
+          <div className="relative z-10 w-full" />
+
+          {/* Centerpiece: Eagle Clawing Soccer Ball Logo + Strict Title & Subtitle */}
+          <div className="relative z-10 flex flex-col items-center text-center my-auto max-w-2xl px-4">
+            {/* Eagle gripping soccer ball in talons logo */}
+            <div className="relative mb-5 flex items-center justify-center">
+              {assets['eagle_soccer_logo'] ? (
+                <img
+                  src={assets['eagle_soccer_logo'].src}
+                  alt="Eagle Scout"
+                  className="w-40 h-32 md:w-56 md:h-44 object-contain drop-shadow-[0_0_35px_rgba(253,185,19,0.4)] transition-transform hover:scale-105 duration-300"
+                />
+              ) : (
+                <img
+                  src="assets/images/eagle_soccer_logo.png"
+                  alt="Eagle Scout"
+                  className="w-40 h-32 md:w-56 md:h-44 object-contain drop-shadow-[0_0_35px_rgba(253,185,19,0.4)] transition-transform hover:scale-105 duration-300"
+                />
+              )}
+            </div>
+
+            {/* Title: strictly "Eagle Scout" */}
+            <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-[0.16em] md:tracking-[0.22em] text-white uppercase drop-shadow-2xl font-sans">
+              Eagle Scout
+            </h1>
+
+            {/* Subtitle: strictly "Recruit Your Way to Glory" */}
+            <p className="mt-3 text-sm sm:text-base md:text-lg font-bold tracking-[0.2em] md:tracking-[0.3em] text-emerald-400 uppercase drop-shadow-md">
+              Recruit Your Way to Glory
+            </p>
+          </div>
+
+          {/* Bottom Prompt: Retain "PRESS ANY KEY, CLICK, OR PRESS (A) TO CONTINUE" */}
+          <div className="relative z-10 flex flex-col items-center gap-3">
+            <div className="flex items-center gap-2.5 px-7 py-3 rounded-full bg-black/60 border border-emerald-500/50 backdrop-blur-md shadow-[0_0_20px_rgba(0,135,81,0.3)] text-emerald-300 text-xs md:text-sm font-bold tracking-[0.18em] uppercase animate-pulse">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm" />
+              <span>PRESS ANY KEY, CLICK, OR PRESS (A) TO CONTINUE</span>
+            </div>
+            <div className="text-[10px] text-slate-400 font-mono tracking-wider">
+              Xbox: (A) / Start • Keyboard: Any Key • Controller D-Pad Active
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* FULL-BLEED NATION SELECTION SCREEN (OVERHAULED VISUAL PRESENTATION) */}
+      {isNationSelectOpen && (
+        <div
+          role="dialog"
+          data-modal="true"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#030712] via-[#061224] to-[#02050e] text-white p-4 sm:p-6 md:p-10 select-none">
+          {/* Subtle Ambient Radial Lighting for both federations */}
+          <div className="absolute inset-0 pointer-events-none opacity-40 bg-[radial-gradient(ellipse_at_25%_50%,rgba(0,135,81,0.35)_0%,transparent_60%),radial-gradient(ellipse_at_75%_50%,rgba(37,99,235,0.35)_0%,transparent_60%)]" />
+
+          {/* Top Header */}
+          <div className="relative z-10 w-full flex flex-col items-center text-center max-w-3xl mx-auto pt-2 pb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-yellow-300 text-[11px] font-mono font-bold tracking-widest uppercase mb-2 shadow-sm">
+              <Trophy size={13} className="text-yellow-400" />
+              <span>International Football Command • 2026</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-wide text-white uppercase drop-shadow-xl">
+              Choose Your Nation
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-300 font-medium tracking-wide mt-1.5 max-w-md">
+              Select your federation to begin your international management journey.
+            </p>
+          </div>
+
+          {/* Grand Full-Bleed 2-Card Selection Stage */}
+          <div className="relative z-10 w-full max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 my-auto py-2 items-stretch">
+            {/* Card 1: NIGERIA */}
+            <div className="group rounded-3xl p-6 sm:p-8 flex flex-col justify-between items-center text-center border-2 border-emerald-500/80 hover:border-emerald-300 bg-gradient-to-b from-[#00381e]/90 via-[#012213]/90 to-[#000f07]/95 shadow-[0_0_50px_rgba(0,135,81,0.3)] transition-all duration-300 hover:scale-[1.01] relative overflow-hidden">
+              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_25%,rgba(0,135,81,0.35)_0%,transparent_70%)]" />
+              
+              <div className="relative z-10 flex flex-col items-center w-full">
+                {/* Emblem Seal */}
+                <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full border-4 border-yellow-400/90 bg-emerald-950 shadow-2xl flex items-center justify-center p-2 mb-4 group-hover:scale-105 transition-transform duration-300 ring-4 ring-emerald-500/40">
+                  <span className="text-5xl sm:text-6xl md:text-7xl filter drop-shadow-lg">🇳🇬</span>
+                </div>
+
+                {/* Crisp Titles */}
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-wider text-white uppercase drop-shadow-md">
+                  NIGERIA
+                </h2>
+                <div className="text-xs sm:text-sm font-black tracking-[0.25em] text-emerald-400 uppercase mt-1">
+                  Super Eagles
+                </div>
+
+                {/* Brief, Elegant 1-Sentence Tagline */}
+                <p className="text-xs sm:text-sm text-emerald-100/90 font-medium leading-relaxed mt-4 max-w-sm">
+                  Command Africa's crown jewel with lethal attacking firepower, continental pride, and elite European dual-national scouting.
+                </p>
+              </div>
+
+              {/* Glowing Manage Nigeria Button */}
+              <div className="relative z-10 w-full mt-6">
+                <button
+                  onClick={() => {
+                    gameAudio.playConfirmSelect();
+                    switchCampaign('NIGERIA');
+                  }}
+                  autoFocus
+                  className="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-base sm:text-lg md:text-xl shadow-[0_0_30px_rgba(16,185,129,0.5)] border border-emerald-300 flex items-center justify-center gap-3 transition-all active:scale-95 group-hover:shadow-[0_0_40px_rgba(16,185,129,0.7)]">
+                  <span>Manage Nigeria</span>
+                  <span className="text-xl">🇳🇬</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Card 2: UNITED STATES */}
+            <div className="group rounded-3xl p-6 sm:p-8 flex flex-col justify-between items-center text-center border-2 border-blue-500/80 hover:border-blue-300 bg-gradient-to-b from-[#0a2355]/90 via-[#07173a]/90 to-[#020a1c]/95 shadow-[0_0_50px_rgba(37,99,235,0.3)] transition-all duration-300 hover:scale-[1.01] relative overflow-hidden">
+              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_25%,rgba(37,99,235,0.35)_0%,transparent_70%)]" />
+
+              <div className="relative z-10 flex flex-col items-center w-full">
+                {/* Emblem Seal */}
+                <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full border-4 border-yellow-400/90 bg-blue-950 shadow-2xl flex items-center justify-center p-2 mb-4 group-hover:scale-105 transition-transform duration-300 ring-4 ring-blue-500/40">
+                  <span className="text-5xl sm:text-6xl md:text-7xl filter drop-shadow-lg">🇺🇸</span>
+                </div>
+
+                {/* Crisp Titles */}
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-wider text-white uppercase drop-shadow-md">
+                  UNITED STATES
+                </h2>
+                <div className="text-xs sm:text-sm font-black tracking-[0.25em] text-blue-400 uppercase mt-1">
+                  Olympic U-23 Team
+                </div>
+
+                {/* Brief, Elegant 1-Sentence Tagline */}
+                <p className="text-xs sm:text-sm text-blue-100/90 font-medium leading-relaxed mt-4 max-w-sm">
+                  Build the Olympic golden generation under strict U-23 regulations (maximum 3 overage players) and secure generational wonderkids.
+                </p>
+              </div>
+
+              {/* Glowing Manage USA Button */}
+              <div className="relative z-10 w-full mt-6">
+                <button
+                  onClick={() => {
+                    gameAudio.playConfirmSelect();
+                    switchCampaign('USA');
+                  }}
+                  className="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 hover:from-blue-500 hover:to-red-500 text-white font-black text-base sm:text-lg md:text-xl shadow-[0_0_30px_rgba(59,130,246,0.5)] border border-blue-300 flex items-center justify-center gap-3 transition-all active:scale-95 group-hover:shadow-[0_0_40px_rgba(59,130,246,0.7)]">
+                  <span>Manage USA</span>
+                  <span className="text-xl">🇺🇸</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Controls / Cancel & Gamepad Support */}
+          <div className="relative z-10 w-full flex flex-col items-center gap-2 pt-3 pb-1">
+            {gameState.status === 'PLAYING' && (
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsNationSelectOpen(false);
+                }}
+                className="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 border border-white/10">
+                <X size={14} /> Return to Current Campaign
+              </button>
+            )}
+            <div className="text-[11px] font-mono text-slate-400">
+              Xbox: (A) Select • (B) Return • Left Stick / D-Pad: Navigate
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* GAME MENU OVERLAY */}
+      {isGameMenuOpen && (
+        <MenuOverlay tone="neutral" zIndex={60}>
+          <div
+            role="dialog"
+            data-modal="true"
+            aria-modal="true"
+            className="w-full max-w-md flex flex-col items-center bg-emerald-950 border-2 border-emerald-500 rounded-2xl p-6 m-4 shadow-2xl text-center">
+            <h2 className="text-2xl md:text-3xl font-black text-yellow-400 mb-6 tracking-wide">
+              GAME MENU
+            </h2>
+
+            <div className="w-full flex flex-col gap-3">
+              {/* Resume */}
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsGameMenuOpen(false);
+                }}
+                autoFocus
+                className="w-full min-h-[48px] bg-white text-black font-bold text-base rounded-xl hover:bg-yellow-400 transition-all flex items-center justify-center gap-2">
+                <Play size={18} /> Resume
+              </button>
+
+              {/* Audio Controls */}
+              <div className="grid grid-cols-2 gap-2 my-1">
+                <button
+                  onClick={() => {
+                    const newMuted = gameAudio.toggleMute();
+                    setIsSfxMuted(newMuted);
+                  }}
+                  className={`min-h-[48px] py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-all ${
+                    isSfxMuted
+                      ? 'bg-red-950 text-red-300 border-red-800'
+                      : 'bg-emerald-900 text-emerald-200 border-emerald-700'
+                  }`}>
+                  {isSfxMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                  SFX: {isSfxMuted ? 'Off' : 'On'}
+                </button>
+                <button
+                  onClick={() => {
+                    setIsMusicMuted((prev) => !prev);
+                  }}
+                  className={`min-h-[48px] py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border transition-all ${
+                    isMusicMuted
+                      ? 'bg-red-950 text-red-300 border-red-800'
+                      : 'bg-emerald-900 text-emerald-200 border-emerald-700'
+                  }`}>
+                  {isMusicMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                  Music: {isMusicMuted ? 'Off' : 'On'}
+                </button>
+              </div>
+
+              {/* Switch Federation */}
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsGameMenuOpen(false);
+                  setIsNationSelectOpen(true);
+                }}
+                className="w-full min-h-[48px] bg-gradient-to-r from-emerald-800 to-blue-900 hover:from-emerald-700 hover:to-blue-800 text-white font-bold text-sm rounded-xl border border-white/30 transition-all flex items-center justify-center gap-2">
+                <Flag size={18} /> Switch Federation (Nigeria 🇳🇬 / USA 🇺🇸)
+              </button>
+
+              {/* Trigger Dilemma Manually */}
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsGameMenuOpen(false);
+                  triggerOfficeDilemma();
+                }}
+                className="w-full min-h-[48px] bg-emerald-900/80 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl border border-emerald-700/80 transition-all flex items-center justify-center gap-2">
+                <MessageSquare size={18} /> Confrontation / Office Dilemma
+              </button>
+
+              {/* How To Play */}
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsHowToPlayOpen(true);
+                }}
+                className="w-full min-h-[48px] bg-emerald-900/80 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl border border-emerald-700/80 transition-all flex items-center justify-center gap-2">
+                <HelpCircle size={18} /> How to Play
+              </button>
+
+              {/* Restart Campaign */}
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  initGame();
+                }}
+                className="w-full min-h-[48px] bg-emerald-900/80 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl border border-emerald-700/80 transition-all flex items-center justify-center gap-2">
+                <RotateCw size={18} /> Restart Campaign
+              </button>
+
+              {/* Quit to Start */}
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsGameMenuOpen(false);
+                  setGameState((prev) => ({...prev, status: 'START'}));
+                }}
+                className="w-full min-h-[48px] bg-red-950 hover:bg-red-900 text-red-200 font-bold text-sm rounded-xl border border-red-800 transition-all flex items-center justify-center gap-2">
+                <X size={18} /> Quit to Title
+              </button>
+            </div>
+          </div>
+        </MenuOverlay>
+      )}
+
+      {/* HOW TO PLAY MODAL */}
+      {isHowToPlayOpen && (
+        <MenuOverlay tone="neutral" zIndex={70}>
+          <div
+            role="dialog"
+            data-modal="true"
+            aria-modal="true"
+            className="w-full max-w-lg bg-slate-900 border-2 border-emerald-400 rounded-3xl p-6 shadow-2xl text-left flex flex-col gap-4">
+            <div className="flex items-center justify-between border-b border-slate-700 pb-3">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="text-yellow-400" size={22} />
+                <h3 className="text-xl font-black text-white">How To Play</h3>
+              </div>
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsHowToPlayOpen(false);
+                }}
+                className="min-h-[48px] min-w-[48px] flex items-center justify-center text-slate-400 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div
+              className="space-y-3 text-xs md:text-sm text-slate-200 leading-relaxed overflow-y-auto max-h-[60vh] pr-2 overscroll-contain"
+              style={{ overscrollBehavior: 'contain' }}>
+              <p>
+                <strong>1. Winning Objective:</strong> Boost {currentFederation === 'USA' ? "Team USA's Olympic" : "Nigeria's"} 4-3-3
+                Starting XI average rating to <strong>{targetRating.toFixed(1)} OVR</strong>{' '}
+                by scouting dual-national prospects and simulating international fixtures.
+              </p>
+              <p>
+                <strong>2. Realistic 3-Stage Negotiations:</strong> Each meeting progresses through 3 structured rounds:
+                <br />• <strong>Round 1 (Pitch &amp; Tactical Fit):</strong> Present tailored tactical analysis matching the prospect's real position and club film, leverage national platform visibility, or deploy shared club teammate chemistry!
+                <br />• <strong>Round 2 (Demands &amp; Roster Stakes):</strong> Address playing time and squad hierarchy with honesty and merit. Offering a vacant kit number builds prestige, but stripping an active star's jersey causes dressing room outrage!
+                <br />• <strong>Round 3 (The Verdict):</strong> Elite prospects ({currentFederation === 'USA' ? 'Brandon Nozawa, Luca Koleosho, Noa Ojea, Leonard Prescott' : 'Noah Atubolu, Samu Aghehowa, Honest Ahanor, Ethan Nwaneri'}) resist immediate signing—they demand manager credibility (winning friendlies against global contenders) before committing!
+              </p>
+              <p>
+                <strong>3. Goalkeeper Stamina Engine &amp; Outfield Fitness:</strong> Goalkeepers expend drastically lower match physical exertion than outfield runners (~85% fatigue reduction)—a keeper starting at 100% loses only ~1-2% stamina per match and easily stays in the <strong>Green fitness tier (&gt;= 80%) for 10+ consecutive fixtures!</strong> For outfielders, stamina drain scales inversely with OVR, and 80+ OVR stars starting at 100% are guaranteed to stay in the Green tier for the next match.
+              </p>
+              <p>
+                <strong>4. Strict 26-Man Tournament Squad &amp; Standby Pool:</strong> The active tournament roster strictly holds <strong>ONLY 26 players</strong> (11 Starters + 9 Bench + 6 Reserves). Any additional committed players are placed on the <strong>Standby / Cut-List</strong> pool.
+              </p>
+              <p>
+                <strong>5. "Ruffling Feathers" &amp; Hierarchy Rule:</strong> Omitting high-reputation stars (75+ OVR) or recruits with broken promises causes discontent. Low-rated Nigerian players (&lt;75 OVR) are grateful to be in camp and will not complain unless a promise was broken. Unlocked players (&lt;3 caps) on Standby face acute risk of defecting!
+              </p>
+              <p>
+                <strong>6. Elite Target Noah Atubolu:</strong> 23-year-old Bundesliga star Noah Atubolu (81 OVR, 89 Potential) starts in goal for Germany in friendlies if unrecruited. Signing him solves Nigeria's goalkeeping puzzle for the next decade!
+              </p>
+              <p>
+                <strong>7. Dedicated Modern-Vector Player Portraits:</strong> All squad members and dual-national targets feature dedicated modern-vector player dossiers (Staff, Ojea, Sanchez, Ruffin, Koleosho, and Emenalo).
+              </p>
+              <p>
+                <strong>8. Club Teammate Chemistry Leverage:</strong> When a recruit prospect shares a club with a player already in your squad (e.g. Nwaneri &amp; Chukwuemeka at Borussia Dortmund, Tosin &amp; Olusesi at Tottenham, or Crystal Palace, Everton, and Brentford connections), you can deploy exclusive Club Teammate Leverage during negotiations to bypass high skepticism and win them over!
+              </p>
+            </div>
+
+            <button
+              onClick={() => {
+                gameAudio.playCrispClick();
+                setIsHowToPlayOpen(false);
+              }}
+              autoFocus
+              className="w-full min-h-[48px] bg-emerald-500 hover:bg-emerald-400 text-black font-black text-base rounded-xl transition-all">
+              Got It
+            </button>
+          </div>
+        </MenuOverlay>
+      )}
+
+      {/* GAME OVER SCREEN */}
+      {gameState.status === 'GAME_OVER' && (
+        <Overlay
+          title="CAMPAIGN EXHAUSTED"
+          description={`Final Starting XI Rating: ${squadRating.toFixed(
+            1,
+          )} / ${targetRating.toFixed(1)} Target.`}
+          actionLabel="TRY AGAIN"
+          onAction={initGame}
+          icon={<RotateCw size={24} />}
+          tone="danger"
+        />
+      )}
+
+      {/* VICTORY SCREEN */}
+      {gameState.status === 'VICTORY' && (
+        <Overlay
+          title={currentFederation === 'USA' ? 'USA OLYMPIC GOLD ASSEMBLED!' : 'NIGERIAN DYNASTY ASSEMBLED!'}
+          description={
+            currentFederation === 'USA'
+              ? `Olympic Gold Target ${targetRating.toFixed(1)} Squad OVR Achieved! Team USA claims Olympic Gold in soccer!`
+              : `Target ${targetRating.toFixed(1)} Squad OVR Achieved! Nigeria is crowned world #1 football powerhouse!`
+          }
+          actionLabel={currentFederation === 'USA' ? 'START NEW OLYMPIC RUN' : 'START NEW DYNASTY'}
+          onAction={initGame}
+          icon={<Trophy size={24} />}
+          tone="victory"
+        />
+      )}
+
+      {/* GAMEPAD CONNECTION TOAST NOTIFICATION */}
+      {showGamepadToast && (
+        <div
+          role="status"
+          className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-gradient-to-r from-emerald-950 via-slate-900 to-black border-2 border-emerald-400 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 animate-bounce backdrop-blur-md">
+          <div className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-yellow-400 shrink-0">
+            <Gamepad size={18} />
+          </div>
+          <div>
+            <div className="text-xs font-black text-white flex items-center gap-1.5">
+              <span>🎮 GameSir / Xbox Controller Connected</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            </div>
+            <div className="text-[10px] text-emerald-300 font-mono truncate max-w-xs">
+              {gamepadName}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* GAMEPAD ON-SCREEN QUICK PROMPT HINTS HUD */}
+      {isGamepadConnected && (
+        <aside
+          aria-label="Controller Prompts"
+          className="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 bg-black/90 border border-emerald-500/80 px-4 py-1.5 rounded-full shadow-2xl backdrop-blur-md flex items-center gap-3 text-[11px] font-bold text-white select-none pointer-events-none">
+          <div className="flex items-center gap-1.5 text-emerald-400 font-extrabold pr-1.5 border-r border-emerald-800">
+            <Gamepad size={14} className="text-yellow-400" />
+            <span className="hidden sm:inline">GameSir/Xbox</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-4 h-4 rounded-full bg-emerald-500 text-black flex items-center justify-center text-[10px] font-black shadow">A</span>
+            <span className="text-[10px] font-mono text-emerald-300">/ R3</span>
+            <span className="hidden xs:inline">Select</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[10px] font-black shadow">B</span>
+            <span className="hidden xs:inline">Back</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-mono text-[9px] font-black">START</span>
+            <span>Full</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-yellow-300 font-mono text-[9px] font-black">LB/RB</span>
+            <span className="hidden xs:inline">Tabs</span>
+          </div>
+          <div className="hidden sm:flex items-center gap-1">
+            <span className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-emerald-300 font-mono text-[9px] font-black">D-Pad / LS</span>
+            <span>Navigate</span>
+          </div>
+        </aside>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,86 @@
+{
+  "schema": [
+    {
+      "name": "targetSquadRating",
+      "type": "number",
+      "label": "Target Squad Rating",
+      "default": 92.0,
+      "min": 86.0,
+      "max": 95.0,
+      "step": 0.5
+    },
+    {
+      "name": "startingSquadRating",
+      "type": "number",
+      "label": "Starting Squad Rating",
+      "default": 82.0,
+      "min": 78.0,
+      "max": 86.0,
+      "step": 0.5
+    },
+    {
+      "name": "maxWeeks",
+      "type": "number",
+      "label": "Max Scouting Weeks",
+      "default": 14,
+      "min": 8,
+      "max": 20,
+      "step": 1
+    },
+    {
+      "name": "rivalCommitRiskRate",
+      "type": "number",
+      "label": "Rival Commit Risk %",
+      "default": 25,
+      "min": 10,
+      "max": 50,
+      "step": 5
+    },
+    {
+      "name": "jerseyBonusLeverage",
+      "type": "number",
+      "label": "Jersey Bonus Leverage",
+      "default": 20,
+      "min": 5,
+      "max": 40,
+      "step": 5
+    },
+    {
+      "name": "initialNegotiationBudget",
+      "type": "number",
+      "label": "Scouting Budget (Points)",
+      "default": 120,
+      "min": 60,
+      "max": 200,
+      "step": 10
+    },
+    {
+      "name": "defaultMusicVolume",
+      "type": "number",
+      "label": "Default Music Volume",
+      "default": 0.6,
+      "min": 0,
+      "max": 1,
+      "step": 0.1
+    },
+    {
+      "name": "defaultSfxVolume",
+      "type": "number",
+      "label": "Default SFX Volume",
+      "default": 0.8,
+      "min": 0,
+      "max": 1,
+      "step": 0.1
+    }
+  ],
+  "values": {
+    "targetSquadRating": 88.0,
+    "startingSquadRating": 78.5,
+    "maxWeeks": 14,
+    "rivalCommitRiskRate": 25,
+    "jerseyBonusLeverage": 20,
+    "initialNegotiationBudget": 120,
+    "defaultMusicVolume": 0.6,
+    "defaultSfxVolume": 0.8
+  }
+}
