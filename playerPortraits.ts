@@ -137,9 +137,23 @@ export function getCardTier(ovr: number): CardTier {
   return 'bronze';
 }
 
+/**
+ * Classic FIFA rarity bands inside each colour tier.
+ * Rare/shiny versions are the higher-rated cards within their tier:
+ * bronze 60-64, silver 70-74, gold 80+.
+ */
+export function isRareCard(ovr: number): boolean {
+  const tier = getCardTier(ovr);
+  if (tier === 'gold') return ovr >= 80;
+  if (tier === 'silver') return ovr >= 70;
+  return ovr >= 60;
+}
+
 export interface CardTheme {
   tier: CardTier;
   tierLabel: string;
+  isRare: boolean;
+  rarityLabel: string;
   background: string;
   borderColor: string;
   inkColor: string;
@@ -149,54 +163,141 @@ export interface CardTheme {
   circleBorder: string;
   badgeBg: string;
   badgeText: string;
+  sheen: string;
+  glow: string;
 }
 
 export function getCardTheme(ovr: number): CardTheme {
   const tier = getCardTier(ovr);
+  const isRare = isRareCard(ovr);
+
   if (tier === 'gold') {
-    return {
-      tier: 'gold',
-      tierLabel: 'GOLD',
-      background:
-        'linear-gradient(155deg, #f9e69b 0%, #e4c465 44%, #c79a35 100%)',
-      borderColor: 'rgba(253, 236, 166, 0.95)',
-      inkColor: '#251a04',
-      mutedInkColor: '#694e14',
-      dividerColor: 'rgba(58, 42, 7, 0.22)',
-      circleBg: 'radial-gradient(circle at 50% 42%, rgba(255,248,220,0.45) 0%, rgba(120,86,12,0.16) 100%)',
-      circleBorder: 'rgba(84, 60, 10, 0.28)',
-      badgeBg: 'rgba(37, 26, 4, 0.14)',
-      badgeText: '#251a04',
-    };
+    return isRare
+      ? {
+          tier: 'gold',
+          tierLabel: 'GOLD',
+          isRare: true,
+          rarityLabel: 'RARE GOLD',
+          background:
+            'linear-gradient(155deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 26%), linear-gradient(115deg, #fff6b0 0%, #f7d75e 26%, #c99a2b 52%, #ffe993 74%, #a97819 100%)',
+          borderColor: 'rgba(255, 248, 196, 1)',
+          inkColor: '#251a04',
+          mutedInkColor: '#6b4c0d',
+          dividerColor: 'rgba(58, 42, 7, 0.24)',
+          circleBg:
+            'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.65) 0%, rgba(181,130,22,0.22) 100%)',
+          circleBorder: 'rgba(255, 250, 210, 0.75)',
+          badgeBg: 'rgba(255, 255, 255, 0.42)',
+          badgeText: '#3b2904',
+          sheen:
+            'linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.72) 48%, rgba(255,244,176,0.4) 53%, transparent 64%)',
+          glow: '0 10px 32px -8px rgba(253, 224, 71, 0.75)',
+        }
+      : {
+          tier: 'gold',
+          tierLabel: 'GOLD',
+          isRare: false,
+          rarityLabel: 'GOLD',
+          background:
+            'linear-gradient(155deg, #e7cf86 0%, #c9a84c 48%, #9c7525 100%)',
+          borderColor: 'rgba(242, 219, 144, 0.92)',
+          inkColor: '#251a04',
+          mutedInkColor: '#694e14',
+          dividerColor: 'rgba(58, 42, 7, 0.22)',
+          circleBg:
+            'radial-gradient(circle at 50% 42%, rgba(255,248,220,0.38) 0%, rgba(120,86,12,0.18) 100%)',
+          circleBorder: 'rgba(84, 60, 10, 0.30)',
+          badgeBg: 'rgba(37, 26, 4, 0.16)',
+          badgeText: '#251a04',
+          sheen:
+            'linear-gradient(105deg, transparent 42%, rgba(255,247,208,0.22) 50%, transparent 58%)',
+          glow: '0 10px 24px -12px rgba(190, 150, 45, 0.35)',
+        };
   }
+
   if (tier === 'silver') {
-    return {
-      tier: 'silver',
-      tierLabel: 'SILVER',
-      background:
-        'linear-gradient(155deg, #f3f6fa 0%, #cdd6e3 46%, #94a3b8 100%)',
-      borderColor: 'rgba(241, 245, 249, 0.95)',
-      inkColor: '#0f172a',
-      mutedInkColor: '#475569',
-      dividerColor: 'rgba(15, 23, 42, 0.20)',
-      circleBg: 'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.55) 0%, rgba(51,65,85,0.18) 100%)',
-      circleBorder: 'rgba(51, 65, 85, 0.28)',
-      badgeBg: 'rgba(15, 23, 42, 0.12)',
-      badgeText: '#0f172a',
-    };
+    return isRare
+      ? {
+          tier: 'silver',
+          tierLabel: 'SILVER',
+          isRare: true,
+          rarityLabel: 'RARE SILVER',
+          background:
+            'linear-gradient(155deg, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 26%), linear-gradient(115deg, #ffffff 0%, #dbeafe 28%, #94a3b8 54%, #e2e8f0 76%, #64748b 100%)',
+          borderColor: 'rgba(255, 255, 255, 1)',
+          inkColor: '#0f172a',
+          mutedInkColor: '#475569',
+          dividerColor: 'rgba(15, 23, 42, 0.22)',
+          circleBg:
+            'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.8) 0%, rgba(71,85,105,0.2) 100%)',
+          circleBorder: 'rgba(255, 255, 255, 0.85)',
+          badgeBg: 'rgba(255, 255, 255, 0.55)',
+          badgeText: '#0f172a',
+          sheen:
+            'linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.85) 48%, rgba(191,219,254,0.45) 53%, transparent 64%)',
+          glow: '0 10px 32px -8px rgba(186, 230, 253, 0.8)',
+        }
+      : {
+          tier: 'silver',
+          tierLabel: 'SILVER',
+          isRare: false,
+          rarityLabel: 'SILVER',
+          background:
+            'linear-gradient(155deg, #d7dde7 0%, #aab4c4 48%, #788498 100%)',
+          borderColor: 'rgba(224, 231, 240, 0.92)',
+          inkColor: '#0f172a',
+          mutedInkColor: '#475569',
+          dividerColor: 'rgba(15, 23, 42, 0.20)',
+          circleBg:
+            'radial-gradient(circle at 50% 42%, rgba(255,255,255,0.5) 0%, rgba(51,65,85,0.2) 100%)',
+          circleBorder: 'rgba(51, 65, 85, 0.32)',
+          badgeBg: 'rgba(15, 23, 42, 0.14)',
+          badgeText: '#0f172a',
+          sheen:
+            'linear-gradient(105deg, transparent 42%, rgba(255,255,255,0.28) 50%, transparent 58%)',
+          glow: '0 10px 24px -12px rgba(100, 116, 139, 0.4)',
+        };
   }
-  return {
-    tier: 'bronze',
-    tierLabel: 'BRONZE',
-    background:
-      'linear-gradient(155deg, #ebb88f 0%, #bf7f50 46%, #8e532b 100%)',
-    borderColor: 'rgba(242, 198, 162, 0.9)',
-    inkColor: '#221005',
-    mutedInkColor: '#5c2f13',
-    dividerColor: 'rgba(34, 16, 5, 0.22)',
-    circleBg: 'radial-gradient(circle at 50% 42%, rgba(255,232,214,0.42) 0%, rgba(68,31,10,0.20) 100%)',
-    circleBorder: 'rgba(68, 31, 10, 0.30)',
-    badgeBg: 'rgba(34, 16, 5, 0.14)',
-    badgeText: '#221005',
-  };
+
+  return isRare
+    ? {
+        tier: 'bronze',
+        tierLabel: 'BRONZE',
+        isRare: true,
+        rarityLabel: 'RARE BRONZE',
+        background:
+          'linear-gradient(155deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0) 26%), linear-gradient(115deg, #ffd0a2 0%, #d9915a 28%, #8e532b 54%, #e0a26e 76%, #6f3b1b 100%)',
+        borderColor: 'rgba(255, 218, 185, 1)',
+        inkColor: '#221005',
+        mutedInkColor: '#5c2f13',
+        dividerColor: 'rgba(34, 16, 5, 0.24)',
+        circleBg:
+          'radial-gradient(circle at 50% 42%, rgba(255,235,215,0.65) 0%, rgba(107,54,20,0.24) 100%)',
+        circleBorder: 'rgba(255, 218, 185, 0.75)',
+        badgeBg: 'rgba(255, 255, 255, 0.38)',
+        badgeText: '#331704',
+        sheen:
+          'linear-gradient(105deg, transparent 38%, rgba(255,235,213,0.78) 48%, rgba(253,186,116,0.42) 53%, transparent 64%)',
+        glow: '0 10px 32px -8px rgba(251, 146, 60, 0.7)',
+      }
+    : {
+        tier: 'bronze',
+        tierLabel: 'BRONZE',
+        isRare: false,
+        rarityLabel: 'BRONZE',
+        background:
+          'linear-gradient(155deg, #c08f68 0%, #9a6540 48%, #6b3d1f 100%)',
+        borderColor: 'rgba(214, 168, 126, 0.9)',
+        inkColor: '#221005',
+        mutedInkColor: '#5c2f13',
+        dividerColor: 'rgba(34, 16, 5, 0.22)',
+        circleBg:
+          'radial-gradient(circle at 50% 42%, rgba(255,232,214,0.36) 0%, rgba(68,31,10,0.22) 100%)',
+        circleBorder: 'rgba(68, 31, 10, 0.34)',
+        badgeBg: 'rgba(34, 16, 5, 0.16)',
+        badgeText: '#221005',
+        sheen:
+          'linear-gradient(105deg, transparent 42%, rgba(255,232,214,0.2) 50%, transparent 58%)',
+        glow: '0 10px 24px -12px rgba(120, 65, 30, 0.4)',
+      };
 }

@@ -713,6 +713,7 @@ export function FifaPitchCard({
   currentFederation,
   isSelected,
   onClick,
+  onBio,
 }: {
   player: {
     id: string;
@@ -737,6 +738,7 @@ export function FifaPitchCard({
   currentFederation: 'Nigeria' | 'USA';
   isSelected: boolean;
   onClick: () => void;
+  onBio?: () => void;
 }) {
   const theme = getCardTheme(player.ovr);
   const isInjured = Boolean(player.injuryWeeks && player.injuryWeeks > 0);
@@ -745,20 +747,34 @@ export function FifaPitchCard({
   return (
     <button
       onClick={onClick}
+      onContextMenu={(event) => {
+        if (!onBio) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onBio();
+      }}
       style={{
         background: theme.background,
         borderColor: isSelected ? '#ffffff' : isInjured ? '#ef4444' : theme.borderColor,
         color: theme.inkColor,
+        boxShadow: isSelected
+          ? '0 0 24px rgba(255,255,255,0.9)'
+          : isInjured
+          ? undefined
+          : theme.glow,
       }}
-      className={`relative w-[92px] sm:w-[106px] md:w-[116px] rounded-xl border-2 px-1.5 pt-1.5 pb-1.5 flex flex-col items-stretch text-left transition-all active:scale-95 shadow-xl overflow-hidden ${
+      className={`relative w-[92px] sm:w-[106px] md:w-[116px] rounded-xl border-2 px-1.5 pt-1.5 pb-1.5 flex flex-col items-stretch text-left transition-all active:scale-95 overflow-hidden ${
         isSelected
-          ? 'scale-105 ring-4 ring-white shadow-[0_0_24px_rgba(255,255,255,0.9)] z-20'
+          ? 'scale-105 ring-4 ring-white z-20'
           : isInjured
           ? 'ring-2 ring-red-500/80'
           : 'hover:-translate-y-0.5 hover:shadow-2xl'
       }`}>
-      {/* Subtle top metallic sheen */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/30 to-transparent" />
+      {/* Metallic sheen: subtle on regular cards, animated holographic on rare cards */}
+      <div
+        className={`pointer-events-none absolute inset-y-0 left-[-50%] w-[200%] ${theme.isRare ? 'fifa-card-sheen' : ''}`}
+        style={{background: theme.sheen, opacity: theme.isRare ? 0.6 : 0.22}}
+      />
 
       {/* Top Section: OVR + Position (left), Circular Headshot (center), Potential (lower-right) */}
       <div className="relative z-10 flex items-center justify-between gap-0.5">
@@ -834,22 +850,32 @@ export function FifaPitchCard({
         />
       </div>
 
-      {/* Status Badges (USA Overage / Cap-Lock Risk) */}
-      {((currentFederation === 'USA' && (player.isOverage || player.age > 23)) ||
-        !player.isCapLocked) && (
-        <div className="relative z-10 flex items-center justify-center gap-1 mt-1 flex-wrap">
-          {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
-            <span className="text-[7px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 rounded shadow-sm">
-              24+
-            </span>
-          )}
-          {!player.isCapLocked && (
-            <span className="text-[7px] font-black text-red-200 bg-red-950/95 border border-red-500/80 px-1 rounded flex items-center gap-0.5 animate-pulse">
-              <Unlock size={7} /> {player.caps || 0}/3
-            </span>
-          )}
-        </div>
-      )}
+      {/* Tier / Status Badges (Regular vs Rare, USA Overage, Cap-Lock Risk) */}
+      <div className="relative z-10 flex items-center justify-center gap-1 mt-1 flex-wrap">
+        <span
+          className={`text-[7px] font-black uppercase px-1 rounded border flex items-center gap-0.5 ${
+            theme.isRare ? 'shadow-[0_0_8px_rgba(255,255,255,0.7)]' : 'opacity-90'
+          }`}
+          style={{
+            background: theme.isRare ? 'rgba(255,255,255,0.42)' : theme.badgeBg,
+            color: theme.badgeText,
+            borderColor: theme.isRare ? 'rgba(255,255,255,0.85)' : theme.dividerColor,
+          }}
+          title={theme.isRare ? 'Shiny/rare card (higher rating within tier)' : 'Regular card'}>
+          {theme.isRare && <Sparkles size={7} />}
+          {theme.rarityLabel}
+        </span>
+        {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
+          <span className="text-[7px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 rounded shadow-sm">
+            24+
+          </span>
+        )}
+        {!player.isCapLocked && (
+          <span className="text-[7px] font-black text-red-200 bg-red-950/95 border border-red-500/80 px-1 rounded flex items-center gap-0.5 animate-pulse">
+            <Unlock size={7} /> {player.caps || 0}/3
+          </span>
+        )}
+      </div>
     </button>
   );
 }
@@ -864,6 +890,7 @@ export function FifaRosterCard({
   currentFederation,
   isSelected,
   onSelect,
+  onBio,
   footer,
   extraBadges,
 }: {
@@ -890,6 +917,7 @@ export function FifaRosterCard({
   currentFederation: 'Nigeria' | 'USA';
   isSelected: boolean;
   onSelect: () => void;
+  onBio?: () => void;
   footer?: React.ReactNode;
   extraBadges?: React.ReactNode;
 }) {
@@ -903,17 +931,33 @@ export function FifaRosterCard({
         background: theme.background,
         borderColor: isSelected ? '#ffffff' : isInjured ? '#ef4444' : theme.borderColor,
         color: theme.inkColor,
+        boxShadow: isSelected
+          ? '0 0 20px rgba(255,255,255,0.8)'
+          : isInjured
+          ? undefined
+          : theme.glow,
       }}
-      className={`relative rounded-xl border-2 flex flex-col justify-between overflow-hidden transition-all shadow-lg ${
+      className={`relative rounded-xl border-2 flex flex-col justify-between overflow-hidden transition-all ${
         isSelected
-          ? 'ring-4 ring-white scale-[1.02] shadow-[0_0_20px_rgba(255,255,255,0.8)]'
+          ? 'ring-4 ring-white scale-[1.02]'
           : isInjured
           ? 'ring-2 ring-red-500/80'
           : 'hover:-translate-y-0.5 hover:shadow-xl'
       }`}>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
+      <div
+        className={`pointer-events-none absolute inset-y-0 left-[-50%] w-[200%] ${theme.isRare ? 'fifa-card-sheen' : ''}`}
+        style={{background: theme.sheen, opacity: theme.isRare ? 0.6 : 0.2}}
+      />
 
-      <button onClick={onSelect} className="relative z-10 w-full text-left p-2.5">
+      <button
+        onClick={onSelect}
+        onContextMenu={(event) => {
+          if (!onBio) return;
+          event.preventDefault();
+          event.stopPropagation();
+          onBio();
+        }}
+        className="relative z-10 w-full text-left p-2.5">
         {/* Top Row: OVR + Position + Circular Portrait + Potential + Role Tag */}
         <div className="flex items-center gap-2.5">
           {/* OVR & Position */}
@@ -998,22 +1042,38 @@ export function FifaRosterCard({
           inkColor={theme.inkColor}
         />
 
-        {/* Status Badges */}
-        {((currentFederation === 'USA' && (player.isOverage || player.age > 23)) ||
-          !player.isCapLocked) && (
-          <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-            {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
-              <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm">
-                OVERAGE [24+]
-              </span>
-            )}
-            {!player.isCapLocked && (
-              <span className="text-[8px] font-black text-red-200 bg-red-950/90 border border-red-500/80 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-                <Unlock size={8} /> {player.caps || 0}/3 Caps
-              </span>
-            )}
-          </div>
-        )}
+        {/* Tier / Status Badges */}
+        <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+          <span
+            className={`text-[8px] font-black uppercase px-1.5 py-0.5 rounded border flex items-center gap-0.5 ${
+              theme.isRare ? 'shadow-[0_0_8px_rgba(255,255,255,0.7)]' : 'opacity-90'
+            }`}
+            style={{
+              background: theme.isRare ? 'rgba(255,255,255,0.42)' : theme.badgeBg,
+              color: theme.badgeText,
+              borderColor: theme.isRare
+                ? 'rgba(255,255,255,0.85)'
+                : theme.dividerColor,
+            }}
+            title={
+              theme.isRare
+                ? 'Shiny/rare card (higher rating within tier)'
+                : 'Regular card'
+            }>
+            {theme.isRare && <Sparkles size={8} />}
+            {theme.rarityLabel}
+          </span>
+          {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
+            <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm">
+              OVERAGE [24+]
+            </span>
+          )}
+          {!player.isCapLocked && (
+            <span className="text-[8px] font-black text-red-200 bg-red-950/90 border border-red-500/80 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+              <Unlock size={8} /> {player.caps || 0}/3 Caps
+            </span>
+          )}
+        </div>
 
         {extraBadges}
       </button>
@@ -1210,9 +1270,206 @@ export interface PlayerData {
   injuryWeeks?: number; // 0 = fit, 1-3 = matches sidelined
   injuryName?: string;
   promisedMinutes?: boolean;
+  alternatePositions?: string[];
+  unhappyWeeks?: number;
+  isNationalityWithdrawn?: boolean;
   assetKey?: string;
   customImage?: string;
   isOverage?: boolean;
+}
+
+// ===========================================================================
+// PLAYER MORALE & BIO HELPERS
+// ===========================================================================
+export type MoraleState = 'happy' | 'content' | 'eager' | 'upset';
+
+export interface MoraleContext {
+  squadRating: number;
+  targetRating: number;
+  isStarter: boolean;
+  isBench: boolean;
+  teamOverperforming: boolean;
+}
+
+export const MORALE_META: Record<
+  MoraleState,
+  {label: string; description: string; tone: string; barColor: string}
+> = {
+  happy: {
+    label: 'Happy',
+    description: 'Thriving with their current role and minutes.',
+    tone: 'text-emerald-300 bg-emerald-950/85 border-emerald-500/70',
+    barColor: '#34d399',
+  },
+  content: {
+    label: 'Content',
+    description: 'Settled and satisfied with the squad situation.',
+    tone: 'text-sky-200 bg-sky-950/85 border-sky-500/70',
+    barColor: '#38bdf8',
+  },
+  eager: {
+    label: 'Eager',
+    description: 'Impatient for a bigger opportunity.',
+    tone: 'text-amber-200 bg-amber-950/85 border-amber-500/70',
+    barColor: '#fbbf24',
+  },
+  upset: {
+    label: 'Upset',
+    description: 'Frustrated with role, minutes, or an unkept promise.',
+    tone: 'text-red-200 bg-red-950/85 border-red-500/70',
+    barColor: '#f87171',
+  },
+};
+
+export function getMoraleState(
+  player: PlayerData,
+  context: MoraleContext,
+): MoraleState {
+  if (player.isNationalityWithdrawn) return 'upset';
+
+  // Unkept promises and obvious omissions are the strongest upset triggers.
+  if (!context.isStarter && player.promisedMinutes) return 'upset';
+  if (
+    !context.isStarter &&
+    player.ovr >= context.squadRating - 0.5 &&
+    player.morale < 82
+  ) {
+    return 'upset';
+  }
+
+  // Regular minutes below the squad average, or overachievement in the right role.
+  if (
+    context.isStarter &&
+    player.ovr < context.squadRating - 1.5 &&
+    player.morale >= 62
+  ) {
+    return 'happy';
+  }
+  if (context.isStarter && context.teamOverperforming && player.morale >= 62) {
+    return 'happy';
+  }
+
+  // High-potential bench players are waiting eagerly for their chance.
+  if (
+    context.isBench &&
+    !context.isStarter &&
+    player.potential > context.squadRating &&
+    player.morale >= 50
+  ) {
+    return 'eager';
+  }
+
+  if (player.morale < 48) return 'upset';
+  return 'content';
+}
+
+export function getMoraleReason(
+  player: PlayerData,
+  context: MoraleContext,
+  state: MoraleState,
+): string {
+  if (player.isNationalityWithdrawn) {
+    return 'Prolonged unhappiness has led them to withdraw interest in representing this nation.';
+  }
+  if (!context.isStarter && player.promisedMinutes) {
+    return 'They were promised regular minutes and that promise has not been kept.';
+  }
+  if (!context.isStarter && player.ovr >= context.squadRating - 0.5) {
+    return 'Their quality is at or above the squad average, so they expect to be playing.';
+  }
+  if (context.isStarter && player.ovr < context.squadRating - 1.5) {
+    return 'Getting regular minutes while rated below the squad average — they value the opportunity.';
+  }
+  if (context.isStarter && context.teamOverperforming) {
+    return 'Playing their role regularly while the team is exceeding expectations.';
+  }
+  if (state === 'eager') {
+    return 'Their potential is higher than the current squad average and they are ready for a chance.';
+  }
+  if (state === 'upset') {
+    return 'Low morale from lost minutes or recent tension in camp.';
+  }
+  return 'The squad is in a good place and they are content with their role.';
+}
+
+const DEFAULT_ALTERNATE_POSITIONS: Record<PlayerData['position'], string[]> = {
+  GK: [],
+  LB: ['CB', 'RB'],
+  CB: ['LB', 'RB'],
+  RB: ['LB', 'CB'],
+  CDM: ['CM', 'CB'],
+  CM: ['CDM'],
+  LW: ['RW', 'ST'],
+  ST: ['LW', 'RW'],
+  RW: ['LW', 'ST'],
+};
+
+export function getAlternatePositions(
+  player: Pick<PlayerData, 'position' | 'alternatePositions'>,
+): string[] {
+  if (player.alternatePositions && player.alternatePositions.length > 0) {
+    return player.alternatePositions;
+  }
+  return DEFAULT_ALTERNATE_POSITIONS[player.position] || [];
+}
+
+export function getConnectedCountries(
+  player: Pick<PlayerData, 'dualNations' | 'birthCountry'>,
+): string[] {
+  const countries = player.dualNations
+    .split('/')
+    .map((country) => country.trim())
+    .filter(Boolean);
+  if (
+    player.birthCountry &&
+    !countries.some(
+      (country) => country.toLowerCase() === player.birthCountry!.toLowerCase(),
+    )
+  ) {
+    countries.push(player.birthCountry);
+  }
+  return countries;
+}
+
+/** Track prolonged upset streaks for high-rated players. */
+export function applyMoraleTracking(
+  player: PlayerData,
+  context: MoraleContext,
+): PlayerData {
+  if (player.isNationalityWithdrawn) return player;
+
+  const state = getMoraleState(player, context);
+  const isHighRated = player.ovr >= 80;
+  const unhappyWeeks =
+    state === 'upset' && isHighRated ? (player.unhappyWeeks || 0) + 1 : 0;
+  const isNationalityWithdrawn = isHighRated && unhappyWeeks >= 3;
+
+  return {
+    ...player,
+    unhappyWeeks,
+    isNationalityWithdrawn: player.isNationalityWithdrawn || isNationalityWithdrawn,
+  };
+}
+
+/** Apply one weekly morale shift, then update prolonged-unhappiness tracking. */
+export function applyWeeklyMoraleChange(
+  player: PlayerData,
+  context: MoraleContext,
+): PlayerData {
+  if (player.isNationalityWithdrawn) return player;
+
+  const state = getMoraleState(player, context);
+  let morale = player.morale;
+  if (state === 'happy') morale += 5;
+  else if (state === 'eager') morale += 2;
+  else if (state === 'upset') morale -= 8;
+  else if (morale < 70) morale += 2;
+  else if (morale > 90) morale -= 1;
+
+  return applyMoraleTracking(
+    {...player, morale: Math.max(20, Math.min(100, morale))},
+    context,
+  );
 }
 
 export interface Prospect {
@@ -2720,6 +2977,9 @@ export default function App() {
   // Tactical Alert Modal State (e.g. GK Matchday Rule Block)
   const [tacticalAlert, setTacticalAlert] = useState<string | null>(null);
 
+  // Right-click player bio modal (opens from any squad card)
+  const [bioPlayer, setBioPlayer] = useState<PlayerData | null>(null);
+
   // Scouting Sort & Position Filter: Default is Highest OVR Descending ('OVR_DESC')
   const [scoutingSort, setScoutingSort] = useState<
     'OVR_DESC' | 'POT_DESC' | 'AGE_ASC' | 'STATUS'
@@ -2818,6 +3078,11 @@ export default function App() {
 
   // Dedicated Controller Back / Cancel Handler (Button B / Escape)
   const handleGamepadBack = useCallback(() => {
+    if (bioPlayer) {
+      setBioPlayer(null);
+      gameAudio.playCrispClick();
+      return;
+    }
     if (isNationSelectOpen) {
       setIsNationSelectOpen(false);
       gameAudio.playCrispClick();
@@ -2869,6 +3134,7 @@ export default function App() {
     setIsGameMenuOpen((prev) => !prev);
     gameAudio.playCrispClick();
   }, [
+    bioPlayer,
     dilemmaResolutionFeedback,
     activeDilemma,
     tacticalAlert,
@@ -3107,6 +3373,7 @@ export default function App() {
   // Auto-focus primary interactive element when any modal opens (without window scrolling)
   useEffect(() => {
     if (
+      bioPlayer ||
       activeDilemma ||
       activeProspect ||
       tacticalAlert ||
@@ -3130,6 +3397,7 @@ export default function App() {
       return () => clearTimeout(timer);
     }
   }, [
+    bioPlayer,
     activeDilemma,
     activeProspect,
     tacticalAlert,
@@ -3475,6 +3743,30 @@ export default function App() {
   const targetRating = currentFederation === 'USA' ? 81.0 : (getConfig('targetSquadRating') as number);
   const maxWeeks = getConfig('maxWeeks') as number;
 
+  // Team form drives the morale descriptions: ratings above target or a winning
+  // streak count as overperforming expectations.
+  const teamOverperforming =
+    squadRating >= targetRating ||
+    (friendlyMatchesPlayed >= 2 && friendlyWins / friendlyMatchesPlayed >= 0.6);
+
+  const makeMoraleContext = (
+    isStarter: boolean,
+    isBench: boolean,
+  ): MoraleContext => ({
+    squadRating,
+    targetRating,
+    isStarter,
+    isBench,
+    teamOverperforming,
+  });
+
+  const bioMoraleContext = bioPlayer
+    ? makeMoraleContext(
+        startingSquad.some((p) => p.id === bioPlayer.id),
+        benchSquad.some((p) => p.id === bioPlayer.id),
+      )
+    : null;
+
   useEffect(() => {
     if (gameState.status !== 'PLAYING') return;
 
@@ -3535,6 +3827,7 @@ export default function App() {
     setCelebrationProspect(null);
     setActiveDilemma(null);
     setDilemmaResolutionFeedback(null);
+    setBioPlayer(null);
     setSelectedSquadPlayerId(null);
     setMatchPhase('SETUP');
     setFullMatchResult(null);
@@ -3593,6 +3886,7 @@ export default function App() {
       setActiveProspect(null);
       setActiveDilemma(null);
       setDilemmaResolutionFeedback(null);
+      setBioPlayer(null);
       setSelectedSquadPlayerId(null);
       setMatchPhase('SETUP');
       setFullMatchResult(null);
@@ -4516,27 +4810,51 @@ export default function App() {
       };
     };
 
-    setStartingSquad((prev) => prev.map(healAndRecover));
-    setBenchSquad((prev) => prev.map(healAndRecover));
+    const previouslyWithdrawnIds = new Set(
+      [...startingSquad, ...benchSquad, ...standbySquad]
+        .filter((p) => p.isNationalityWithdrawn)
+        .map((p) => p.id),
+    );
+
+    const nextStarting = startingSquad.map((p) =>
+      applyWeeklyMoraleChange(healAndRecover(p), makeMoraleContext(true, false)),
+    );
+    const nextBench = benchSquad.map((p) =>
+      applyWeeklyMoraleChange(healAndRecover(p), makeMoraleContext(false, true)),
+    );
 
     // Morale decay for players left on the Standby cut-list
-    setStandbySquad((prev) =>
-      prev.map((p) => {
-        const healed = healAndRecover(p);
-        // Olympic selection hierarchy: Senior overage stars (age > 23) are seasoned veterans unphased by missing friendlies (-2)
-        // Young U-23 prospects fighting for Olympic spots lose significantly more morale (-14)
-        const moraleDecay =
-          currentFederation === 'USA'
-            ? (p.isOverage || p.age > 23)
-              ? 2
-              : 14
-            : 8;
-        return {
-          ...healed,
-          morale: Math.max(25, healed.morale - moraleDecay),
-        };
-      }),
+    const nextStandby = standbySquad.map((p) => {
+      const healed = healAndRecover(p);
+      // Olympic selection hierarchy: Senior overage stars (age > 23) are seasoned veterans unphased by missing friendlies (-2)
+      // Young U-23 prospects fighting for Olympic spots lose significantly more morale (-14)
+      const moraleDecay =
+        currentFederation === 'USA'
+          ? p.isOverage || p.age > 23
+            ? 2
+            : 14
+          : 8;
+      return applyMoraleTracking(
+        {...healed, morale: Math.max(25, healed.morale - moraleDecay)},
+        makeMoraleContext(false, false),
+      );
+    });
+
+    setStartingSquad(nextStarting);
+    setBenchSquad(nextBench);
+    setStandbySquad(nextStandby);
+
+    const newlyWithdrawn = [...nextStarting, ...nextBench, ...nextStandby].filter(
+      (p) => p.isNationalityWithdrawn && !previouslyWithdrawnIds.has(p.id),
     );
+    if (newlyWithdrawn.length > 0) {
+      setNewsFeed((prev) => [
+        `🚫 NATIONAL TEAM WITHDRAWAL: ${newlyWithdrawn
+          .map((p) => p.name)
+          .join(', ')} has grown unhappy for too long and is now unselectable.`,
+        ...prev.slice(0, 5),
+      ]);
+    }
 
     // Defection risk check for Standby players (<3 caps)
     const standbyAtRisk = standbySquad.find(
@@ -5093,9 +5411,21 @@ export default function App() {
     }
   };
 
+  // Right-click bio access from any squad card.
+  const openPlayerBio = useCallback((player: PlayerData) => {
+    gameAudio.playCrispClick();
+    setBioPlayer(player);
+  }, []);
+
   // SWAPPING ROSTER POSITIONS (Across 11 Starters, 15 Bench/Reserves, and Standby Cut-List)
   const handlePlayerSlotClick = (clickedPlayer: PlayerData) => {
     gameAudio.playCrispClick();
+
+    if (clickedPlayer.isNationalityWithdrawn) {
+      gameAudio.playErrorBuzz();
+      setBioPlayer(clickedPlayer);
+      return;
+    }
     if (!selectedSquadPlayerId) {
       setSelectedSquadPlayerId(clickedPlayer.id);
       return;
@@ -5111,6 +5441,13 @@ export default function App() {
     const p2 = clickedPlayer;
 
     if (!p1 || !p2) {
+      setSelectedSquadPlayerId(null);
+      return;
+    }
+
+    if (p1.isNationalityWithdrawn) {
+      gameAudio.playErrorBuzz();
+      setBioPlayer(p1);
       setSelectedSquadPlayerId(null);
       return;
     }
@@ -5260,6 +5597,11 @@ export default function App() {
   // Quick Action: Move player between Bench and Reserves
   const handleToggleBenchReserve = (player: PlayerData) => {
     gameAudio.playCrispClick();
+    if (player.isNationalityWithdrawn) {
+      gameAudio.playErrorBuzz();
+      setBioPlayer(player);
+      return;
+    }
     const currentSlot = player.assignedSlot;
     const newSlot: 'BENCH' | 'RESERVE' = currentSlot === 'BENCH' ? 'RESERVE' : 'BENCH';
 
@@ -5310,6 +5652,11 @@ export default function App() {
   // Dedicated Actions for 26-Man Squad Management
   const handleDemoteToStandby = (player: PlayerData) => {
     gameAudio.playCrispClick();
+    if (player.isNationalityWithdrawn) {
+      gameAudio.playErrorBuzz();
+      setBioPlayer(player);
+      return;
+    }
     const totalActive = startingSquad.length + benchSquad.length;
     if (totalActive <= 11) {
       // Cannot cut below starting 11
@@ -5355,6 +5702,11 @@ export default function App() {
 
   const handlePromoteFromStandby = (player: PlayerData) => {
     gameAudio.playConfirmSelect();
+    if (player.isNationalityWithdrawn) {
+      gameAudio.playErrorBuzz();
+      setBioPlayer(player);
+      return;
+    }
     const totalActive = startingSquad.length + benchSquad.length;
 
     if (totalActive < 26) {
@@ -5750,6 +6102,21 @@ export default function App() {
       return;
     }
 
+    // 4. National-team withdrawal: persistently unhappy high-rated players are unselectable
+    const withdrawnStarters = startingSquad.filter(
+      (p) => p.isNationalityWithdrawn,
+    );
+    if (withdrawnStarters.length > 0) {
+      gameAudio.playErrorBuzz();
+      setTacticalAlert(
+        `Selection Denied: ${withdrawnStarters
+          .map((p) => p.name)
+          .join(', ')} has withdrawn interest in representing this national team after prolonged unhappiness. Remove them from the Starting XI before kickoff.`,
+      );
+      setActiveTab('SQUAD');
+      return;
+    }
+
     gameAudio.playConfirmSelect();
     const result = generateMatchSimulation(selectedOpponent, selectedTactic);
     setFullMatchResult(result);
@@ -5825,6 +6192,11 @@ export default function App() {
 
     const newlyCapLocked: string[] = [];
     const matchInjuries = fullMatchResult.matchInjuries || [];
+    const previouslyWithdrawnIds = new Set(
+      [...startingSquad, ...benchSquad, ...standbySquad]
+        .filter((p) => p.isNationalityWithdrawn)
+        .map((p) => p.id),
+    );
 
     // All starters gain +1 international cap, stamina depletion, possible injuries and OVR growth!
     const updatedStarting = startingSquad.map((player) => {
@@ -5870,53 +6242,64 @@ export default function App() {
       // Check if player sustained an injury in this match
       const sustainedInjury = matchInjuries.find((inj) => inj.playerId === player.id);
 
-      return {
-        ...player,
-        ovr: nextOvr,
-        caps: nextCaps,
-        isCapLocked: willBeLocked,
-        dualNations: willBeLocked ? (currentFederation === 'USA' ? 'USA' : 'Nigeria') : player.dualNations,
-        fitness: nextFitness,
-        injuryWeeks: sustainedInjury ? sustainedInjury.weeks : 0,
-        injuryName: sustainedInjury ? sustainedInjury.type : undefined,
-      };
+      return applyWeeklyMoraleChange(
+        {
+          ...player,
+          ovr: nextOvr,
+          caps: nextCaps,
+          isCapLocked: willBeLocked,
+          dualNations: willBeLocked
+            ? currentFederation === 'USA'
+              ? 'USA'
+              : 'Nigeria'
+            : player.dualNations,
+          fitness: nextFitness,
+          injuryWeeks: sustainedInjury ? sustainedInjury.weeks : 0,
+          injuryName: sustainedInjury ? sustainedInjury.type : undefined,
+        },
+        makeMoraleContext(true, false),
+      );
     });
 
     setStartingSquad(updatedStarting);
 
     // Bench squad rested: recover fitness scaled by player quality (80+ OVR recover +30%)
-    setBenchSquad((prev) =>
-      prev.map((player) => {
-        const nextInjuryWeeks = Math.max(0, (player.injuryWeeks || 0) - 1);
-        const recoveryBoost = player.ovr >= 80 ? 30 : 25;
-        return {
+    const updatedBench = benchSquad.map((player) => {
+      const nextInjuryWeeks = Math.max(0, (player.injuryWeeks || 0) - 1);
+      const recoveryBoost = player.ovr >= 80 ? 30 : 25;
+      return applyWeeklyMoraleChange(
+        {
           ...player,
           fitness: Math.min(100, player.fitness + recoveryBoost),
           injuryWeeks: nextInjuryWeeks,
           injuryName: nextInjuryWeeks === 0 ? undefined : player.injuryName,
-        };
-      }),
-    );
+        },
+        makeMoraleContext(false, true),
+      );
+    });
+    setBenchSquad(updatedBench);
 
     // Standby squad rested: recover fitness by +30% and decrement injury counters
-    setStandbySquad((prev) =>
-      prev.map((player) => {
-        const nextInjuryWeeks = Math.max(0, (player.injuryWeeks || 0) - 1);
-        const standbyDecay =
-          currentFederation === 'USA'
-            ? player.age > 23
-              ? 2 // Seasoned overage veterans are unphased
-              : 12 // Young U-23 prospects fighting for tournament spots lose more morale
-            : 6;
-        return {
+    const updatedStandby = standbySquad.map((player) => {
+      const nextInjuryWeeks = Math.max(0, (player.injuryWeeks || 0) - 1);
+      const standbyDecay =
+        currentFederation === 'USA'
+          ? player.age > 23
+            ? 2 // Seasoned overage veterans are unphased
+            : 12 // Young U-23 prospects fighting for tournament spots lose more morale
+          : 6;
+      return applyMoraleTracking(
+        {
           ...player,
           morale: Math.max(25, player.morale - standbyDecay),
           fitness: Math.min(100, player.fitness + 30),
           injuryWeeks: nextInjuryWeeks,
           injuryName: nextInjuryWeeks === 0 ? undefined : player.injuryName,
-        };
-      }),
-    );
+        },
+        makeMoraleContext(false, false),
+      );
+    });
+    setStandbySquad(updatedStandby);
 
     // Friendly match advances calendar by 1 week
     const newWeek = currentWeek + 1;
@@ -5955,6 +6338,22 @@ export default function App() {
         : ''
     }`;
     setNewsFeed((prev) => [summaryNews, ...prev.slice(0, 4)]);
+
+    const newlyWithdrawnPlayers = [
+      ...updatedStarting,
+      ...updatedBench,
+      ...updatedStandby,
+    ].filter(
+      (p) => p.isNationalityWithdrawn && !previouslyWithdrawnIds.has(p.id),
+    );
+    if (newlyWithdrawnPlayers.length > 0) {
+      setNewsFeed((prev) => [
+        `🚫 NATIONAL TEAM WITHDRAWAL: ${newlyWithdrawnPlayers
+          .map((p) => p.name)
+          .join(', ')} has ended their international interest after prolonged unhappiness and is now unselectable.`,
+        ...prev.slice(0, 5),
+      ]);
+    }
 
     // Reset match state
     setMatchPhase('SETUP');
@@ -6517,6 +6916,7 @@ export default function App() {
                         currentFederation={currentFederation}
                         isSelected={selectedSquadPlayerId === p.id}
                         onClick={() => handlePlayerSlotClick(p)}
+                        onBio={() => openPlayerBio(p)}
                       />
                     );
                   })}
@@ -6536,6 +6936,7 @@ export default function App() {
                         currentFederation={currentFederation}
                         isSelected={selectedSquadPlayerId === p.id}
                         onClick={() => handlePlayerSlotClick(p)}
+                        onBio={() => openPlayerBio(p)}
                       />
                     );
                   })}
@@ -6555,6 +6956,7 @@ export default function App() {
                         currentFederation={currentFederation}
                         isSelected={selectedSquadPlayerId === p.id}
                         onClick={() => handlePlayerSlotClick(p)}
+                        onBio={() => openPlayerBio(p)}
                       />
                     );
                   })}
@@ -6574,6 +6976,7 @@ export default function App() {
                         currentFederation={currentFederation}
                         isSelected={selectedSquadPlayerId === p.id}
                         onClick={() => handlePlayerSlotClick(p)}
+                        onBio={() => openPlayerBio(p)}
                       />
                     );
                   })}
@@ -6687,6 +7090,7 @@ export default function App() {
                             currentFederation={currentFederation}
                             isSelected={selectedSquadPlayerId === p.id}
                             onSelect={() => handlePlayerSlotClick(p)}
+                            onBio={() => openPlayerBio(p)}
                             footer={
                               <>
                                 <button
@@ -6730,6 +7134,7 @@ export default function App() {
                             currentFederation={currentFederation}
                             isSelected={selectedSquadPlayerId === p.id}
                             onSelect={() => handlePlayerSlotClick(p)}
+                            onBio={() => openPlayerBio(p)}
                             footer={
                               <>
                                 <button
@@ -6787,6 +7192,7 @@ export default function App() {
                               currentFederation={currentFederation}
                               isSelected={isSelected}
                               onSelect={() => handlePlayerSlotClick(p)}
+                            onBio={() => openPlayerBio(p)}
                               extraBadges={
                                 <>
                                   {feathersRuffled && (
@@ -7741,6 +8147,196 @@ export default function App() {
           )}
         </div>
       </div>
+
+      {/* ===================================================================== */}
+      {/* RIGHT-CLICK PLAYER BIO MODAL */}
+      {/* ===================================================================== */}
+      {bioPlayer &&
+        bioMoraleContext &&
+        (() => {
+          const theme = getCardTheme(bioPlayer.ovr);
+          const moraleState = getMoraleState(bioPlayer, bioMoraleContext);
+          const moraleMeta = MORALE_META[moraleState];
+          const moraleReason = getMoraleReason(
+            bioPlayer,
+            bioMoraleContext,
+            moraleState,
+          );
+          const alternatePositions = getAlternatePositions(bioPlayer);
+          const connectedCountries = getConnectedCountries(bioPlayer);
+
+          return (
+            <div className="absolute inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+              <div
+                role="dialog"
+                data-modal="true"
+                aria-modal="true"
+                aria-label={`${bioPlayer.name} player bio`}
+                className="relative w-full max-w-2xl rounded-2xl border-2 shadow-2xl overflow-hidden"
+                style={{
+                  background: theme.background,
+                  borderColor: theme.borderColor,
+                  color: theme.inkColor,
+                }}>
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-[-50%] w-[200%]"
+                  style={{
+                    background: theme.sheen,
+                    opacity: theme.isRare ? 0.55 : 0.18,
+                  }}
+                />
+
+                <div className="relative z-10 flex items-start justify-between gap-3 bg-black/70 text-white px-4 py-3 border-b border-white/15">
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-[0.2em] text-yellow-300">
+                      Player Bio · {theme.rarityLabel}
+                    </div>
+                    <div className="text-lg md:text-xl font-black leading-tight">
+                      {bioPlayer.name}
+                    </div>
+                    <div className="text-[11px] text-slate-300 font-medium">
+                      Right-click any squad card to inspect a player
+                    </div>
+                  </div>
+                  <button
+                    autoFocus
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setBioPlayer(null);
+                    }}
+                    className="min-h-[44px] min-w-[44px] rounded-xl bg-black/50 hover:bg-black/80 text-white border border-white/25 flex items-center justify-center transition-colors"
+                    aria-label="Close player bio">
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <div className="relative z-10 p-4 md:p-5 bg-black/35 text-white">
+                  <div className="flex flex-col sm:flex-row gap-4">
+                    <div
+                      className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 shrink-0 shadow-xl"
+                      style={{
+                        background: theme.circleBg,
+                        borderColor: theme.borderColor,
+                      }}>
+                      <ImageWithFallback
+                        player={bioPlayer}
+                        assets={assets}
+                        imgClassName="w-full h-full object-cover object-top"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {[
+                        ['Full Name', bioPlayer.name],
+                        ['Position', bioPlayer.position],
+                        ['Age', `${bioPlayer.age}`],
+                        ['Club', bioPlayer.club],
+                        ['Squad Role', bioPlayer.assignedSlot || '—'],
+                        ['Jersey', `#${bioPlayer.jerseyNumber}`],
+                        [
+                          'Other Positions',
+                          alternatePositions.length
+                            ? alternatePositions.join(', ')
+                            : 'None listed',
+                        ],
+                        ['Caps', `${bioPlayer.caps}${bioPlayer.isCapLocked ? ' · Locked' : ''}`],
+                        [
+                          'Connected Countries',
+                          connectedCountries.length
+                            ? connectedCountries.join(' / ')
+                            : bioPlayer.dualNations || '—',
+                        ],
+                      ].map(([label, value]) => (
+                        <div
+                          key={label}
+                          className="rounded-xl bg-black/55 border border-white/15 px-2.5 py-2 min-w-0">
+                          <div className="text-[9px] font-black uppercase tracking-wide text-yellow-300/90">
+                            {label}
+                          </div>
+                          <div className="text-[11px] sm:text-xs font-bold truncate" title={value}>
+                            {value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center gap-2 flex-wrap">
+                    <DualFlagBadges
+                      dualNations={connectedCountries.join(' / ') || bioPlayer.dualNations}
+                      size="md"
+                      isLocked={false}
+                      primaryNation={currentFederation}
+                    />
+                    {bioPlayer.promisedMinutes && (
+                      <span className="text-[10px] font-black text-amber-200 bg-amber-950/80 border border-amber-500/70 px-2 py-0.5 rounded-full">
+                        Minutes Promise Made
+                      </span>
+                    )}
+                    {bioPlayer.isNationalityWithdrawn && (
+                      <span className="text-[10px] font-black text-red-200 bg-red-950/80 border border-red-500/70 px-2 py-0.5 rounded-full">
+                        National Team Withdrawn · Unselectable
+                      </span>
+                    )}
+                  </div>
+
+                  <div
+                    className={`mt-3 rounded-xl border px-3 py-2.5 ${moraleMeta.tone}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {moraleState === 'happy' && <Sparkles size={15} />}
+                        {moraleState === 'content' && <Award size={15} />}
+                        {moraleState === 'eager' && <Zap size={15} />}
+                        {moraleState === 'upset' && <AlertTriangle size={15} />}
+                        <span className="text-xs font-black uppercase tracking-wide">
+                          Morale: {moraleMeta.label}
+                        </span>
+                      </div>
+                      <span className="text-xs font-black font-mono">
+                        {bioPlayer.morale}%
+                      </span>
+                    </div>
+                    <div className="h-2 mt-2 rounded-full overflow-hidden bg-black/60 border border-white/10">
+                      <div
+                        className="h-full transition-all"
+                        style={{
+                          width: `${Math.max(4, bioPlayer.morale)}%`,
+                          background: moraleMeta.barColor,
+                        }}
+                      />
+                    </div>
+                    <div className="text-[11px] mt-1.5 font-medium leading-snug opacity-90">
+                      {moraleReason}
+                    </div>
+                    {bioPlayer.unhappyWeeks && !bioPlayer.isNationalityWithdrawn ? (
+                      <div className="text-[10px] mt-1 font-bold text-red-300">
+                        Upset streak: {bioPlayer.unhappyWeeks}/3 weeks before national-team withdrawal risk.
+                      </div>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="text-[10px] text-slate-300">
+                      OVR {bioPlayer.ovr} · POT {bioPlayer.potential} · Fitness{' '}
+                      {bioPlayer.fitness}%
+                      {bioPlayer.injuryWeeks
+                        ? ` · Out ${bioPlayer.injuryWeeks} week(s)`
+                        : ''}
+                    </div>
+                    <button
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setBioPlayer(null);
+                      }}
+                      className="min-h-[40px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black shadow-lg active:scale-95 transition-all">
+                      Close Bio
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
       {/* ===================================================================== */}
       {/* SQUAD CONFLICT & OFFICE DILEMMA CUTSCENE MODAL (CORE FEATURE) */}
@@ -9246,6 +9842,9 @@ export default function App() {
               </p>
               <p>
                 <strong>8. Club Teammate Chemistry Leverage:</strong> When a recruit prospect shares a club with a player already in your squad (e.g. Nwaneri &amp; Chukwuemeka at Borussia Dortmund, Tosin &amp; Olusesi at Tottenham, or Crystal Palace, Everton, and Brentford connections), you can deploy exclusive Club Teammate Leverage during negotiations to bypass high skepticism and win them over!
+              </p>
+              <p>
+                <strong>9. Card Tiers, Bio &amp; Morale:</strong> Cards follow classic FIFA colours—Bronze (&lt;65), Silver (65-74), Gold (75+)—with shiny <strong>Rare</strong> versions at 60+, 70+, and 80+ respectively. <strong>Right-click any squad card</strong> to open a full bio with age, positions, countries, club, and morale. Happy/Content/Eager/Upset depends on minutes, role, potential, promises, and team form; persistently upset 80+ players can withdraw from national duty and become unselectable.
               </p>
             </div>
 

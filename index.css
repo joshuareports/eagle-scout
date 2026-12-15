@@ -13,3 +13,28 @@ body,
   height: 100%;
   background-color: #020617;
 }
+
+/* Classic FIFA-style holographic sweep for rare/shiny player cards. */
+@keyframes fifa-card-sheen {
+  0%,
+  58% {
+    transform: translateX(-62%) rotate(8deg);
+  }
+  82%,
+  100% {
+    transform: translateX(62%) rotate(8deg);
+  }
+}
+
+.fifa-card-sheen {
+  animation: fifa-card-sheen 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fifa-card-sheen {
+    animation: none;
+    transform: translateX(0) rotate(8deg);
+    opacity: 0.35;
+  }
+}
