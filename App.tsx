@@ -11931,7 +11931,7 @@ export default function App() {
         </div>
       )}
 
-      {/* MINIMALIST CINEMATIC SPLASH SCREEN (EAGLE SCOUT) */}
+      {/* CINEMATIC SPLASH SCREEN (FIFA-style cover inspired) */}
       {gameState.status === 'START' && (
         <div
           role="button"
@@ -11943,51 +11943,58 @@ export default function App() {
               handleSplashAdvance();
             }
           }}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-between p-6 md:p-12 cursor-pointer select-none overflow-hidden bg-gradient-to-b from-[#03150d] via-[#062015] to-[#010805] text-white">
-          {/* Subtle Ambient Stadium Lighting / Pitch Vignette */}
-          <div className="absolute inset-0 pointer-events-none opacity-40 bg-[radial-gradient(circle_at_50%_40%,rgba(0,135,81,0.4)_0%,rgba(0,0,0,0.85)_75%)]" />
+          className="fixed inset-0 z-50 cursor-pointer select-none overflow-hidden bg-black text-white">
+          {/* Stadium background */}
+          <img
+            src="./seatimg.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover object-center scale-[1.03]"
+          />
 
-          {/* Top Subtle Spacer */}
-          <div className="relative z-10 w-full" />
+          {/* Red overlay / detailing */}
+          <div className="absolute inset-0 bg-[#c4001a]/55 mix-blend-multiply" />
+          <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,0,10,0.78)_0%,rgba(196,0,26,0.42)_32%,rgba(70,0,0,0.55)_62%,rgba(20,0,0,0.78)_100%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_35%,rgba(255,80,80,0.20)_0%,rgba(0,0,0,0.10)_38%,rgba(0,0,0,0.62)_100%)]" />
+          <div className="absolute inset-y-0 left-0 w-[48%] bg-[linear-gradient(90deg,rgba(85,0,10,0.62)_0%,rgba(85,0,10,0.18)_45%,rgba(85,0,10,0.0)_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-[28%] bg-[linear-gradient(0deg,rgba(35,0,0,0.72)_0%,rgba(35,0,0,0.0)_100%)]" />
 
-          {/* Centerpiece: Eagle Clawing Soccer Ball Logo + Strict Title & Subtitle */}
-          <div className="relative z-10 flex flex-col items-center text-center my-auto max-w-2xl px-4">
-            {/* Eagle gripping soccer ball in talons logo */}
-            <div className="relative mb-5 flex items-center justify-center">
-              {assets['eagle_soccer_logo'] ? (
-                <img
-                  src={assets['eagle_soccer_logo'].src}
-                  alt="Eagle Scout"
-                  className="w-40 h-32 md:w-56 md:h-44 object-contain drop-shadow-[0_0_35px_rgba(253,185,19,0.4)] transition-transform hover:scale-105 duration-300"
-                />
-              ) : (
-                <img
-                  src="assets/images/eagle_soccer_logo.png"
-                  alt="Eagle Scout"
-                  className="w-40 h-32 md:w-56 md:h-44 object-contain drop-shadow-[0_0_35px_rgba(253,185,19,0.4)] transition-transform hover:scale-105 duration-300"
-                />
-              )}
-            </div>
-
-            {/* Title: strictly "Eagle Scout" */}
-            <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-[0.16em] md:tracking-[0.22em] text-white uppercase drop-shadow-2xl font-sans">
-              Eagle Scout
-            </h1>
-
-            {/* Subtitle: strictly "Recruit Your Way to Glory" */}
-            <p className="mt-3 text-sm sm:text-base md:text-lg font-bold tracking-[0.2em] md:tracking-[0.3em] text-emerald-400 uppercase drop-shadow-md">
-              Recruit Your Way to Glory
-            </p>
+          {/* Coach cutout (head just below top of screen) */}
+          <div className="pointer-events-none absolute inset-0 flex items-end justify-center">
+            <img
+              src="./splash_coach.png"
+              alt="Coach"
+              className="h-[97vh] max-w-none w-auto object-contain object-bottom drop-shadow-[0_22px_45px_rgba(0,0,0,0.6)] translate-y-[3vh]"
+            />
           </div>
 
-          {/* Bottom Prompt: Retain "PRESS ANY KEY, CLICK, OR PRESS (A) TO CONTINUE" */}
-          <div className="relative z-10 flex flex-col items-center gap-3">
-            <div className="flex items-center gap-2.5 px-7 py-3 rounded-full bg-black/60 border border-emerald-500/50 backdrop-blur-md shadow-[0_0_20px_rgba(0,135,81,0.3)] text-emerald-300 text-xs md:text-sm font-bold tracking-[0.18em] uppercase animate-pulse">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm" />
-              <span>PRESS ANY KEY, CLICK, OR PRESS (A) TO CONTINUE</span>
+          {/* Title / branding */}
+          <div className="relative z-10 h-full w-full">
+            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[52%]">
+              <div
+                className="uppercase font-black leading-[0.84] tracking-[-0.035em] text-white drop-shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
+                style={{fontFamily: '"Rajdhani", "Arial Black", Impact, sans-serif'}}>
+                <div className="text-[clamp(3.8rem,8.5vw,8.8rem)]">Eagle</div>
+                <div className="text-[clamp(3.8rem,8.5vw,8.8rem)]">Scout</div>
+              </div>
+              <div
+                className="mt-1 text-yellow-400 font-black leading-[0.8] drop-shadow-[0_10px_24px_rgba(0,0,0,0.45)]"
+                style={{fontFamily: '"Rajdhani", "Arial Black", Impact, sans-serif'}}>
+                <span className="text-[clamp(5rem,11vw,11.5rem)]">27</span>
+              </div>
             </div>
-            <div className="text-[10px] text-slate-400 font-mono tracking-wider">
-              Xbox: (A) / Start • Keyboard: Any Key • Controller D-Pad Active
+
+            {/* Copyright */}
+            <div className="absolute left-[5vw] md:left-[7vw] bottom-[4.5vh] text-[10px] sm:text-xs md:text-sm font-semibold tracking-[0.14em] text-white/90 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+              2026 @Joshua_reports
+            </div>
+
+            {/* Continue prompt */}
+            <div className="absolute right-[4vw] md:right-[6vw] bottom-[4.5vh] flex flex-col items-end gap-2">
+              <div className="flex items-center gap-2.5 px-5 py-2.5 bg-black/35 border border-white/25 backdrop-blur-sm text-white text-[10px] md:text-xs font-bold tracking-[0.16em] uppercase">
+                <span className="w-2 h-2 rounded-full bg-yellow-400 shadow-[0_0_10px_rgba(253,224,71,0.9)] animate-pulse" />
+                <span>Press any key, click, or press (A) to continue</span>
+              </div>
             </div>
           </div>
         </div>
