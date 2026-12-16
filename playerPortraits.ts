@@ -199,18 +199,18 @@ export function getCardTheme(ovr: number): CardTheme {
           isRare: false,
           rarityLabel: '',
           background:
-            'linear-gradient(155deg, #e7cf86 0%, #c9a84c 48%, #9c7525 100%)',
+            'linear-gradient(155deg, #f7edc9 0%, #e8d9a8 48%, #c8b47a 100%)',
           borderColor: 'rgba(242, 219, 144, 0.92)',
           inkColor: '#251a04',
           mutedInkColor: '#694e14',
           dividerColor: 'rgba(58, 42, 7, 0.22)',
           circleBg:
-            'radial-gradient(circle at 50% 42%, rgba(255,248,220,0.38) 0%, rgba(120,86,12,0.18) 100%)',
-          circleBorder: 'rgba(84, 60, 10, 0.30)',
+            'radial-gradient(circle at 50% 42%, rgba(255,252,232,0.55) 0%, rgba(120,86,12,0.12) 100%)',
+          circleBorder: 'rgba(118, 91, 28, 0.28)',
           badgeBg: 'rgba(37, 26, 4, 0.16)',
           badgeText: '#251a04',
           sheen:
-            'linear-gradient(105deg, transparent 42%, rgba(255,247,208,0.22) 50%, transparent 58%)',
+            'linear-gradient(105deg, transparent 42%, rgba(255,252,231,0.3) 50%, transparent 58%)',
           glow: '0 10px 24px -12px rgba(190, 150, 45, 0.35)',
         };
   }

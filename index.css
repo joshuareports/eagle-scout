@@ -4,6 +4,15 @@
   --breakpoint-xs: 30rem;
 }
 
+:root {
+  --red-accent: #bb3038;
+  --red-bright: #f06a70;
+  --red-deep: rgba(86, 20, 27, 0.9);
+  --yellow-pop: #ffe66d;
+  --yellow-bright: #fff394;
+  --glass-dark: rgba(20, 22, 27, 0.88);
+}
+
 html,
 body,
 #root {
@@ -11,7 +20,508 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
-  background-color: #020617;
+  background-color: #111318;
+}
+
+body {
+  color: #fff;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+}
+
+.game-shell {
+  background:
+    linear-gradient(rgba(7, 10, 14, 0.18), rgba(7, 10, 14, 0.52)),
+    url("/seatimg.jpg") center center / cover fixed no-repeat !important;
+  color: #fff;
+  font-family: "Inter", system-ui, -apple-system, sans-serif !important;
+}
+
+.game-shell :is(h1, h2, h3, .badge) {
+  font-family: "Rajdhani", sans-serif !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.game-shell :is(h1, h2, h3) {
+  font-style: italic;
+}
+
+.game-shell button {
+  border-radius: 6px;
+  font-family: "Rajdhani", sans-serif !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.game-shell [class*="text-emerald-"],
+.game-shell [class*="text-green-"],
+.game-shell [class*="text-teal-"] {
+  color: var(--red-bright) !important;
+}
+
+.game-shell [class*="border-emerald-"],
+.game-shell [class*="border-green-"],
+.game-shell [class*="border-teal-"] {
+  border-color: rgba(240, 106, 112, 0.58) !important;
+}
+
+.game-shell [class*="bg-emerald-"],
+.game-shell [class*="bg-green-"],
+.game-shell [class*="bg-teal-"] {
+  background-color: var(--red-deep) !important;
+  background-image: none !important;
+}
+
+.game-shell [class*="from-emerald-"],
+.game-shell [class*="via-emerald-"],
+.game-shell [class*="to-emerald-"],
+.game-shell [class*="from-green-"],
+.game-shell [class*="via-green-"],
+.game-shell [class*="to-green-"],
+.game-shell [class*="from-teal-"],
+.game-shell [class*="via-teal-"],
+.game-shell [class*="to-teal-"] {
+  background-image: linear-gradient(135deg, #7f1d1d, #3f1217) !important;
+}
+
+.game-shell [class*="text-blue-"],
+.game-shell [class*="text-indigo-"] {
+  color: #d1d5db !important;
+}
+
+.game-shell [class*="border-blue-"],
+.game-shell [class*="border-indigo-"] {
+  border-color: rgba(240, 106, 112, 0.42) !important;
+}
+
+.game-shell [class*="bg-blue-"],
+.game-shell [class*="bg-indigo-"] {
+  background-color: rgba(24, 25, 29, 0.92) !important;
+  background-image: none !important;
+}
+
+.game-shell [class*="ring-emerald-"],
+.game-shell [class*="ring-green-"],
+.game-shell [class*="ring-teal-"] {
+  --tw-ring-color: rgba(240, 106, 112, 0.7) !important;
+}
+
+.game-shell > header {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.game-shell .campaign-badge {
+  background: var(--glass-dark) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.game-shell .campaign-flag {
+  object-fit: cover;
+  object-position: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.game-shell .campaign-date {
+  background: rgba(20, 22, 27, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  border-left: 3px solid var(--yellow-pop) !important;
+  border-radius: 0 6px 6px 0;
+  backdrop-filter: blur(8px);
+  font-family: "Rajdhani", sans-serif;
+}
+
+.game-shell .game-menu-toggle {
+  background: rgba(20, 22, 27, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #fff !important;
+  backdrop-filter: blur(12px);
+}
+
+.game-shell .game-menu-toggle:hover {
+  background: rgba(20, 22, 27, 0.98) !important;
+}
+
+.game-shell .menu-fullscreen-toggle {
+  background: rgba(76, 79, 84, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  color: #fff !important;
+}
+
+.game-shell .menu-fullscreen-toggle:hover {
+  background: rgba(99, 103, 109, 0.98) !important;
+}
+
+.game-shell .game-tabs .game-tab {
+  background: rgba(20, 22, 27, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #fff !important;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.game-shell .game-tabs .game-tab:hover {
+  background: rgba(20, 22, 27, 0.98) !important;
+}
+
+.game-shell .game-tabs .game-tab.is-active {
+  background: var(--yellow-pop) !important;
+  border-color: var(--yellow-bright) !important;
+  color: #16192a !important;
+  box-shadow: 0 6px 20px rgba(255, 230, 109, 0.3) !important;
+}
+
+.game-shell button[class*="bg-emerald-"],
+.game-shell button[class*="bg-green-"],
+.game-shell button[class*="bg-teal-"],
+.game-shell button[class*="bg-blue-"],
+.game-shell button[class*="from-emerald-"],
+.game-shell button[class*="from-green-"],
+.game-shell button[class*="from-teal-"],
+.game-shell button[class*="from-blue-"] {
+  background-color: var(--red-accent) !important;
+  background-image: none !important;
+  border-color: rgba(255, 146, 151, 0.68) !important;
+  color: #fff !important;
+}
+
+.game-shell button[class*="bg-emerald-"]:hover,
+.game-shell button[class*="bg-green-"]:hover,
+.game-shell button[class*="bg-teal-"]:hover,
+.game-shell button[class*="bg-blue-"]:hover,
+.game-shell button[class*="from-emerald-"]:hover,
+.game-shell button[class*="from-green-"]:hover,
+.game-shell button[class*="from-teal-"]:hover,
+.game-shell button[class*="from-blue-"]:hover {
+  background-color: var(--red-bright) !important;
+}
+
+.game-shell
+  :is(section, article, aside, div)[class*="rounded-2xl"][class*="bg-emerald-950"],
+.game-shell
+  :is(section, article, aside, div)[class*="rounded-2xl"][class*="bg-blue-950"],
+.game-shell
+  :is(section, article, aside, div)[class*="rounded-2xl"][class*="bg-[#0a192f]"],
+.game-shell
+  :is(section, article, aside, div)[class*="rounded-2xl"][class*="from-emerald-950"],
+.game-shell
+  :is(section, article, aside, div)[class*="rounded-2xl"][class*="from-blue-950"] {
+  background-color: var(--glass-dark) !important;
+  background-image: none !important;
+  backdrop-filter: blur(12px);
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 12px 30px rgba(22, 25, 42, 0.22);
+}
+
+.game-shell .text-yellow-300,
+.game-shell .text-yellow-400 {
+  color: var(--yellow-pop) !important;
+}
+
+.game-shell .bg-yellow-400,
+.game-shell .bg-yellow-300 {
+  background-color: var(--yellow-pop) !important;
+}
+
+.national-pool-shell {
+  overflow: hidden;
+  background: rgba(17, 19, 23, 0.94);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.national-pool-titlebar,
+.national-pool-column-title {
+  background: #5e6268;
+  color: #fff;
+  font-family: "Rajdhani", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.national-pool-layout {
+  display: grid;
+  grid-template-columns: minmax(185px, 0.34fr) minmax(0, 1fr);
+  gap: 3px;
+  background: #111318;
+}
+
+.pool-player-preview {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 10px;
+  background: #d1d2d3;
+  color: #202226;
+}
+
+.pool-player-image {
+  width: 100%;
+  height: 220px;
+  overflow: hidden;
+  background: #aeb2b7;
+}
+
+.pool-player-identity {
+  min-width: 0;
+  padding-top: 10px;
+}
+
+.pool-player-preview h3,
+.pool-player-preview .pool-overall {
+  color: #17191d;
+}
+
+.pool-player-empty {
+  display: grid;
+  min-height: 300px;
+  place-items: center;
+  padding: 12px;
+  color: #5b5e63;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.pool-team-workspace {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.national-pool-summary {
+  flex: 0 0 auto;
+  background: #d1d2d3;
+  color: #202226;
+}
+
+.national-pool-summary .pool-overall {
+  color: #17191d;
+}
+
+.pool-position-counts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+
+.pool-position-counts > div {
+  min-width: 42px;
+}
+
+.pool-position-counts .count-label {
+  display: block;
+  background: #656970;
+  color: #f4f4f4;
+  font: 600 0.7rem "Rajdhani", sans-serif;
+  letter-spacing: 0.04em;
+  padding: 3px 4px;
+}
+
+.pool-position-counts .count-value {
+  display: block;
+  color: #202226;
+  font: 700 0.9rem "Inter", sans-serif;
+  padding: 3px 4px;
+}
+
+.national-pool-lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 3px;
+}
+
+.pool-roster-list {
+  max-height: 55vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: rgba(26, 28, 33, 0.96);
+}
+
+.pool-player-row {
+  display: grid;
+  grid-template-columns: 2.5rem 2.4rem minmax(0, 1fr) 2.7rem;
+  align-items: center;
+  width: 100%;
+  min-height: 29px;
+  gap: 0;
+  padding: 0 0.55rem;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #dedfe1 !important;
+  font: 500 0.74rem "Inter", sans-serif !important;
+  letter-spacing: 0 !important;
+  text-align: left;
+  text-transform: none !important;
+  transition: background-color 0.12s ease;
+}
+
+.pool-player-row:hover,
+.pool-player-row:focus-visible {
+  background: rgba(255, 230, 109, 0.2) !important;
+}
+
+.pool-player-row.is-selected {
+  background: var(--yellow-pop) !important;
+  color: #17191d !important;
+}
+
+.pool-player-row.is-locked {
+  color: #a4a6aa !important;
+}
+
+.pool-player-row.is-locked:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.pool-player-row > :nth-child(1),
+.pool-player-row > :nth-child(2) {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.pool-player-row > :last-child {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.game-shell .fitness-indicator [class*="bg-emerald-"],
+.game-shell .fitness-indicator [class*="bg-green-"] {
+  background-color: #22c55e !important;
+  background-image: none !important;
+}
+
+.game-shell .fitness-indicator [class*="text-emerald-"],
+.game-shell .fitness-indicator [class*="text-green-"] {
+  color: #86efac !important;
+}
+
+.game-shell .morale-status.morale-status-happy {
+  background-color: rgba(6, 78, 59, 0.88) !important;
+  border-color: rgba(52, 211, 153, 0.65) !important;
+  color: #a7f3d0 !important;
+}
+
+.game-shell .morale-status.morale-status-content {
+  background-color: rgba(8, 47, 73, 0.88) !important;
+  border-color: rgba(56, 189, 248, 0.65) !important;
+  color: #bae6fd !important;
+}
+
+.game-shell .morale-status.morale-status-eager {
+  background-color: rgba(69, 26, 3, 0.88) !important;
+  border-color: rgba(251, 191, 36, 0.65) !important;
+  color: #fde68a !important;
+}
+
+.game-shell .morale-status.morale-status-upset {
+  background-color: rgba(69, 10, 10, 0.88) !important;
+  border-color: rgba(248, 113, 113, 0.65) !important;
+  color: #fecaca !important;
+}
+
+.game-shell .harmony-green-value {
+  color: #4ade80 !important;
+}
+
+.game-shell .harmony-green-fill {
+  background-color: #22c55e !important;
+}
+
+.game-shell .harmony-meter-fill.is-good {
+  background-color: #22c55e !important;
+}
+
+.game-shell .harmony-meter-fill.is-warning {
+  background-color: #eab308 !important;
+}
+
+.game-shell .harmony-meter-fill.is-low {
+  background-color: #ef4444 !important;
+}
+
+@media (max-width: 639px) {
+  .game-shell .game-hud {
+    display: grid;
+    grid-template-areas:
+      "team menu"
+      "date date";
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  .game-shell .game-hud > :nth-child(1) {
+    grid-area: team;
+    min-width: 0;
+  }
+
+  .game-shell .game-hud > :nth-child(2) {
+    grid-area: date;
+    justify-self: center;
+  }
+
+  .game-shell .game-hud > :nth-child(3) {
+    grid-area: menu;
+    justify-self: end;
+  }
+
+  .game-shell .campaign-badge {
+    min-width: 0 !important;
+    width: min(205px, 100%);
+    padding-right: 1.25rem !important;
+  }
+
+  .game-shell .campaign-date {
+    padding: 4px 10px !important;
+  }
+
+  .game-shell .game-menu-toggle {
+    min-height: 40px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .national-pool-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pool-player-preview {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .pool-player-image {
+    grid-row: span 2;
+    height: 128px;
+  }
+
+  .pool-player-identity {
+    padding-top: 0;
+  }
+
+  .pool-player-empty {
+    grid-column: 1 / -1;
+    min-height: 90px;
+  }
+
+  .national-pool-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pool-roster-list {
+    max-height: 34vh;
+  }
 }
 
 /* Classic FIFA-style holographic sweep for rare/shiny player cards. */

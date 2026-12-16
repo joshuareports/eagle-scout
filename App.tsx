@@ -4,6 +4,7 @@ import {
   Activity,
   AlertTriangle,
   Award,
+  Briefcase,
   Calendar,
   CheckCircle,
   ChevronRight,
@@ -14,17 +15,21 @@ import {
   Flame,
   Gamepad,
   HelpCircle,
+  Inbox as InboxIcon,
   Info,
   Lock,
+  Mail,
   Menu as MenuIcon,
-  MessageSquare,
+  Newspaper,
   Play,
   RotateCw,
   Shield,
+  Send,
   Sparkles,
   SkipForward,
   Star,
   Trophy,
+  TrendingUp,
   Unlock,
   Users,
   Volume2,
@@ -63,9 +68,66 @@ const BACKGROUND_MUSIC_PLAYLIST = Object.values(
   }),
 );
 
-// Mini SVG Flags for Crisp, Platform-Agnostic Display
+const COUNTRY_FLAG_IMAGE_FILES: Record<string, string> = {
+  Morocco: 'morocco.png',
+  Nigeria: 'nigeria.png',
+  England: 'england.png',
+  France: 'france.png',
+  Germany: 'germany.png',
+  Spain: 'spain.png',
+  Italy: 'italy.png',
+  USA: 'usa.png',
+  'Congo DR': 'congo-dr.png',
+};
+
+const COUNTRY_NAME_ALIASES: Record<string, string> = {
+  ng: 'Nigeria',
+  nga: 'Nigeria',
+  eng: 'England',
+  gb: 'England',
+  gbr: 'England',
+  fr: 'France',
+  fra: 'France',
+  de: 'Germany',
+  deu: 'Germany',
+  ger: 'Germany',
+  es: 'Spain',
+  esp: 'Spain',
+  it: 'Italy',
+  ita: 'Italy',
+  us: 'USA',
+  usa: 'USA',
+  'united states': 'USA',
+  'united states of america': 'USA',
+  ma: 'Morocco',
+  mar: 'Morocco',
+  cd: 'Congo DR',
+  cod: 'Congo DR',
+  'dr congo': 'Congo DR',
+  'congo dr': 'Congo DR',
+  'democratic republic of the congo': 'Congo DR',
+};
+
+function normalizeCountryName(country: string): string {
+  const trimmedCountry = country.trim();
+  return COUNTRY_NAME_ALIASES[trimmedCountry.toLowerCase()] || trimmedCountry;
+}
+
+// Use supplied flag images where available, keeping vector fallbacks for missing flags.
 export const renderMiniFlagSvg = (country: string) => {
-  switch (country.trim().toLowerCase()) {
+  const normalizedCountry = normalizeCountryName(country);
+  const imageFile = COUNTRY_FLAG_IMAGE_FILES[normalizedCountry];
+  if (imageFile) {
+    return (
+      <img
+        src={`assets/images/flags/${imageFile}`}
+        alt=""
+        className="w-4 h-2.5 object-cover rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden"
+      />
+    );
+  }
+
+  switch (normalizedCountry.toLowerCase()) {
     case 'england':
       return (
         <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
@@ -282,6 +344,20 @@ export const COUNTRY_FLAG_CONFIG: Record<
   string,
   {emoji: string; code: string; label: string; bg: string; border: string}
 > = {
+  Morocco: {
+    emoji: '🇲🇦',
+    code: 'MAR',
+    label: 'Morocco',
+    bg: 'bg-red-950/90',
+    border: 'border-emerald-500/80',
+  },
+  'Congo DR': {
+    emoji: '🇨🇩',
+    code: 'COD',
+    label: 'Congo DR',
+    bg: 'bg-blue-950/90',
+    border: 'border-yellow-400/80',
+  },
   Nigeria: {
     emoji: '🇳🇬',
     code: 'NGA',
@@ -454,13 +530,42 @@ export const COUNTRY_FLAG_CONFIG: Record<
 
 /**
  * Prominent Dual Flag Badge Component
- * Displays crisp SVG national flags side-by-side without redundant emoji letters.
+ * Displays local national flag images, with vector fallbacks where assets are missing.
  * If player is locked or committed exclusively to active nation, displays solely that nation.
  */
+export function CountryFlagImage({
+  country,
+  className = '',
+}: {
+  country: string;
+  className?: string;
+}) {
+  const normalizedCountry = normalizeCountryName(country);
+  const imageFile = COUNTRY_FLAG_IMAGE_FILES[normalizedCountry];
+
+  if (imageFile) {
+    return (
+      <img
+        src={`assets/images/flags/${imageFile}`}
+        alt={`${normalizedCountry} flag`}
+        className={`object-cover ${className}`}
+      />
+    );
+  }
+
+  return (
+    <span
+      role="img"
+      aria-label={`${normalizedCountry} flag`}
+      className={`inline-flex items-center justify-center leading-none ${className}`}>
+      {COUNTRY_FLAG_CONFIG[normalizedCountry]?.emoji || '🏳️'}
+    </span>
+  );
+}
+
 export function DualFlagBadges({
   dualNations,
   className = '',
-  showLabels = false,
   size = 'md',
   isLocked = false,
   primaryNation,
@@ -468,13 +573,15 @@ export function DualFlagBadges({
 }: {
   dualNations: string;
   className?: string;
-  showLabels?: boolean;
   size?: 'sm' | 'md' | 'lg';
   isLocked?: boolean;
   primaryNation?: 'Nigeria' | 'USA' | 'NIGERIA';
   bare?: boolean;
 }) {
-  const isUsaContext = primaryNation === 'USA' || (!primaryNation && dualNations.toLowerCase().includes('usa'));
+  const listedNations = dualNations.split('/').map(normalizeCountryName);
+  const isUsaContext =
+    primaryNation === 'USA' ||
+    (!primaryNation && listedNations.includes('USA'));
   const effectivePrimary = isUsaContext ? 'USA' : 'Nigeria';
 
   // If permanently cap-locked or committed exclusively to primary nation, display ONLY primary nation flag
@@ -482,7 +589,7 @@ export function DualFlagBadges({
 
   const rawNations = effectiveDualNations
     .split('/')
-    .map((s) => s.trim())
+    .map(normalizeCountryName)
     .filter(Boolean);
 
   // If only a foreign nation is listed (and not locked), append primary nation for dual-national presentation
@@ -510,7 +617,7 @@ export function DualFlagBadges({
           bg: 'bg-slate-900/90',
           border: 'border-slate-600',
         };
-        const svg = renderMiniFlagSvg(nation);
+        const flag = renderMiniFlagSvg(nation);
         const titleText =
           isLocked || nation === effectivePrimary
             ? `${effectivePrimary} International`
@@ -522,9 +629,9 @@ export function DualFlagBadges({
               key={idx}
               title={titleText}
               className="inline-flex items-center shrink-0">
-              {svg || (
-                <span className="font-mono text-[8px] font-black px-1 rounded bg-black/30 text-white">
-                  {meta.code}
+              {flag || (
+                <span role="img" aria-label={`${meta.label} flag`} className="text-[11px] leading-none">
+                  {meta.emoji || '🏳️'}
                 </span>
               )}
             </span>
@@ -536,14 +643,9 @@ export function DualFlagBadges({
             key={idx}
             title={titleText}
             className={`inline-flex items-center ${badgePadding} rounded-md border font-black shadow-sm ${meta.bg} ${meta.border} text-white transition-transform hover:scale-105`}>
-            {svg || (
-              <span className="font-mono text-[9px] font-bold text-white/90">
-                {meta.code}
-              </span>
-            )}
-            {showLabels && svg && (
-              <span className="font-mono text-[9px] font-bold text-white/90">
-                {meta.code}
+            {flag || (
+              <span role="img" aria-label={`${meta.label} flag`} className="text-base leading-none">
+                {meta.emoji || '🏳️'}
               </span>
             )}
           </span>
@@ -579,7 +681,7 @@ export function PlayerFitnessBar({
   if (injuryWeeks > 0) {
     return (
       <div
-        className={`w-full flex items-center justify-center gap-1 bg-red-950 border border-red-500/90 px-1 py-0.5 rounded text-[8px] font-black text-red-200 shadow-sm animate-pulse ${className}`}
+        className={`fitness-indicator w-full flex items-center justify-center gap-1 bg-red-950 border border-red-500/90 px-1 py-0.5 rounded text-[8px] font-black text-red-200 shadow-sm animate-pulse ${className}`}
         title={`Injured: ${injuryName} (${injuryWeeks} match${injuryWeeks > 1 ? 'es' : ''} out)`}>
         <span>🚑</span>
         <span className="truncate">{injuryName || 'Injured'} ({injuryWeeks}m)</span>
@@ -606,7 +708,7 @@ export function PlayerFitnessBar({
   if (variant === 'card') {
     return (
       <div
-        className={`w-full flex flex-col gap-0.5 ${className}`}
+        className={`fitness-indicator w-full flex flex-col gap-0.5 ${className}`}
         title={`Fitness: ${fitness}% (${label})`}
         style={inkColor ? {color: inkColor} : undefined}>
         <div className="w-full flex items-center justify-between text-[8px] font-extrabold leading-none">
@@ -625,7 +727,7 @@ export function PlayerFitnessBar({
 
   return (
     <div
-      className={`w-full flex items-center gap-1 mt-0.5 ${className}`}
+      className={`fitness-indicator w-full flex items-center gap-1 mt-0.5 ${className}`}
       title={`Fitness: ${fitness}% (${label})`}>
       <div className="flex-1 h-1.5 bg-black/80 rounded-full overflow-hidden border border-white/10">
         <div
@@ -775,9 +877,9 @@ function PitchChemistryLinks({links}: {links: PitchChemistryLink[]}) {
                 x2={link.x2}
                 y2={link.y2}
                 stroke="#02140a"
-                strokeWidth="1.9"
+                strokeWidth="0.8"
                 strokeLinecap="round"
-                opacity="0.85"
+                opacity="0.6"
               />
               <line
                 x1={link.x1}
@@ -785,10 +887,10 @@ function PitchChemistryLinks({links}: {links: PitchChemistryLink[]}) {
                 x2={link.x2}
                 y2={link.y2}
                 stroke={color}
-                strokeWidth="1.05"
+                strokeWidth="0.4"
                 strokeLinecap="round"
-                opacity="0.98"
-                style={{filter: `drop-shadow(0 0 1.4px ${color})`}}
+                opacity="1"
+                style={{filter: `drop-shadow(0 0 2px ${color})`}}
               />
             </g>
           );
@@ -799,8 +901,7 @@ function PitchChemistryLinks({links}: {links: PitchChemistryLink[]}) {
 }
 
 /**
- * Compact FIFACM-style Pitch Card. Colour tier comes from OVR; rarity is
- * shown with a small RARE marker only, never as a gold/silver label.
+ * Compact FIFACM-style Pitch Card. Colour tier comes from OVR.
  */
 export function FifaPitchCard({
   player,
@@ -946,21 +1047,8 @@ export function FifaPitchCard({
         />
       </div>
 
-      {/* Rarity / Status Badges (no tier wording, just a RARE marker) */}
+      {/* Player Status Badges */}
       <div className="relative z-10 flex items-center justify-center gap-1 mt-1 flex-wrap">
-        {theme.isRare && (
-          <span
-            className="text-[7px] font-black uppercase px-1 rounded border flex items-center gap-0.5 shadow-[0_0_8px_rgba(255,255,255,0.7)]"
-            style={{
-              background: 'rgba(255,255,255,0.42)',
-              color: theme.badgeText,
-              borderColor: 'rgba(255,255,255,0.85)',
-            }}
-            title="Shiny/rare version of this card">
-            <Sparkles size={7} />
-            RARE
-          </span>
-        )}
         {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
           <span className="text-[7px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 rounded shadow-sm">
             24+
@@ -1138,21 +1226,8 @@ export function FifaRosterCard({
           inkColor={theme.inkColor}
         />
 
-        {/* Rarity / Status Badges (no tier wording, just a RARE marker) */}
+        {/* Player Status Badges */}
         <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-          {theme.isRare && (
-            <span
-              className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded border flex items-center gap-0.5 shadow-[0_0_8px_rgba(255,255,255,0.7)]"
-              style={{
-                background: 'rgba(255,255,255,0.42)',
-                color: theme.badgeText,
-                borderColor: 'rgba(255,255,255,0.85)',
-              }}
-              title="Shiny/rare version of this card">
-              <Sparkles size={8} />
-              RARE
-            </span>
-          )}
           {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
             <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm">
               OVERAGE [24+]
@@ -1531,7 +1606,7 @@ export function getConnectedCountries(
 ): string[] {
   const countries: string[] = [];
   const add = (country?: string) => {
-    const value = country?.trim();
+    const value = country ? normalizeCountryName(country) : undefined;
     if (
       value &&
       !countries.some((item) => item.toLowerCase() === value.toLowerCase())
@@ -1762,6 +1837,74 @@ export interface Prospect {
   tier?: 'standard' | 'elite'; // Elite requires higher commitment / lower starting interest
 }
 
+interface NegotiationEmail {
+  id: string;
+  sender: string;
+  body: string;
+  outgoing: boolean;
+  week: number;
+  date: string;
+}
+
+interface PendingNegotiationReply {
+  prospectReaction: string;
+  agentReaction: string;
+  interestDelta: number;
+  patienceDelta: number;
+  finalAction?: 'SIGN' | 'STALL' | 'CLOSE';
+}
+
+interface NegotiationEmailThread {
+  id: string;
+  prospectId: string;
+  federation: 'NIGERIA' | 'USA';
+  subject: string;
+  emails: NegotiationEmail[];
+  phase: 1 | 2 | 3;
+  interest: number;
+  patience: number;
+  status: 'OPEN' | 'WAITING' | 'CLOSED';
+  pendingReply?: PendingNegotiationReply;
+  replyDueDate?: string;
+  updatedDate: string;
+  updatedWeek: number;
+}
+
+interface CampInboxEmail {
+  id: string;
+  federation: 'NIGERIA' | 'USA';
+  sender: string;
+  subject: string;
+  body: string;
+  date: string;
+  read: boolean;
+  dilemma?: OfficeDilemma;
+  dilemmaResolved?: boolean;
+  resolutionPending?: boolean;
+  resolutionDueDate?: string;
+  resolution?: {
+    choiceTitle: string;
+    coachReply: string;
+    playerReaction: string;
+    consequenceText: string;
+  };
+}
+
+type GameTab = 'CENTRAL' | 'OFFICE' | 'INBOX' | 'SQUAD' | 'SCOUTING' | 'FRIENDLIES';
+
+interface StandbyPoolDraft {
+  startingSquad: PlayerData[];
+  benchSquad: PlayerData[];
+  standbySquad: PlayerData[];
+}
+
+interface DevelopmentHighlight {
+  id: string;
+  name: string;
+  position: PlayerData['position'];
+  ovr: number;
+}
+
 export interface FriendlyOpponent {
   id: string;
   name: string;
@@ -1772,6 +1915,48 @@ export interface FriendlyOpponent {
   difficulty: 'Normal' | 'Medium' | 'Hard' | 'Legendary';
   description: string;
   eligibleProspectIds: string[];
+}
+
+const SEASON_START_DATE = '2026-06-01';
+const RECRUITMENT_CUTOFF_DATE = '2026-07-01';
+const FIXTURE_DAY_OFFSETS = [0, 3, 7, 10, 14, 17, 21, 24];
+
+function getDateOrdinal(dateKey: string): number {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+}
+
+function addCalendarDays(dateKey: string, days: number): string {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function getCalendarWeek(dateKey: string): number {
+  return Math.floor(
+    (getDateOrdinal(dateKey) - getDateOrdinal(SEASON_START_DATE)) / 7,
+  ) + 1;
+}
+
+function formatCalendarDate(dateKey: string, withWeekday = false): string {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day, 12)).toLocaleDateString(
+    'en-US',
+    withWeekday
+      ? {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'}
+      : {month: 'short', day: 'numeric', timeZone: 'UTC'},
+  );
+}
+
+function getFixtureDate(index: number): string {
+  const fallbackOffset =
+    FIXTURE_DAY_OFFSETS[FIXTURE_DAY_OFFSETS.length - 1] +
+    Math.max(0, index - FIXTURE_DAY_OFFSETS.length + 1) * 4;
+  return addCalendarDays(
+    RECRUITMENT_CUTOFF_DATE,
+    FIXTURE_DAY_OFFSETS[index] ?? fallbackOffset,
+  );
 }
 
 export interface MatchEvent {
@@ -2424,7 +2609,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
   {
     id: 'morocco',
     name: 'Morocco',
-    flag: '🇲🇦',
+    flag: 'Morocco',
     baseOvr: 83,
     style: 'High Press & Technical Control',
     keyStars: 'Hakimi, Brahim Díaz, Bounou',
@@ -2435,7 +2620,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
   {
     id: 'congo',
     name: 'Congo DR',
-    flag: '🇨🇩',
+    flag: 'Congo DR',
     baseOvr: 76,
     style: 'Spirited Underdog & Agile Attackers',
     keyStars: 'Yoane Wissa, Chancel Mbemba, Bakambu',
@@ -2446,7 +2631,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
   {
     id: 'england',
     name: 'England',
-    flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    flag: 'England',
     baseOvr: 88,
     style: 'Disciplined Elite Technical Squad',
     keyStars: 'Jude Bellingham, Harry Kane, Bukayo Saka',
@@ -2465,7 +2650,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
   {
     id: 'spain',
     name: 'Spain',
-    flag: '🇪🇸',
+    flag: 'Spain',
     baseOvr: 87,
     style: 'Tiki-Taka & High-Octane Wingers',
     keyStars: 'Lamine Yamal, Rodri, Nico Williams',
@@ -2476,7 +2661,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
   {
     id: 'italy',
     name: 'Italy',
-    flag: '🇮🇹',
+    flag: 'Italy',
     baseOvr: 86,
     style: 'Catenaccio & Quick Wing Transitions',
     keyStars: 'Nicolò Barella, Alessandro Bastoni, Federico Chiesa',
@@ -2487,7 +2672,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
   {
     id: 'france',
     name: 'France',
-    flag: '🇫🇷',
+    flag: 'France',
     baseOvr: 88,
     style: 'Electrifying Pace & Physical Firepower',
     keyStars: 'Kylian Mbappé, Aurélien Tchouaméni, Saliba',
@@ -2498,7 +2683,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
   {
     id: 'germany',
     name: 'Germany',
-    flag: '🇩🇪',
+    flag: 'Germany',
     baseOvr: 86,
     style: 'Gegenpressing & Vertical Precision',
     keyStars: 'Noah Atubolu (GK), Jamal Musiala, Florian Wirtz, Antonio Rüdiger',
@@ -2509,7 +2694,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
   {
     id: 'usa',
     name: 'United States',
-    flag: '🇺🇸',
+    flag: 'USA',
     baseOvr: 81,
     style: 'Olympic High-Intensity Press',
     keyStars: 'Christian Pulisic, Cavan Sullivan, Weston McKennie',
@@ -3008,7 +3193,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
     id: 'mexico',
     name: 'Mexico (Olympic U-23)',
-    flag: '🇲🇽',
+    flag: 'Mexico',
     baseOvr: 69.5,
     style: 'High-Intensity Press & Fierce Rivalry',
     keyStars: 'Mateo Chávez, Fidel Ambríz, Bryan González',
@@ -3019,7 +3204,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
     id: 'japan',
     name: 'Japan (Olympic U-23)',
-    flag: '🇯🇵',
+    flag: 'Japan',
     baseOvr: 68.0,
     style: 'Rapid Technical Passing & High Energy',
     keyStars: 'Joel Chima Fujita, Mao Hosoya, Yu Hirakawa',
@@ -3030,7 +3215,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
     id: 'nigeria',
     name: 'Nigeria (Olympic U-23)',
-    flag: '🇳🇬',
+    flag: 'Nigeria',
     baseOvr: 69.0,
     style: 'Afro-Beat Explosive Attack',
     keyStars: 'Benjamin Fredrick, Akor Adams, Bright Orban',
@@ -3041,7 +3226,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
     id: 'norway',
     name: 'Norway (Olympic U-23)',
-    flag: '🇳🇴',
+    flag: 'Norway',
     baseOvr: 67.5,
     style: 'Scandinavian Direct Attack & Counter-Press',
     keyStars: 'Sverre Nypan, Antonio Nusa, Oscar Bobb',
@@ -3052,7 +3237,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
     id: 'italy',
     name: 'Italy (Olympic U-23)',
-    flag: '🇮🇹',
+    flag: 'Italy',
     baseOvr: 71.0,
     style: 'Catenaccio & Tactical Balance',
     keyStars: 'Cesare Casadei, Cher Ndour, Sebastiano Esposito',
@@ -3063,7 +3248,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
     id: 'germany',
     name: 'Germany (Olympic U-23)',
-    flag: '🇩🇪',
+    flag: 'Germany',
     baseOvr: 73.0,
     style: 'Gegenpressing & Vertical Precision',
     keyStars: 'Brajan Gruda, Paul Wanner, Rocco Reitz',
@@ -3074,7 +3259,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
     id: 'spain',
     name: 'Spain (Olympic U-23)',
-    flag: '🇪🇸',
+    flag: 'Spain',
     baseOvr: 74.0,
     style: 'Tiki-Taka & High-Octane Wingers',
     keyStars: 'Fermín López, Samu Omorodion, Pablo Barrios',
@@ -3085,7 +3270,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
     id: 'england',
     name: 'England (Olympic U-23)',
-    flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    flag: 'England',
     baseOvr: 74.0,
     style: 'Disciplined Elite Technical Squad',
     keyStars: 'Harvey Elliott, Rico Lewis, Jobe Bellingham',
@@ -3177,10 +3362,8 @@ export default function App() {
   const [musicSkipRequest, setMusicSkipRequest] = useState(0);
   const [isSfxMuted, setIsSfxMuted] = useState(false);
 
-  // Active Tab: 'OFFICE' | 'SQUAD' | 'SCOUTING' | 'FRIENDLIES'
-  const [activeTab, setActiveTab] = useState<
-    'OFFICE' | 'SQUAD' | 'SCOUTING' | 'FRIENDLIES'
-  >('OFFICE');
+  // Active Tab: Central, Office, Inbox, Squad, Scouting, or Friendlies
+  const [activeTab, setActiveTab] = useState<GameTab>('CENTRAL');
 
   // Active Federation Campaign: 'NIGERIA' | 'USA'
   const [currentFederation, setCurrentFederation] = useState<'NIGERIA' | 'USA'>('NIGERIA');
@@ -3193,6 +3376,10 @@ export default function App() {
     standbySquad: PlayerData[];
     prospects: Prospect[];
     currentWeek: number;
+    currentDate: string;
+    playedFixtureIds: string[];
+    playedFixtureResults: Record<string, string>;
+    developmentHighlights: DevelopmentHighlight[];
     squadHarmony: number;
     friendlyWins: number;
     friendlyMatchesPlayed: number;
@@ -3206,6 +3393,10 @@ export default function App() {
       standbySquad: INITIAL_STANDBY_PLAYERS,
       prospects: INITIAL_PROSPECTS,
       currentWeek: 1,
+      currentDate: SEASON_START_DATE,
+      playedFixtureIds: [],
+      playedFixtureResults: {},
+      developmentHighlights: [],
       squadHarmony: 85,
       friendlyWins: 0,
       friendlyMatchesPlayed: 0,
@@ -3224,6 +3415,10 @@ export default function App() {
       standbySquad: INITIAL_STANDBY_PLAYERS_USA,
       prospects: INITIAL_PROSPECTS_USA,
       currentWeek: 1,
+      currentDate: SEASON_START_DATE,
+      playedFixtureIds: [],
+      playedFixtureResults: {},
+      developmentHighlights: [],
       squadHarmony: 88,
       friendlyWins: 0,
       friendlyMatchesPlayed: 0,
@@ -3257,6 +3452,16 @@ export default function App() {
 
   // Campaign Data State
   const [currentWeek, setCurrentWeek] = useState(1);
+  const [currentDate, setCurrentDate] = useState(SEASON_START_DATE);
+  const [playedFixtureIds, setPlayedFixtureIds] = useState<string[]>([]);
+  const [playedFixtureResults, setPlayedFixtureResults] = useState<
+    Record<string, string>
+  >({});
+  const [developmentHighlights, setDevelopmentHighlights] = useState<
+    DevelopmentHighlight[]
+  >([]);
+  const [isCalendarSimulating, setIsCalendarSimulating] = useState(false);
+  const calendarTimerRef = useRef<number | null>(null);
   const [startingSquad, setStartingSquad] =
     useState<PlayerData[]>(INITIAL_STARTING_XI);
   const [benchSquad, setBenchSquad] =
@@ -3265,6 +3470,74 @@ export default function App() {
     useState<PlayerData[]>(INITIAL_STANDBY_PLAYERS);
   const [prospects, setProspects] =
     useState<Prospect[]>(INITIAL_PROSPECTS);
+
+  const openNegotiationThread = (threadId: string) => {
+    const thread = emailThreads.find(
+      (item) =>
+        item.id === threadId && item.federation === currentFederation,
+    );
+    if (!thread) return;
+    const prospect = prospects.find((item) => item.id === thread.prospectId);
+    if (!prospect) return;
+
+    setActiveThreadId(thread.id);
+    setSelectedCampEmailId(null);
+    setActiveDilemma(null);
+    setSelectedEmailPrompt(null);
+    setActiveProspect(prospect);
+    setNegotiationPhase(thread.phase);
+    setProspectInterest(thread.interest);
+    setProspectPatience(thread.patience);
+    setDialogueLog(
+      thread.emails.map((email) => ({
+        speaker: email.sender,
+        role: email.outgoing ? 'coach' : 'agent',
+        text: email.body,
+      })),
+    );
+    setActiveTab('INBOX');
+  };
+
+  const openCampEmail = (email: CampInboxEmail) => {
+    setActiveThreadId(null);
+    setActiveProspect(null);
+    setSelectedCampEmailId(email.id);
+    setActiveDilemma(
+      email.dilemma && !email.dilemmaResolved ? email.dilemma : null,
+    );
+    setSystemEmails((previous) =>
+      previous.map((item) =>
+        item.id === email.id ? {...item, read: true} : item,
+      ),
+    );
+    setActiveTab('INBOX');
+  };
+
+  const returnToInboxForPendingEmail = () => {
+    const pendingThread = pendingEmailThreads[0];
+    if (pendingThread) {
+      openNegotiationThread(pendingThread.id);
+      gameAudio.playErrorBuzz();
+      return true;
+    }
+
+    const pendingDilemma = pendingDilemmaEmails[0];
+    if (pendingDilemma) {
+      setActiveThreadId(null);
+      setActiveProspect(null);
+      setSelectedCampEmailId(pendingDilemma.id);
+      setActiveDilemma(pendingDilemma.dilemma || null);
+      setSystemEmails((previous) =>
+        previous.map((email) =>
+          email.id === pendingDilemma.id ? {...email, read: true} : email,
+        ),
+      );
+      setActiveTab('INBOX');
+      gameAudio.playErrorBuzz();
+      return true;
+    }
+    return false;
+  };
 
   // Olympic Games U-23 Rule: Max 3 players older than 23 years (isOverage or age > 23) on the active 26-man roster
   const overageCount = useMemo(() => {
@@ -3281,7 +3554,7 @@ export default function App() {
     string | null
   >(null);
 
-  // Active Negotiation Modal State
+  // Active negotiation state, presented as persistent inbox threads.
   const [activeProspect, setActiveProspect] = useState<Prospect | null>(null);
   const [negotiationPhase, setNegotiationPhase] = useState<1 | 2 | 3>(1);
   const [negotiationStep, setNegotiationStep] = useState(0);
@@ -3290,6 +3563,37 @@ export default function App() {
   >([]);
   const [prospectInterest, setProspectInterest] = useState(30);
   const [prospectPatience, setProspectPatience] = useState(100);
+  const [emailThreads, setEmailThreads] = useState<NegotiationEmailThread[]>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [systemEmails, setSystemEmails] = useState<CampInboxEmail[]>([]);
+  const [selectedCampEmailId, setSelectedCampEmailId] = useState<string | null>(null);
+  const [selectedEmailPrompt, setSelectedEmailPrompt] = useState<string | null>(
+    null,
+  );
+  const pendingEmailThreads = emailThreads.filter(
+    (thread) =>
+      thread.federation === currentFederation && thread.status === 'OPEN',
+  );
+  const pendingDilemmaEmails = systemEmails.filter(
+    (email) =>
+      email.federation === currentFederation &&
+      email.dilemma &&
+      !email.dilemmaResolved,
+  );
+  const pendingConversationCount =
+    pendingEmailThreads.length + pendingDilemmaEmails.length;
+  const [isStandbyPoolOpen, setIsStandbyPoolOpen] = useState(false);
+  const [standbyPoolDraft, setStandbyPoolDraft] =
+    useState<StandbyPoolDraft | null>(null);
+  const [standbyPoolDirty, setStandbyPoolDirty] = useState(false);
+  const [selectedPoolActivePlayerId, setSelectedPoolActivePlayerId] =
+    useState<string | null>(null);
+  const [selectedPoolStandbyPlayerId, setSelectedPoolStandbyPlayerId] =
+    useState<string | null>(null);
+  const [hoveredPoolPlayerId, setHoveredPoolPlayerId] =
+    useState<string | null>(null);
+  const [pendingPoolExitTab, setPendingPoolExitTab] =
+    useState<GameTab | null>(null);
   const [friendlyWins, setFriendlyWins] = useState<number>(0);
   const [friendlyMatchesPlayed, setFriendlyMatchesPlayed] = useState<number>(0);
   const [meetingHistory, setMeetingHistory] = useState<
@@ -3300,9 +3604,7 @@ export default function App() {
   const [celebrationProspect, setCelebrationProspect] =
     useState<Prospect | null>(null);
 
-  // =========================================================================
-  // OFFICE DILEMMAS & SQUAD CONFLICT CUTSCENE STATE
-  // =========================================================================
+  // The selected dilemma email's reply choices.
   const [activeDilemma, setActiveDilemma] = useState<OfficeDilemma | null>(null);
   const [dilemmaResolutionFeedback, setDilemmaResolutionFeedback] = useState<{
     coachReply: string;
@@ -3337,6 +3639,177 @@ export default function App() {
     '⚡ New wonderkids identified across Europe: Noah Atubolu, Samu Aghehowa and Honest Ahanor scouted!',
     '📋 Coach issues 4-3-3 tactical blueprint: Target is 88.0+ world-class squad rating.',
   ]);
+  const [headlineIndex, setHeadlineIndex] = useState(0);
+
+  useEffect(() => {
+    if (newsFeed.length < 2) return;
+    const timer = window.setInterval(() => {
+      setHeadlineIndex((index) => (index + 2) % newsFeed.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [newsFeed.length]);
+
+  useEffect(() => {
+    if (currentDate < RECRUITMENT_CUTOFF_DATE) return;
+    if (squadSubTab === 'STANDBY') setSquadSubTab('BENCH');
+    setSelectedSquadPlayerId(null);
+    const standbyNames = new Set(standbySquad.map((player) => player.name));
+    setSystemEmails((previous) =>
+      previous.map((email) =>
+        email.federation === currentFederation &&
+        email.dilemma &&
+        !email.dilemmaResolved &&
+        standbyNames.has(email.dilemma.playerName)
+          ? {
+              ...email,
+              read: true,
+              dilemmaResolved: true,
+            }
+          : email,
+      ),
+    );
+  }, [currentDate, currentFederation, squadSubTab, standbySquad]);
+
+  const requestStandbyPoolExit = useCallback(
+    (nextTab: GameTab = 'OFFICE') => {
+      if (standbyPoolDirty) {
+        setPendingPoolExitTab(nextTab);
+        return;
+      }
+      setIsStandbyPoolOpen(false);
+      setStandbyPoolDraft(null);
+      if (nextTab !== activeTab) setActiveTab(nextTab);
+    },
+    [activeTab, standbyPoolDirty],
+  );
+
+  const changeTab = useCallback(
+    (nextTab: GameTab) => {
+      if (isStandbyPoolOpen) {
+        requestStandbyPoolExit(nextTab);
+        return;
+      }
+      setActiveTab(nextTab);
+    },
+    [isStandbyPoolOpen, requestStandbyPoolExit],
+  );
+
+  const openStandbyPool = () => {
+    setStandbyPoolDraft({
+      startingSquad: [...startingSquad],
+      benchSquad: [...benchSquad],
+      standbySquad: [...standbySquad],
+    });
+    setStandbyPoolDirty(false);
+    setSelectedPoolActivePlayerId(null);
+    setSelectedPoolStandbyPlayerId(null);
+    setHoveredPoolPlayerId(null);
+    setIsStandbyPoolOpen(true);
+  };
+
+  const saveStandbyPoolDraft = (shouldExit = false) => {
+    if (!standbyPoolDraft) return;
+    if (currentDate >= RECRUITMENT_CUTOFF_DATE && standbyPoolDirty) {
+      gameAudio.playErrorBuzz();
+      return;
+    }
+    setStartingSquad(standbyPoolDraft.startingSquad);
+    setBenchSquad(standbyPoolDraft.benchSquad);
+    setStandbySquad(standbyPoolDraft.standbySquad);
+    setStandbyPoolDraft({
+      startingSquad: [...standbyPoolDraft.startingSquad],
+      benchSquad: [...standbyPoolDraft.benchSquad],
+      standbySquad: [...standbyPoolDraft.standbySquad],
+    });
+    setStandbyPoolDirty(false);
+    setSelectedPoolActivePlayerId(null);
+    setSelectedPoolStandbyPlayerId(null);
+    setHoveredPoolPlayerId(null);
+    gameAudio.playConfirmSelect();
+    if (shouldExit) {
+      const nextTab = pendingPoolExitTab || 'OFFICE';
+      setIsStandbyPoolOpen(false);
+      setStandbyPoolDraft(null);
+      setPendingPoolExitTab(null);
+      if (nextTab !== activeTab) setActiveTab(nextTab);
+    }
+  };
+
+  const discardStandbyPoolDraft = () => {
+    const nextTab = pendingPoolExitTab || 'OFFICE';
+    setIsStandbyPoolOpen(false);
+    setStandbyPoolDraft(null);
+    setStandbyPoolDirty(false);
+    setPendingPoolExitTab(null);
+    setHoveredPoolPlayerId(null);
+    if (nextTab !== activeTab) setActiveTab(nextTab);
+    gameAudio.playCrispClick();
+  };
+
+  const swapSelectedPoolPlayers = () => {
+    if (
+      !standbyPoolDraft ||
+      currentDate >= RECRUITMENT_CUTOFF_DATE ||
+      !selectedPoolActivePlayerId ||
+      !selectedPoolStandbyPlayerId
+    ) {
+      return;
+    }
+    const activePlayer =
+      standbyPoolDraft.startingSquad.find(
+        (player) => player.id === selectedPoolActivePlayerId,
+      ) ||
+      standbyPoolDraft.benchSquad.find(
+        (player) => player.id === selectedPoolActivePlayerId,
+      );
+    const standbyPlayer = standbyPoolDraft.standbySquad.find(
+      (player) => player.id === selectedPoolStandbyPlayerId,
+    );
+    if (!activePlayer || !standbyPlayer) return;
+
+    const activeOverage =
+      activePlayer.isOverage || activePlayer.age > 23 ? 1 : 0;
+    const standbyOverage =
+      standbyPlayer.isOverage || standbyPlayer.age > 23 ? 1 : 0;
+    const currentDraftOverage = [
+      ...standbyPoolDraft.startingSquad,
+      ...standbyPoolDraft.benchSquad,
+    ].filter((player) => player.isOverage || player.age > 23).length;
+    if (
+      currentFederation === 'USA' &&
+      currentDraftOverage - activeOverage + standbyOverage > 3
+    ) {
+      gameAudio.playErrorBuzz();
+      return;
+    }
+
+    const replacement = {
+      ...standbyPlayer,
+      assignedSlot: activePlayer.assignedSlot || 'BENCH',
+      morale: 90,
+    };
+    const demoted = {
+      ...activePlayer,
+      assignedSlot: 'STANDBY' as const,
+      morale: Math.max(30, activePlayer.morale - 15),
+    };
+    setStandbyPoolDraft({
+      startingSquad: standbyPoolDraft.startingSquad.map((player) =>
+        player.id === activePlayer.id ? replacement : player,
+      ),
+      benchSquad: standbyPoolDraft.benchSquad.map((player) =>
+        player.id === activePlayer.id ? replacement : player,
+      ),
+      standbySquad: standbyPoolDraft.standbySquad
+        .filter((player) => player.id !== standbyPlayer.id)
+        .concat(demoted),
+    });
+    setSelectedPoolActivePlayerId(null);
+    setSelectedPoolStandbyPlayerId(null);
+    setHoveredPoolPlayerId(standbyPlayer.id);
+    setStandbyPoolDirty(true);
+    gameAudio.playConfirmSelect();
+  };
 
   // Back Key Handler
   useEffect(() => {
@@ -3355,14 +3828,8 @@ export default function App() {
       gameAudio.playCrispClick();
       return;
     }
-    if (dilemmaResolutionFeedback) {
-      setDilemmaResolutionFeedback(null);
-      setActiveDilemma(null);
-      gameAudio.playCrispClick();
-      return;
-    }
-    if (activeDilemma) {
-      setActiveDilemma(null);
+    if (isStandbyPoolOpen) {
+      requestStandbyPoolExit('OFFICE');
       gameAudio.playCrispClick();
       return;
     }
@@ -3375,6 +3842,14 @@ export default function App() {
     if (celebrationProspect) {
       setCelebrationProspect(null);
       setActiveTab('SQUAD');
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (activeTab === 'INBOX') {
+      setActiveProspect(null);
+      setSelectedCampEmailId(null);
+      setActiveDilemma(null);
+      setActiveTab('OFFICE');
       gameAudio.playCrispClick();
       return;
     }
@@ -3402,14 +3877,14 @@ export default function App() {
     gameAudio.playCrispClick();
   }, [
     bioPlayer,
-    dilemmaResolutionFeedback,
-    activeDilemma,
     tacticalAlert,
     celebrationProspect,
     activeProspect,
     isHowToPlayOpen,
     isGameMenuOpen,
     activeTab,
+    isStandbyPoolOpen,
+    requestStandbyPoolExit,
   ]);
 
   const activeTabRef = useRef(activeTab);
@@ -3867,22 +4342,25 @@ export default function App() {
           }
 
           // 5. Tab Navigation (LB: Index 4, RB: Index 5)
-          const TABS: ('OFFICE' | 'SQUAD' | 'SCOUTING' | 'FRIENDLIES')[] = [
-            'OFFICE',
+          const TABS: ('CENTRAL' | 'SQUAD' | 'SCOUTING' | 'OFFICE' | 'FRIENDLIES')[] = [
+            'CENTRAL',
             'SQUAD',
             'SCOUTING',
+            'OFFICE',
             'FRIENDLIES',
           ];
+          const currentNavTab =
+            activeTabRef.current === 'INBOX' ? 'OFFICE' : activeTabRef.current;
           if (isJustPressed(4)) {
             gameAudio.playCrispClick();
-            const currIdx = TABS.indexOf(activeTabRef.current);
+            const currIdx = TABS.indexOf(currentNavTab);
             const nextTab = TABS[(currIdx - 1 + TABS.length) % TABS.length];
-            setActiveTab(nextTab);
+            changeTab(nextTab);
           } else if (isJustPressed(5)) {
             gameAudio.playCrispClick();
-            const currIdx = TABS.indexOf(activeTabRef.current);
+            const currIdx = TABS.indexOf(currentNavTab);
             const nextTab = TABS[(currIdx + 1) % TABS.length];
-            setActiveTab(nextTab);
+            changeTab(nextTab);
           }
 
           // 6. Button B (Index 1: Back / Return / Cancel / Close modal)
@@ -3920,6 +4398,7 @@ export default function App() {
     return () => cancelAnimationFrame(animId);
   }, [
     isGamepadConnected,
+    changeTab,
     getDirectionalTarget,
     getFocusableElements,
     getNearestVisibleFocusable,
@@ -4065,6 +4544,246 @@ export default function App() {
     return currentFederation === 'USA' ? FRIENDLY_OPPONENTS_USA : FRIENDLY_OPPONENTS;
   }, [currentFederation]);
 
+  const campaignFixtures = useMemo(
+    () =>
+      activeOpponentsPool.map((opponent, index) => ({
+        id: opponent.id,
+        opponent,
+        date: getFixtureDate(index),
+      })),
+    [activeOpponentsPool],
+  );
+  const todayFixture = campaignFixtures.find(
+    (fixture) =>
+      fixture.date === currentDate && !playedFixtureIds.includes(fixture.id),
+  );
+  const nextFixture = campaignFixtures.find(
+    (fixture) =>
+      !playedFixtureIds.includes(fixture.id) && fixture.date >= currentDate,
+  );
+  const campaignSystemEmails = systemEmails.filter(
+    (email) => email.federation === currentFederation,
+  );
+  const unreadSystemEmailCount = campaignSystemEmails.filter(
+    (email) => !email.read,
+  ).length;
+
+  const deliverDueNegotiationReplies = (date: string) => {
+    const dueThreads = emailThreads.filter(
+      (thread) =>
+        thread.federation === currentFederation &&
+        thread.status === 'WAITING' &&
+        thread.replyDueDate !== undefined &&
+        thread.replyDueDate <= date &&
+        thread.pendingReply,
+    );
+    if (dueThreads.length === 0) return;
+
+    const deliveries = new Map(
+      dueThreads.map((thread) => {
+        const reply = thread.pendingReply!;
+        const interest = Math.max(
+          5,
+          Math.min(100, thread.interest + reply.interestDelta),
+        );
+        const patience = Math.max(
+          0,
+          Math.min(100, thread.patience + reply.patienceDelta),
+        );
+        const collapsed = patience <= 0;
+        const recruitmentExpired =
+          reply.finalAction === 'SIGN' && date >= RECRUITMENT_CUTOFF_DATE;
+        const prospect = prospects.find(
+          (item) => item.id === thread.prospectId,
+        );
+        const timeId = Date.now();
+        const emails: NegotiationEmail[] = [
+          {
+            id: `${thread.id}_${timeId}_prospect_reply`,
+            sender: prospect?.name || 'Player',
+            body: recruitmentExpired
+              ? 'We are interested, but the recruitment window has now closed. We cannot join this campaign.'
+              : reply.prospectReaction,
+            outgoing: false,
+            week: getCalendarWeek(date),
+            date,
+          },
+          {
+            id: `${thread.id}_${timeId}_agent_reply`,
+            sender: 'Football Agent',
+            body: recruitmentExpired
+              ? 'The response arrived after the June recruitment deadline, so the commitment cannot be registered.'
+              : reply.agentReaction,
+            outgoing: false,
+            week: getCalendarWeek(date),
+            date,
+          },
+        ];
+        if (collapsed) {
+          emails.push({
+            id: `${thread.id}_${timeId}_closed`,
+            sender: 'Football Agent',
+            body: 'We have decided to pause these discussions for now. Our client will keep considering other international options.',
+            outgoing: false,
+            week: getCalendarWeek(date),
+            date,
+          });
+        }
+        return [
+          thread.id,
+          {
+            emails,
+            interest: collapsed ? Math.max(10, interest - 10) : interest,
+            patience,
+            phase: thread.phase === 1 ? 2 : 3,
+            status:
+              collapsed || reply.finalAction ? 'CLOSED' : 'OPEN',
+            prospectId: thread.prospectId,
+            collapsed,
+            finalAction: reply.finalAction,
+          },
+        ] as const;
+      }),
+    );
+
+    setEmailThreads((previous) =>
+      previous.map((thread) => {
+        const delivery = deliveries.get(thread.id);
+        if (!delivery) return thread;
+        return {
+          ...thread,
+          emails: [...thread.emails, ...delivery.emails],
+          phase: delivery.phase,
+          interest: delivery.interest,
+          patience: delivery.patience,
+          status: delivery.status,
+          pendingReply: undefined,
+          replyDueDate: undefined,
+          updatedDate: date,
+          updatedWeek: getCalendarWeek(date),
+        };
+      }),
+    );
+
+    const deliveredProspects = new Map(
+      Array.from(deliveries.values()).map((delivery) => [
+        delivery.prospectId,
+        delivery,
+      ]),
+    );
+    setProspects((previous) =>
+      previous.map((prospect) => {
+        const delivery = deliveredProspects.get(prospect.id);
+        if (!delivery) return prospect;
+        return {
+          ...prospect,
+          status:
+            delivery.collapsed || delivery.finalAction === 'STALL'
+              ? 'STALLED'
+              : prospect.status,
+          stalledWeeks:
+            delivery.collapsed || delivery.finalAction === 'STALL'
+              ? 2
+              : prospect.stalledWeeks,
+          interest: delivery.interest,
+        };
+      }),
+    );
+
+    dueThreads.forEach((thread) => {
+      const delivery = deliveries.get(thread.id);
+      if (!delivery) return;
+      if (thread.id === activeThreadId) {
+        const incomingEmails = delivery.emails.map((email) => ({
+          speaker: email.sender,
+          role: 'agent' as const,
+          text: email.body,
+        }));
+        setNegotiationPhase(delivery.phase);
+        setProspectInterest(delivery.interest);
+        setProspectPatience(delivery.patience);
+        setDialogueLog((previous) => [...previous, ...incomingEmails]);
+      }
+      if (delivery.finalAction === 'SIGN') {
+        const prospect = prospects.find(
+          (item) => item.id === delivery.prospectId,
+        );
+        if (prospect) executeContractSigning(prospect, date);
+      } else if (delivery.finalAction === 'STALL') {
+        const prospect = prospects.find(
+          (item) => item.id === delivery.prospectId,
+        );
+        if (prospect) {
+          setNewsFeed((previous) => [
+            `⚽ ${prospect.name} wants to see the next friendly before deciding.`,
+            ...previous.slice(0, 3),
+          ]);
+        }
+        if (thread.id === activeThreadId) setActiveProspect(null);
+      } else if (delivery.finalAction === 'CLOSE') {
+        if (thread.id === activeThreadId) setActiveProspect(null);
+      }
+    });
+  };
+
+  const advanceCalendar = () => {
+    if (isCalendarSimulating) return;
+    if (returnToInboxForPendingEmail()) return;
+    if (todayFixture) {
+      setSelectedOpponent(todayFixture.opponent);
+      setActiveTab('FRIENDLIES');
+      gameAudio.playConfirmSelect();
+      return;
+    }
+
+    gameAudio.playCrispClick();
+    setIsCalendarSimulating(true);
+    calendarTimerRef.current = window.setTimeout(() => {
+      const nextDate = addCalendarDays(currentDate, 1);
+      setCurrentDate(nextDate);
+      setCurrentWeek(getCalendarWeek(nextDate));
+      setGameState((previous) => ({
+        ...previous,
+        level: getCalendarWeek(nextDate),
+      }));
+      setSelectedOpponent(
+        campaignFixtures.find(
+          (fixture) =>
+            !playedFixtureIds.includes(fixture.id) &&
+            fixture.date >= nextDate,
+        )?.opponent || activeOpponentsPool[0],
+      );
+      deliverDueNegotiationReplies(nextDate);
+      setSystemEmails((previous) =>
+        previous.map((email) =>
+          email.federation === currentFederation &&
+          email.resolutionPending &&
+          email.resolutionDueDate &&
+          email.resolutionDueDate <= nextDate
+            ? {
+                ...email,
+                date: nextDate,
+              read:
+                activeTab === 'INBOX' &&
+                selectedCampEmailId === email.id,
+                resolutionPending: false,
+              }
+            : email,
+        ),
+      );
+      setIsCalendarSimulating(false);
+    }, 500);
+  };
+
+  useEffect(
+    () => () => {
+      if (calendarTimerRef.current !== null) {
+        window.clearTimeout(calendarTimerRef.current);
+      }
+    },
+    [],
+  );
+
   // Initializing Game / Restart
   const initGame = useCallback((targetNation?: 'NIGERIA' | 'USA') => {
     const nation = targetNation || currentFederation;
@@ -4097,9 +4816,35 @@ export default function App() {
     }
 
     setCurrentWeek(1);
+    setCurrentDate(SEASON_START_DATE);
+    setPlayedFixtureIds([]);
+    setPlayedFixtureResults({});
+    setDevelopmentHighlights([]);
+    setIsCalendarSimulating(false);
+    if (calendarTimerRef.current !== null) {
+      window.clearTimeout(calendarTimerRef.current);
+      calendarTimerRef.current = null;
+    }
+    setEmailThreads((previous) =>
+      previous.filter((thread) => thread.federation !== nation),
+    );
+    setSystemEmails((previous) => [
+      ...previous.filter((email) => email.federation !== nation),
+      {
+        id: `${nation}_season_briefing`,
+        federation: nation,
+        sender: nation === 'USA' ? 'US Soccer Secretariat' : 'NFF Secretariat',
+        subject: 'June Camp Briefing',
+        body: `Welcome to camp. The recruitment window runs through June 30. Daily correspondence and scheduled fixtures are managed from Central. Your first fixtures begin July 1.`,
+        date: SEASON_START_DATE,
+        read: true,
+      },
+    ]);
     setSquadHarmony(nation === 'USA' ? 88 : 85);
-    setActiveTab('OFFICE');
+    setActiveTab('CENTRAL');
     setActiveProspect(null);
+    setActiveThreadId(null);
+    setSelectedCampEmailId(null);
     setNegotiationPhase(1);
     setProspectPatience(100);
     setFriendlyWins(0);
@@ -4131,6 +4876,11 @@ export default function App() {
   // Seamless Campaign Switcher (Preserves 100% of both Nigeria and USA campaign states)
   const switchCampaign = useCallback(
     (targetFederation: 'NIGERIA' | 'USA') => {
+      if (calendarTimerRef.current !== null) {
+        window.clearTimeout(calendarTimerRef.current);
+        calendarTimerRef.current = null;
+        setIsCalendarSimulating(false);
+      }
       // 1. Snapshot current active campaign
       campaignsRef.current[currentFederation] = {
         startingSquad,
@@ -4138,6 +4888,10 @@ export default function App() {
         standbySquad,
         prospects,
         currentWeek,
+        currentDate,
+        playedFixtureIds,
+        playedFixtureResults,
+        developmentHighlights,
         squadHarmony,
         friendlyWins,
         friendlyMatchesPlayed,
@@ -4154,6 +4908,10 @@ export default function App() {
       setStandbySquad(targetData.standbySquad);
       setProspects(targetData.prospects);
       setCurrentWeek(targetData.currentWeek);
+      setCurrentDate(targetData.currentDate);
+      setPlayedFixtureIds(targetData.playedFixtureIds);
+      setPlayedFixtureResults(targetData.playedFixtureResults);
+      setDevelopmentHighlights(targetData.developmentHighlights);
       setSquadHarmony(targetData.squadHarmony);
       setFriendlyWins(targetData.friendlyWins);
       setFriendlyMatchesPlayed(targetData.friendlyMatchesPlayed);
@@ -4165,6 +4923,8 @@ export default function App() {
       setSelectedOpponent(targetOpponents[0]);
 
       setActiveProspect(null);
+      setActiveThreadId(null);
+      setSelectedCampEmailId(null);
       setActiveDilemma(null);
       setDilemmaResolutionFeedback(null);
       setBioPlayer(null);
@@ -4197,6 +4957,10 @@ export default function App() {
       standbySquad,
       prospects,
       currentWeek,
+      currentDate,
+      playedFixtureIds,
+      playedFixtureResults,
+      developmentHighlights,
       squadHarmony,
       friendlyWins,
       friendlyMatchesPlayed,
@@ -4271,28 +5035,7 @@ export default function App() {
       }
 
       if (e.key === 'Escape') {
-        if (dilemmaResolutionFeedback) {
-          setDilemmaResolutionFeedback(null);
-          setActiveDilemma(null);
-          return;
-        }
-        if (activeDilemma) {
-          setActiveDilemma(null);
-          return;
-        }
-        if (celebrationProspect) {
-          setCelebrationProspect(null);
-          return;
-        }
-        if (activeProspect) {
-          setActiveProspect(null);
-          return;
-        }
-        if (isHowToPlayOpen) {
-          setIsHowToPlayOpen(false);
-          return;
-        }
-        setIsGameMenuOpen((prev) => !prev);
+        handleGamepadBackRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -4301,8 +5044,6 @@ export default function App() {
     celebrationProspect,
     activeProspect,
     isHowToPlayOpen,
-    activeDilemma,
-    dilemmaResolutionFeedback,
     initGame,
     toggleFullscreen,
     getDirectionalTarget,
@@ -4443,11 +5184,15 @@ export default function App() {
   // =========================================================================
   const triggerOfficeDilemma = useCallback(
     (forcedType?: 'PLAYING_TIME' | 'BROKEN_PROMISE' | 'EGO_CLASH' | 'TACTICAL' | 'CAP_CRISIS' | 'STANDBY_CUT') => {
+      if (pendingDilemmaEmails.length > 0) return;
       // Prioritize standby grievances if top stars or recruits are left outside the 26-man squad!
       // Low-rated Nigerian players (<75) are grateful to be in camp and will not complain.
-      const standbyGrievances = standbySquad.filter(
-        (p) => isEligibleConflictCandidate(p) && p.morale <= 85,
-      );
+      const standbyGrievances =
+        currentDate < RECRUITMENT_CUTOFF_DATE
+          ? standbySquad.filter(
+              (p) => isEligibleConflictCandidate(p) && p.morale <= 85,
+            )
+          : [];
 
       // Prioritize cap crisis if an unlocked recruit is currently in squad with < 3 caps
       const allPlayers = [...startingSquad, ...benchSquad];
@@ -4455,7 +5200,11 @@ export default function App() {
         (p) => p.isRecruit && !p.isCapLocked && p.caps < 3,
       );
 
-      let type = forcedType;
+      let type =
+        forcedType === 'STANDBY_CUT' &&
+        currentDate >= RECRUITMENT_CUTOFF_DATE
+          ? 'TACTICAL'
+          : forcedType;
       if (!type) {
         if (standbyGrievances.length > 0 && Math.random() < 0.5) {
           type = 'STANDBY_CUT';
@@ -5016,26 +5765,69 @@ export default function App() {
       }
 
       gameAudio.playHoverMicroTone();
-      setActiveDilemma(dilemma);
-      setDilemmaResolutionFeedback(null);
+      setSystemEmails((previous) => [
+        {
+          id: dilemma.id,
+          federation: currentFederation,
+          sender: dilemma.playerName,
+          subject: dilemma.title,
+          body: `${dilemma.situation}\n\n${dilemma.speech}`,
+          date: currentDate,
+          read: false,
+          dilemma,
+          dilemmaResolved: false,
+        },
+        ...previous.filter((email) => email.id !== dilemma.id),
+      ]);
     },
-    [benchSquad, startingSquad],
+    [
+      benchSquad,
+      currentDate,
+      currentFederation,
+      isEligibleConflictCandidate,
+      pendingDilemmaEmails.length,
+      startingSquad,
+      standbySquad,
+    ],
   );
 
   // EXECUTE DILEMMA CHOICE
   const handleSelectDilemmaChoice = (choice: DilemmaChoice) => {
+    if (!activeDilemma || !selectedCampEmailId) return;
+    const email = systemEmails.find(
+      (item) =>
+        item.id === selectedCampEmailId &&
+        item.federation === currentFederation &&
+        item.dilemma &&
+        !item.dilemmaResolved,
+    );
+    if (!email) return;
     gameAudio.playConfirmSelect();
     choice.action();
-
-    setDilemmaResolutionFeedback({
-      coachReply: choice.coachReply,
-      playerReaction: choice.playerReaction,
-      consequenceText: choice.consequenceText,
-    });
+    setSystemEmails((previous) =>
+      previous.map((item) =>
+        item.id === email.id
+          ? {
+              ...item,
+              dilemmaResolved: true,
+              resolutionPending: true,
+              resolutionDueDate: addCalendarDays(currentDate, 1),
+              resolution: {
+                choiceTitle: choice.title,
+                coachReply: choice.coachReply,
+                playerReaction: choice.playerReaction,
+                consequenceText: choice.consequenceText,
+              },
+            }
+          : item,
+      ),
+    );
+    setActiveDilemma(null);
   };
 
   // STALL & DEFER LOGIC (Advances calendar by 1 week & triggers rival commit risk / OVR form)
   const handleStallProspect = (prospect: Prospect) => {
+    if (returnToInboxForPendingEmail()) return;
     gameAudio.playCrispClick();
     const advancedWeeks = 1;
     const newWeek = currentWeek + advancedWeeks;
@@ -5145,8 +5937,8 @@ export default function App() {
       setTimeout(() => {
         executeDefection(standbyAtRisk);
       }, 700);
-    } else if (Math.random() < 0.45) {
-      // 45% chance of office dilemma triggered after advancing a week
+    } else if (Math.random() < 0.25) {
+      // Some calendar advances surface a player concern.
       setTimeout(() => triggerOfficeDilemma(), 600);
     }
   };
@@ -5445,7 +6237,27 @@ export default function App() {
 
   // START NEGOTIATION WITH A PROSPECT
   const startNegotiation = (prospect: Prospect) => {
+    if (currentDate >= RECRUITMENT_CUTOFF_DATE) {
+      gameAudio.playErrorBuzz();
+      setNewsFeed((previous) => [
+        `📅 The recruitment window closed on June 30. ${prospect.name} can no longer be recruited this campaign.`,
+        ...previous.slice(0, 3),
+      ]);
+      setActiveTab('OFFICE');
+      return;
+    }
     gameAudio.playConfirmSelect();
+    const existingThread = emailThreads.find(
+      (thread) =>
+        thread.prospectId === prospect.id &&
+        thread.federation === currentFederation &&
+        thread.status !== 'CLOSED',
+    );
+    if (existingThread) {
+      openNegotiationThread(existingThread.id);
+      return;
+    }
+
     setActiveProspect(prospect);
     setNegotiationPhase(1);
     setNegotiationStep(0);
@@ -5489,25 +6301,89 @@ export default function App() {
       biddingWarIntro = `\"Coach, what are you willing to offer me? I have other federations knocking on my door from ${prospect.rivalNation}. Convince me why ${fedName}'s project is the right choice.\"`;
     }
 
+    const agentIntro = `Welcome, Coach. ${prospect.name}'s camp has received aggressive interest from ${prospect.dualNations}. We are weighing several international projects. Have you prepared concrete tactical homework for my client?`;
+    const threadId = `${prospect.id}_${currentDate}_${Date.now()}`;
+    const emails: NegotiationEmail[] = [
+      {
+        id: `${threadId}_agent`,
+        sender: 'Football Agent',
+        body: agentIntro,
+        outgoing: false,
+        week: currentWeek,
+        date: currentDate,
+      },
+      {
+        id: `${threadId}_prospect`,
+        sender: prospect.name,
+        body: biddingWarIntro.replace(/^"|"$/g, ''),
+        outgoing: false,
+        week: currentWeek,
+        date: currentDate,
+      },
+    ];
+
     setDialogueLog([
       {
         speaker: 'Football Agent',
         role: 'agent',
-        text: `Welcome, Coach. ${prospect.name}'s camp has received aggressive interest from ${
-          prospect.dualNations
-        }. We are weighing several lucrative federations. Have you prepared concrete tactical homework for my client?`,
+        text: agentIntro,
       },
       {
         speaker: prospect.name,
         role: 'prospect',
-        text: biddingWarIntro,
+        text: emails[1].body,
       },
     ]);
+    setEmailThreads((prev) => [
+      {
+        id: threadId,
+        prospectId: prospect.id,
+        federation: currentFederation,
+        subject: `International commitment: ${prospect.name}`,
+        emails,
+        phase: 1,
+        interest: prospect.interest,
+        patience: prospect.tier === 'elite' ? 80 : 100,
+        status: 'OPEN',
+        updatedDate: currentDate,
+        updatedWeek: currentWeek,
+      },
+      ...prev,
+    ]);
+    setActiveThreadId(threadId);
+    setSelectedEmailPrompt(null);
+    setActiveTab('INBOX');
   };
 
   // EXECUTE CONTRACT SIGNING
-  const executeContractSigning = (prospect: Prospect) => {
+  const executeContractSigning = (
+    prospect: Prospect,
+    executionDate = currentDate,
+  ) => {
+    if (executionDate >= RECRUITMENT_CUTOFF_DATE) {
+      gameAudio.playErrorBuzz();
+      setNewsFeed((previous) => [
+        `📅 ${prospect.name} could not be signed because the recruitment window closed on June 30.`,
+        ...previous.slice(0, 3),
+      ]);
+      setActiveProspect(null);
+      return;
+    }
     gameAudio.playLevelUpStinger();
+    if (activeThreadId) {
+      setEmailThreads((prev) =>
+        prev.map((thread) =>
+          thread.id === activeThreadId
+            ? {
+                ...thread,
+                status: 'CLOSED',
+                updatedDate: executionDate,
+                updatedWeek: getCalendarWeek(executionDate),
+              }
+            : thread,
+        ),
+      );
+    }
     const signedProspect = {...prospect, status: 'SIGNED' as const};
 
     setProspects((prev) =>
@@ -5537,51 +6413,10 @@ export default function App() {
       isOverage: signedProspect.age > 23,
     };
 
-    setStartingSquad((prev) => {
-      const slot = signedProspect.preferredSlot;
-      const existingIdx = prev.findIndex((p) => p.assignedSlot === slot);
-      let newStarting = [...prev];
-      let displacedStarter: PlayerData | null = null;
-      if (existingIdx !== -1) {
-        displacedStarter = prev[existingIdx];
-        newStarting[existingIdx] = newPlayer;
-      } else {
-        newStarting.push(newPlayer);
-      }
-
-      setBenchSquad((b) => {
-        let pool = displacedStarter
-          ? [{...displacedStarter, assignedSlot: 'BENCH' as const, morale: 75}, ...b]
-          : [...b];
-
-        if (pool.length > 15) {
-          const sorted = [...pool].sort((x, y) => {
-            const xIsReserve = x.assignedSlot === 'RESERVE' ? 0 : 1;
-            const yIsReserve = y.assignedSlot === 'RESERVE' ? 0 : 1;
-            if (xIsReserve !== yIsReserve) return xIsReserve - yIsReserve;
-            return x.ovr - y.ovr;
-          });
-          const cutPlayer = sorted[0];
-          const remainingPool = pool.filter((p) => p.id !== cutPlayer.id);
-
-          setStandbySquad((sb) => [
-            {...cutPlayer, assignedSlot: 'STANDBY', morale: Math.max(30, cutPlayer.morale - 15)},
-            ...sb,
-          ]);
-
-          setNewsFeed((prevNews) => [
-            `⚠️ 26-MAN ROSTER LIMIT: ${cutPlayer.name} (${cutPlayer.ovr} OVR) moved to Standby Cut-List to register new recruit ${newPlayer.name}! Feathers ruffled (Morale -15).`,
-            ...prevNews.slice(0, 4),
-          ]);
-
-          return remainingPool;
-        }
-
-        return pool;
-      });
-
-      return newStarting;
-    });
+    setStandbySquad((previous) => [
+      {...newPlayer, assignedSlot: 'STANDBY'},
+      ...previous,
+    ]);
 
     const celebrationNews = `🌟 HISTORIC SIGNING: ${signedProspect.name} commits to ${currentFederation === 'USA' ? 'the United States' : 'Nigeria'} (0/3 Caps)! Needs 3 international appearances to achieve permanent FIFA Cap-Lock!`;
     setNewsFeed((prev) => [celebrationNews, ...prev.slice(0, 4)]);
@@ -5599,7 +6434,7 @@ export default function App() {
     setActiveProspect(null);
     setCelebrationProspect(signedProspect);
 
-    if (Math.random() < 0.5) {
+    if (Math.random() < 0.25) {
       setTimeout(() => triggerOfficeDilemma('PLAYING_TIME'), 1000);
     }
   };
@@ -5692,6 +6527,54 @@ export default function App() {
     }
   };
 
+  const handleSendNegotiationEmail = (choice: {
+    category: string;
+    coachSpeech: string;
+    prospectReaction: string;
+    agentReaction: string;
+    interestDelta: number;
+    patienceDelta: number;
+  }) => {
+    if (!activeProspect || !activeThreadId) return;
+    const thread = emailThreads.find(
+      (item) =>
+        item.id === activeThreadId &&
+        item.federation === currentFederation,
+    );
+    if (!thread || thread.status !== 'OPEN') return;
+
+    gameAudio.playConfirmSelect();
+    const outgoingEmail: NegotiationEmail = {
+      id: `${thread.id}_${Date.now()}_coach`,
+      sender: 'Head Coach',
+      body: choice.coachSpeech,
+      outgoing: true,
+      week: currentWeek,
+      date: currentDate,
+    };
+
+    setEmailThreads((prev) =>
+      prev.map((item) =>
+        item.id === thread.id
+          ? {
+              ...item,
+              emails: [...item.emails, outgoingEmail],
+              status: 'WAITING',
+              pendingReply: {
+                prospectReaction: choice.prospectReaction,
+                agentReaction: choice.agentReaction,
+                interestDelta: choice.interestDelta,
+                patienceDelta: choice.patienceDelta,
+              },
+              replyDueDate: addCalendarDays(currentDate, 1),
+              updatedDate: currentDate,
+              updatedWeek: currentWeek,
+            }
+          : item,
+      ),
+    );
+  };
+
   // Right-click bio access from any squad card.
   const openPlayerBio = useCallback((player: PlayerData) => {
     gameAudio.playCrispClick();
@@ -5701,6 +6584,19 @@ export default function App() {
   // SWAPPING ROSTER POSITIONS (Across 11 Starters, 15 Bench/Reserves, and Standby Cut-List)
   const handlePlayerSlotClick = (clickedPlayer: PlayerData) => {
     gameAudio.playCrispClick();
+
+    if (
+      currentDate >= RECRUITMENT_CUTOFF_DATE &&
+      (standbySquad.some((player) => player.id === clickedPlayer.id) ||
+        (selectedSquadPlayerId !== null &&
+          standbySquad.some(
+            (player) => player.id === selectedSquadPlayerId,
+          )))
+    ) {
+      gameAudio.playErrorBuzz();
+      setSelectedSquadPlayerId(null);
+      return;
+    }
 
     if (clickedPlayer.isNationalityWithdrawn) {
       gameAudio.playErrorBuzz();
@@ -5932,6 +6828,10 @@ export default function App() {
 
   // Dedicated Actions for 26-Man Squad Management
   const handleDemoteToStandby = (player: PlayerData) => {
+    if (currentDate >= RECRUITMENT_CUTOFF_DATE) {
+      gameAudio.playErrorBuzz();
+      return;
+    }
     gameAudio.playCrispClick();
     if (player.isNationalityWithdrawn) {
       gameAudio.playErrorBuzz();
@@ -5982,6 +6882,10 @@ export default function App() {
   };
 
   const handlePromoteFromStandby = (player: PlayerData) => {
+    if (currentDate >= RECRUITMENT_CUTOFF_DATE) {
+      gameAudio.playErrorBuzz();
+      return;
+    }
     gameAudio.playConfirmSelect();
     if (player.isNationalityWithdrawn) {
       gameAudio.playErrorBuzz();
@@ -6340,6 +7244,14 @@ export default function App() {
 
   // START LIVE MATCH SIMULATION
   const handleStartFriendlySimulation = (instant = false) => {
+    if (returnToInboxForPendingEmail()) return;
+    if (!todayFixture) {
+      gameAudio.playErrorBuzz();
+      setActiveTab('CENTRAL');
+      return;
+    }
+    setSelectedOpponent(todayFixture.opponent);
+
     // 0. OLYMPIC REGULATION: Max 3 overage players allowed in USA active 26 roster
     if (currentFederation === 'USA' && overageCount > 3) {
       gameAudio.playErrorBuzz();
@@ -6399,7 +7311,7 @@ export default function App() {
     }
 
     gameAudio.playConfirmSelect();
-    const result = generateMatchSimulation(selectedOpponent, selectedTactic);
+    const result = generateMatchSimulation(todayFixture.opponent, selectedTactic);
     setFullMatchResult(result);
 
     if (instant) {
@@ -6582,10 +7494,6 @@ export default function App() {
     });
     setStandbySquad(updatedStandby);
 
-    // Friendly match advances calendar by 1 week
-    const newWeek = currentWeek + 1;
-    setCurrentWeek(newWeek);
-
     const isWin = fullMatchResult.homeGoals > fullMatchResult.awayGoals;
     if (isWin) {
       setFriendlyWins((w) => w + 1);
@@ -6593,6 +7501,26 @@ export default function App() {
     setFriendlyMatchesPlayed((m) => m + 1);
 
     const developedPlayers = fullMatchResult.playerStats.filter((s) => s.growth > 0);
+    const development = developedPlayers.flatMap((stat) => {
+      const player = [...updatedStarting, ...updatedBench, ...updatedStandby].find(
+        (candidate) => candidate.id === stat.playerId,
+      );
+      return player
+        ? [{id: player.id, name: player.name, position: player.position, ovr: stat.newOvr}]
+        : [];
+    });
+    setDevelopmentHighlights(development);
+
+    const completedFixtureId = todayFixture?.id || fullMatchResult.opponent.id;
+    const nextPlayedFixtureIds = playedFixtureIds.includes(completedFixtureId)
+      ? playedFixtureIds
+      : [...playedFixtureIds, completedFixtureId];
+    setPlayedFixtureIds(nextPlayedFixtureIds);
+    setPlayedFixtureResults((previous) => ({
+      ...previous,
+      [completedFixtureId]: `${fullMatchResult.homeGoals}–${fullMatchResult.awayGoals}`,
+    }));
+
     const fedLabel = currentFederation === 'USA' ? 'USA' : 'Nigeria';
     const fedTeamName = currentFederation === 'USA' ? 'Team USA' : 'Super Eagles';
     const summaryNews = `🏟️ FRIENDLY RESULT: ${fedLabel} ${fullMatchResult.homeGoals} - ${
@@ -6619,6 +7547,38 @@ export default function App() {
         : ''
     }`;
     setNewsFeed((prev) => [summaryNews, ...prev.slice(0, 4)]);
+    setSystemEmails((previous) => [
+      {
+        id: `${currentFederation}_${completedFixtureId}_${currentDate}`,
+        federation: currentFederation,
+        sender: 'Technical Analyst',
+        subject: `Match Report: ${fullMatchResult.opponent.name}`,
+        body: `${fedTeamName} ${fullMatchResult.homeGoals}–${fullMatchResult.awayGoals} ${fullMatchResult.opponent.name}. ${
+          development.length
+            ? `Improved players: ${development.map((player) => `${player.name} (${player.position}, ${player.ovr} OVR)`).join(', ')}.`
+            : 'No player OVR increases were recorded.'
+        }`,
+        date: currentDate,
+        read: false,
+      },
+      ...previous,
+    ]);
+
+    const nextDate = addCalendarDays(currentDate, 1);
+    setCurrentDate(nextDate);
+    setCurrentWeek(getCalendarWeek(nextDate));
+    setGameState((previous) => ({
+      ...previous,
+      level: getCalendarWeek(nextDate),
+    }));
+    setSelectedOpponent(
+      campaignFixtures.find(
+        (fixture) =>
+          !nextPlayedFixtureIds.includes(fixture.id) &&
+          fixture.date >= nextDate,
+      )?.opponent || activeOpponentsPool[0],
+    );
+    deliverDueNegotiationReplies(nextDate);
 
     const newlyWithdrawnPlayers = [
       ...updatedStarting,
@@ -6639,7 +7599,7 @@ export default function App() {
     // Reset match state
     setMatchPhase('SETUP');
     setFullMatchResult(null);
-    setActiveTab('SQUAD');
+    setActiveTab('CENTRAL');
 
     // Defection check for standby players without 3 caps
     const standbyAtRisk = standbySquad.find(
@@ -6649,8 +7609,8 @@ export default function App() {
       setTimeout(() => {
         executeDefection(standbyAtRisk);
       }, 900);
-    } else if (Math.random() < 0.6) {
-      // 60% chance a friendly result sparks an office confrontation/dilemma
+    } else if (Math.random() < 0.25) {
+      // Some match results surface a player concern.
       setTimeout(() => triggerOfficeDilemma(), 800);
     }
   };
@@ -6668,7 +7628,7 @@ export default function App() {
   }, [startingSquad]);
 
   return (
-    <div className="fixed inset-0 overflow-hidden touch-none flex flex-col items-center justify-between bg-slate-950 text-white font-sans select-none">
+    <div className="game-shell fixed inset-0 overflow-hidden touch-none flex flex-col items-center justify-between text-white font-sans select-none">
       {/* Custom Gamepad Focus, Rock-Solid Scrollbar & Visual Feedback Styles */}
       <style>{`
         :focus, :focus-visible, button:focus, [role="button"]:focus, a:focus, input:focus, select:focus, [tabindex="0"]:focus {
@@ -6682,7 +7642,7 @@ export default function App() {
         }
         * {
           scrollbar-width: thin;
-          scrollbar-color: rgba(16, 185, 129, 0.45) rgba(0, 0, 0, 0.35);
+          scrollbar-color: rgba(240, 106, 112, 0.58) rgba(20, 22, 27, 0.5);
         }
         ::-webkit-scrollbar {
           width: 6px;
@@ -6693,11 +7653,11 @@ export default function App() {
           border-radius: 4px;
         }
         ::-webkit-scrollbar-thumb {
-          background: rgba(16, 185, 129, 0.45);
+          background: rgba(240, 106, 112, 0.58);
           border-radius: 4px;
         }
         ::-webkit-scrollbar-thumb:hover {
-          background: rgba(16, 185, 129, 0.75);
+          background: rgba(255, 230, 109, 0.8);
         }
         .overflow-y-auto {
           overscroll-behavior-y: contain;
@@ -6723,82 +7683,44 @@ export default function App() {
         </div>
       )}
 
-      {/* Top HUD Bar */}
-      <header className={`w-full ${currentFederation === 'USA' ? 'bg-[#0a192f]/95 border-b border-blue-900/80' : 'bg-emerald-950/90 border-b border-emerald-800/80'} px-4 py-2 flex flex-wrap items-center justify-between gap-3 z-30 shrink-0 backdrop-blur-md`}>
-        {/* Left: Branding & Target Progress */}
+      {/* Floating match HUD */}
+      <header className="game-hud absolute inset-x-0 top-0 z-30 flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2">
+        {/* Left: Campaign */}
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => {
-              gameAudio.playCrispClick();
-              setIsNationSelectOpen(true);
-            }}
-            title="Click to Switch Federation Campaign"
-            className="flex items-center gap-2 bg-black/50 hover:bg-black/80 px-2.5 py-1.5 rounded-xl border border-white/20 transition-all hover:scale-105 active:scale-95">
-            <span className="text-xl leading-none">
-              {currentFederation === 'USA' ? '🇺🇸' : '🇳🇬'}
-            </span>
-            <div className="text-left">
-              <div className={`text-[10px] font-black tracking-widest ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} uppercase flex items-center gap-1`}>
-                <span>{currentFederation === 'USA' ? 'Olympic U-23' : 'Super Eagles'}</span>
-                <span className="text-[8px] bg-white/20 text-white px-1 rounded">Switch</span>
+          <div
+            aria-label={`${currentFederation === 'USA' ? 'Team USA' : 'Nigeria'} squad rating`}
+            className="campaign-badge flex min-w-[205px] items-center gap-2.5 border px-3 py-1.5 pr-8 shadow-lg"
+            style={{clipPath: 'polygon(0 0, 100% 0, 84% 100%, 0 100%)'}}>
+            <CountryFlagImage
+              country={currentFederation === 'USA' ? 'USA' : 'Nigeria'}
+              className="campaign-flag h-8 w-11 shrink-0 rounded-sm"
+            />
+            <div className="min-w-0 flex-1 text-left">
+              <div className="text-[9px] font-black tracking-widest text-yellow-300 uppercase">
+                {currentFederation === 'USA' ? 'Olympic U-23' : 'Super Eagles'}
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-black text-white">
-                  OVR {squadRating.toFixed(1)}
-                </span>
-                <span className="text-[9px] text-yellow-300 font-mono">
-                  / {targetRating.toFixed(1)}
-                </span>
+              <div className="text-[9px] text-white/70 font-bold uppercase tracking-wide">
+                {currentFederation === 'USA' ? 'Team USA' : 'Nigeria'}
               </div>
             </div>
-          </button>
-        </div>
-
-        {/* Center: Rating Progress Bar & Squad Harmony / Olympic Overage Rule */}
-        <div className="hidden sm:flex flex-col items-center w-48 lg:w-72">
-          <div className="w-full flex justify-between text-[10px] font-semibold mb-1">
-            <span className={currentFederation === 'USA' ? 'text-blue-300 font-bold' : 'text-emerald-300 font-bold'}>
-              {currentFederation === 'USA' ? 'Olympic Gold Caliber' : 'Progress'} ({squadRating.toFixed(1)} OVR)
-            </span>
-            {currentFederation === 'USA' ? (
-              <span className={`flex items-center gap-1 font-mono font-bold ${overageCount <= 3 ? 'text-blue-200' : 'text-red-400 animate-pulse'}`}>
-                🏅 Overage: {overageCount} / 3
+            <div className="flex flex-col items-center shrink-0">
+              <span className="text-[8px] uppercase tracking-wider text-white/70 font-bold">XI</span>
+              <span className="text-3xl leading-none font-black font-mono text-yellow-300">
+                {Math.round(squadRating)}
               </span>
-            ) : (
-              <span className="flex items-center gap-1 text-yellow-300">
-                <Flame size={12} /> Harmony: {squadHarmony}%
-              </span>
-            )}
-          </div>
-          <div className={`w-full h-2.5 bg-black/60 rounded-full overflow-hidden border ${currentFederation === 'USA' ? 'border-blue-700/80 shadow-sm shadow-blue-900/50' : 'border-emerald-800/60'}`}>
-            <div
-              className={`h-full ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-600 via-sky-400 to-red-500' : 'bg-gradient-to-r from-emerald-500 via-teal-400 to-yellow-400'} transition-all duration-500 shadow-sm`}
-              style={{
-                width: `${Math.min(
-                  100,
-                  Math.max(
-                    0,
-                    currentFederation === 'USA'
-                      ? ((squadRating - 72.0) / (targetRating - 72.0)) * 100
-                      : ((squadRating - 78.5) / (targetRating - 78.5)) * 100,
-                  ),
-                )}%`,
-              }}
-            />
+            </div>
           </div>
         </div>
 
-        {/* Center-Right: Week Tracker */}
+        {/* Center-Right: Campaign Date */}
         <div className="flex items-center gap-3">
-          <div className={`flex items-center gap-1.5 ${currentFederation === 'USA' ? 'bg-blue-950/80 border-blue-800/80 text-blue-200' : 'bg-emerald-900/60 border-emerald-700/60 text-emerald-200'} border px-2.5 py-1 rounded-lg`}>
-            <Calendar size={14} className={currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} />
-            <span className="text-xs font-semibold">
-              Week {currentWeek}/{maxWeeks}
-            </span>
+          <div className="campaign-date flex items-center gap-2 border px-3 py-2 text-white/90">
+            <Calendar size={18} className="text-yellow-300" />
+            <span className="text-sm font-bold sm:text-base">{formatCalendarDate(currentDate, true)}</span>
           </div>
         </div>
 
-        {/* Far-Right: Mandatory Game Menu Trigger, Fullscreen & Controller Status */}
+        {/* Far-Right: Game menu and controller status */}
         <div className="flex items-center gap-2">
           {isGamepadConnected && (
             <div
@@ -6811,29 +7733,10 @@ export default function App() {
           <button
             onClick={() => {
               gameAudio.playCrispClick();
-              toggleFullscreen();
-            }}
-            title="Toggle Fullscreen (Start Button / F)"
-            aria-label="Toggle Fullscreen"
-            className={`min-h-[48px] px-3 py-1.5 ${currentFederation === 'USA' ? 'bg-blue-900/80 hover:bg-blue-800 text-blue-200 border-blue-700/70' : 'bg-emerald-800/80 hover:bg-emerald-700 text-emerald-200 border-emerald-600/70'} hover:text-white font-bold text-xs rounded-lg border shadow flex items-center justify-center gap-1.5 transition-all`}>
-            {isFullscreen ? (
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2">
-                <path d="M4 14h6v6m10-10h-6V4m0 6 7-7M4 20l7-7" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2">
-                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-              </svg>
-            )}
-            <span className="hidden xs:inline">{isFullscreen ? 'Exit' : 'Full'}</span>
-          </button>
-          <button
-            onClick={() => {
-              gameAudio.playCrispClick();
               setIsGameMenuOpen(true);
             }}
             data-testid="menu-toggle-btn"
-            className={`min-h-[48px] px-3 py-1.5 ${currentFederation === 'USA' ? 'bg-blue-700 hover:bg-blue-600 border-blue-400/50' : 'bg-emerald-700 hover:bg-emerald-600 border-emerald-400/50'} active:scale-95 text-white font-bold text-xs rounded-lg border shadow flex items-center justify-center gap-1.5 transition-all`}>
+            className="game-menu-toggle flex min-h-[48px] items-center justify-center gap-1.5 border px-3 py-1.5 text-xs font-bold shadow transition-all active:scale-95">
             <MenuIcon size={18} />
             <span className="hidden xs:inline">Menu</span>
           </button>
@@ -6841,65 +7744,41 @@ export default function App() {
       </header>
 
       {/* Main Gameplay Screen Body (Canvas Background + Tabbed Dashboard) */}
-      <div className="flex-1 w-full min-h-0 relative flex flex-col items-center justify-center overflow-hidden">
+      <div className="relative flex w-full min-h-0 flex-1 flex-col items-center justify-center overflow-hidden pt-24 sm:pt-[68px]">
         {/* Underneath Game Canvas for Background */}
         <canvas
           ref={canvasRef}
           width={canvasWidth}
           height={canvasHeight}
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-40"
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-0"
         />
 
         {/* Floating Tab Navigation Bar */}
-        <div className="w-full max-w-3xl px-3 py-2 z-20 flex items-center justify-center gap-1.5 shrink-0">
+        <div className="game-tabs w-full max-w-3xl px-3 py-2 z-20 flex items-center justify-center gap-1.5 shrink-0">
           <button
             onClick={() => {
               gameAudio.playCrispClick();
-              setActiveTab('OFFICE');
+              changeTab('CENTRAL');
             }}
-            className={`flex-1 min-h-[48px] py-2 px-2 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border transition-all ${
-              activeTab === 'OFFICE'
-                ? currentFederation === 'USA'
-                  ? 'bg-blue-600 text-white border-blue-300 shadow-lg shadow-blue-950/60'
-                  : 'bg-emerald-600 text-white border-emerald-300 shadow-lg shadow-emerald-900/50'
-                : currentFederation === 'USA'
-                ? 'bg-[#0a192f]/80 text-blue-200 border-blue-900/80 hover:bg-blue-900/60'
-                : 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80 hover:bg-emerald-900/60'
-            }`}>
+            className={`game-tab ${activeTab === 'CENTRAL' ? 'is-active' : ''} order-1 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
             <Compass size={16} />
-            <span>Office</span>
+            <span>Central</span>
           </button>
           <button
             onClick={() => {
               gameAudio.playCrispClick();
-              setActiveTab('SQUAD');
+              changeTab('SQUAD');
             }}
-            className={`flex-1 min-h-[48px] py-2 px-2 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border transition-all ${
-              activeTab === 'SQUAD'
-                ? currentFederation === 'USA'
-                  ? 'bg-blue-600 text-white border-blue-300 shadow-lg shadow-blue-950/60'
-                  : 'bg-emerald-600 text-white border-emerald-300 shadow-lg shadow-emerald-900/50'
-                : currentFederation === 'USA'
-                ? 'bg-[#0a192f]/80 text-blue-200 border-blue-900/80 hover:bg-blue-900/60'
-                : 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80 hover:bg-emerald-900/60'
-            }`}>
+            className={`game-tab ${activeTab === 'SQUAD' ? 'is-active' : ''} order-2 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
             <Users size={16} />
-            <span>4-3-3 Squad</span>
+            <span>Squad</span>
           </button>
           <button
             onClick={() => {
               gameAudio.playCrispClick();
-              setActiveTab('SCOUTING');
+              changeTab('SCOUTING');
             }}
-            className={`flex-1 min-h-[48px] py-2 px-2 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border transition-all ${
-              activeTab === 'SCOUTING'
-                ? currentFederation === 'USA'
-                  ? 'bg-blue-600 text-white border-blue-300 shadow-lg shadow-blue-950/60'
-                  : 'bg-emerald-600 text-white border-emerald-300 shadow-lg shadow-emerald-900/50'
-                : currentFederation === 'USA'
-                ? 'bg-[#0a192f]/80 text-blue-200 border-blue-900/80 hover:bg-blue-900/60'
-                : 'bg-emerald-950/80 text-emerald-300 border-emerald-800/80 hover:bg-emerald-900/60'
-            }`}>
+            className={`game-tab ${activeTab === 'SCOUTING' ? 'is-active' : ''} order-3 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
             <Sparkles size={16} />
             <span className="hidden sm:inline">Scouting</span>
             <span className="sm:hidden">Scout</span>
@@ -6908,19 +7787,25 @@ export default function App() {
           <button
             onClick={() => {
               gameAudio.playCrispClick();
-              setActiveTab('FRIENDLIES');
+              changeTab('OFFICE');
             }}
-            className={`flex-1 min-h-[48px] py-2 px-2 rounded-xl font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border transition-all ${
-              activeTab === 'FRIENDLIES'
-                ? currentFederation === 'USA'
-                  ? 'bg-red-600 text-white border-red-300 shadow-lg shadow-red-950/60'
-                  : 'bg-amber-600 text-white border-amber-300 shadow-lg shadow-amber-900/50'
-                : currentFederation === 'USA'
-                ? 'bg-[#0a192f]/80 text-red-300 border-red-900/80 hover:bg-red-950/60'
-                : 'bg-emerald-950/80 text-amber-300 border-emerald-800/80 hover:bg-emerald-900/60'
-            }`}>
+            className={`game-tab ${activeTab === 'OFFICE' || activeTab === 'INBOX' ? 'is-active' : ''} order-4 relative flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
+            <Briefcase size={16} />
+            <span>Office</span>
+            {pendingConversationCount + unreadSystemEmailCount - pendingDilemmaEmails.filter((email) => !email.read).length > 0 && (
+              <span className="min-w-4 h-4 px-1 rounded-full bg-yellow-400 text-black text-[9px] font-black flex items-center justify-center">
+                {pendingConversationCount + unreadSystemEmailCount - pendingDilemmaEmails.filter((email) => !email.read).length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => {
+              gameAudio.playCrispClick();
+              changeTab('FRIENDLIES');
+            }}
+            className={`game-tab ${activeTab === 'FRIENDLIES' ? 'is-active' : ''} order-5 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
             <Activity size={16} />
-            <span>Friendlies</span>
+            <span>Matches</span>
           </button>
         </div>
 
@@ -6929,9 +7814,159 @@ export default function App() {
           ref={tabContentRef}
           className="flex-1 w-full max-w-5xl min-h-0 px-3 md:px-6 pb-14 z-10 overflow-y-auto overscroll-contain touch-auto"
           style={{ overscrollBehavior: 'contain' }}>
-          {/* TAB 1: MANAGER OFFICE */}
-          {activeTab === 'OFFICE' && (
+          {/* TAB 1: CENTRAL */}
+          {activeTab === 'CENTRAL' && (
             <div className="flex flex-col gap-4 py-2">
+              <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_0.9fr] gap-3">
+                <section className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/90 border-blue-800/80' : 'bg-emerald-950/85 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-2">
+                      <Calendar size={18} className="text-yellow-300" />
+                      <div>
+                        <h2 className="text-sm font-black uppercase tracking-wide text-white">Campaign Calendar</h2>
+                        <p className="text-[10px] text-slate-400">Today: {formatCalendarDate(currentDate, true)} • Replies arrive after one day</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (todayFixture) {
+                          gameAudio.playConfirmSelect();
+                          setSelectedOpponent(todayFixture.opponent);
+                          setActiveTab('FRIENDLIES');
+                        } else {
+                          advanceCalendar();
+                        }
+                      }}
+                      disabled={isCalendarSimulating}
+                      className="min-h-[48px] min-w-36 rounded-xl border border-yellow-200 bg-yellow-400 px-4 py-2 text-xs font-black uppercase tracking-wide text-slate-950 shadow-lg transition-all hover:bg-yellow-300 disabled:opacity-70">
+                      {todayFixture ? 'Play Match' : isCalendarSimulating ? 'Simulating…' : 'Advance'}
+                    </button>
+                  </div>
+                  <div className="overflow-hidden">
+                    <div
+                      className="grid grid-cols-9 gap-1.5"
+                      style={{
+                        width: '128.5714%',
+                        transform: `translateX(-${isCalendarSimulating ? '22.2222%' : '11.1111%'})`,
+                        transition: isCalendarSimulating ? 'transform 500ms ease' : 'none',
+                      }}>
+                    {Array.from({length: 9}, (_, index) => {
+                      const date = addCalendarDays(currentDate, index - 2);
+                      const fixture = campaignFixtures.find(
+                        (item) => item.date === date,
+                      );
+                      const isToday = date === currentDate;
+                      const isPlayed = fixture
+                        ? playedFixtureIds.includes(fixture.id)
+                        : false;
+                      const fixtureScore = fixture
+                        ? playedFixtureResults[fixture.id]
+                        : undefined;
+                      return (
+                        <div
+                          key={date}
+                          className={`min-h-[88px] rounded-lg border p-1.5 text-center transition-all duration-500 ${isToday ? currentFederation === 'USA' ? 'border-yellow-300 bg-blue-700/80 ring-2 ring-yellow-300/50' : 'border-yellow-300 bg-emerald-700/80 ring-2 ring-yellow-300/50' : 'border-white/10 bg-black/30'}`}>
+                          <div className="text-[8px] uppercase tracking-wide text-slate-400">
+                            {formatCalendarDate(date, true).split(' ')[0]}
+                          </div>
+                          <div className={`text-lg font-black leading-tight ${isToday ? 'text-white' : 'text-slate-200'}`}>
+                            {Number(date.slice(-2))}
+                          </div>
+                          {isToday && <div className="text-[8px] font-black uppercase text-yellow-200">Today</div>}
+                          {fixture && (
+                            <div className="mt-1 flex flex-col items-center gap-0.5">
+                              <CountryFlagImage
+                                country={fixture.opponent.flag}
+                                className="h-3 w-5 rounded-sm border border-white/30"
+                              />
+                              <span className={`w-full truncate text-[8px] font-bold ${isPlayed ? 'text-slate-500 line-through' : 'text-amber-200'}`}>
+                                {fixture.opponent.name}
+                              </span>
+                              {isPlayed && fixtureScore && (
+                                <span className="text-[8px] font-black text-yellow-300">FT {fixtureScore}</span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-300">
+                    <span>
+                      {currentDate < RECRUITMENT_CUTOFF_DATE
+                        ? 'Recruitment closes June 30.'
+                        : todayFixture
+                          ? `Match day: ${todayFixture.opponent.name}`
+                          : nextFixture
+                            ? `Next match: ${formatCalendarDate(nextFixture.date)} vs ${nextFixture.opponent.name}`
+                            : 'All scheduled fixtures have been played.'}
+                    </span>
+                    <button
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setActiveTab('FRIENDLIES');
+                      }}
+                      className="font-black uppercase tracking-wide text-yellow-300 hover:text-yellow-100">
+                      Fixture details <ChevronRight size={12} className="inline" />
+                    </button>
+                  </div>
+                </section>
+
+                <section className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/90 border-blue-800/80' : 'bg-emerald-950/85 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl overflow-hidden`}>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2">
+                      <Newspaper size={17} className="text-yellow-300" />
+                      <h2 className="text-sm font-black uppercase tracking-wide text-white">News</h2>
+                    </div>
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">Camp wire</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {Array.from(
+                      {length: Math.min(2, newsFeed.length)},
+                      (_, offset) => newsFeed[(headlineIndex + offset) % newsFeed.length],
+                    ).map((story, index) => {
+                      const normalizedStory = story.toLowerCase();
+                      const graphicKey = normalizedStory.includes('tactic') || normalizedStory.includes('4-3-3')
+                        ? 'tactical_clipboard_icon'
+                        : normalizedStory.includes('signing') || normalizedStory.includes('commits')
+                          ? 'signing_celebration_cutscene'
+                          : normalizedStory.includes('nigeria') || normalizedStory.includes('nff') || normalizedStory.includes('super eagles') || normalizedStory.includes('camp')
+                            ? 'jersey_kit_icon'
+                            : null;
+                      const graphic = graphicKey ? assets[graphicKey] : null;
+                      return (
+                        <article key={`${headlineIndex}_${index}`} className="relative min-h-[116px] overflow-hidden rounded-xl border border-white/10 bg-black/35 p-2.5">
+                          {graphic && (
+                            <img
+                              src={graphic.src}
+                              alt=""
+                              className="absolute right-1 top-1 h-16 w-16 object-contain opacity-25"
+                            />
+                          )}
+                          <div className="relative z-10 text-[10px] font-bold leading-relaxed text-slate-100 line-clamp-4">
+                            {story}
+                          </div>
+                          <div className="relative z-10 mt-2 text-[8px] font-black uppercase tracking-widest text-yellow-300">
+                            {index === 0 ? 'Latest' : 'Around camp'}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                  {newsFeed.length > 2 && (
+                    <div className="mt-2 flex justify-center gap-1">
+                      {Array.from({length: Math.ceil(newsFeed.length / 2)}, (_, index) => (
+                        <span
+                          key={index}
+                          className={`h-1 rounded-full transition-all ${Math.floor(headlineIndex / 2) === index ? 'w-5 bg-yellow-300' : 'w-2 bg-white/25'}`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+
               {/* Executive Header Card */}
               <div className={`${currentFederation === 'USA' ? 'bg-gradient-to-r from-[#0a192f]/95 to-slate-900/90 border-blue-700/60' : 'bg-gradient-to-r from-emerald-950/90 to-slate-900/90 border-emerald-700/60'} border rounded-2xl p-4 md:p-6 shadow-2xl flex flex-col md:flex-row items-center gap-4`}>
                 <div className={`relative w-20 h-20 md:w-28 md:h-28 rounded-2xl overflow-hidden border-2 ${currentFederation === 'USA' ? 'border-blue-400 bg-blue-950' : 'border-emerald-400 bg-emerald-900'} shrink-0 shadow-md`}>
@@ -6963,20 +7998,11 @@ export default function App() {
                   </h2>
                   <p className={`text-xs md:text-sm ${currentFederation === 'USA' ? 'text-blue-200/80' : 'text-emerald-200/80'} mt-1 max-w-xl`}>
                     {currentFederation === 'USA'
-                      ? 'Prepare for the Olympic Games Men\'s Soccer Tournament. Manage squad harmony, enforce the strict 3-overage-player limit, scout explosive multi-nationals (Nozawa, Culbreath, Chase, Koleosho, Emenalo), and lead Team USA to Olympic gold!'
-                      : 'Manage squad harmony, resolve locker room drama and selection conflicts, recruit elite dual-nationals (Samu Aghehowa, Honest Ahanor, Nwaneri, Udogie), and challenge Italy, England, Senegal, Morocco & Congo!'}
+                      ? 'Manage the Olympic U-23 squad, recruit before July, and prepare for the scheduled international fixtures.'
+                      : 'Build the Super Eagles, recruit dual nationals before July, and prepare for the scheduled international fixtures.'}
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 shrink-0 w-full md:w-auto">
-                  <button
-                    onClick={() => {
-                      gameAudio.playCrispClick();
-                      triggerOfficeDilemma();
-                    }}
-                    className="min-h-[48px] px-4 py-2 bg-gradient-to-r from-red-600 via-amber-600 to-yellow-500 hover:from-red-500 hover:to-yellow-400 text-white font-black text-xs md:text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all animate-pulse">
-                    <MessageSquare size={16} />
-                    Address Player Dilemma
-                  </button>
                   <button
                     onClick={() => {
                       gameAudio.playCrispClick();
@@ -6984,7 +8010,7 @@ export default function App() {
                     }}
                     className={`min-h-[48px] px-4 py-2 ${currentFederation === 'USA' ? 'bg-blue-600 hover:bg-blue-500 border-blue-400' : 'bg-amber-600 hover:bg-amber-500 border-amber-400'} text-white font-bold text-xs md:text-sm rounded-xl border shadow flex items-center justify-center gap-2 active:scale-95 transition-all`}>
                     <Activity size={16} />
-                    Play Friendly Match
+                    {todayFixture ? 'Open Match Day' : 'View Fixture Schedule'}
                   </button>
                 </div>
               </div>
@@ -7004,14 +8030,14 @@ export default function App() {
                       {squadHarmony}%
                     </span>
                   </div>
-                  <div className={`w-full bg-black/60 rounded-full h-3 border ${currentFederation === 'USA' ? 'border-blue-800/50' : 'border-emerald-700/50'} overflow-hidden my-2`}>
+                  <div className="my-2 h-3 w-full overflow-hidden rounded-full border border-white/15 bg-black/60">
                     <div
-                      className={`h-full transition-all duration-500 ${
+                      className={`harmony-meter-fill h-full transition-all duration-500 ${
                         squadHarmony >= 80
-                          ? currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-500 to-yellow-400' : 'bg-gradient-to-r from-emerald-500 to-yellow-400'
+                          ? 'is-good'
                           : squadHarmony >= 60
-                          ? 'bg-yellow-500'
-                          : 'bg-red-500'
+                            ? 'is-warning'
+                            : 'is-low'
                       }`}
                       style={{width: `${squadHarmony}%`}}
                     />
@@ -7063,28 +8089,986 @@ export default function App() {
                 </div>
               </div>
 
-              {/* News Wire & World Football Feed */}
-              <div className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/80 border-blue-900/80' : 'bg-emerald-950/80 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl flex flex-col`}>
-                <div className={`flex items-center gap-2 border-b ${currentFederation === 'USA' ? 'border-blue-900/60' : 'border-emerald-800/60'} pb-2 mb-3`}>
-                  <Flag size={14} className={currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} />
-                  <span className="text-xs font-black tracking-wide text-white uppercase">
-                    International Intelligence & Camp Wire
-                  </span>
-                </div>
-                <div
-                  className="flex-1 flex flex-col gap-2 overflow-y-auto max-h-36 pr-1 overscroll-contain"
-                  style={{ overscrollBehavior: 'contain' }}>
-                  {newsFeed.map((news, idx) => (
-                    <div
-                      key={idx}
-                      className={`text-xs bg-black/40 border ${currentFederation === 'USA' ? 'border-blue-950/80 text-blue-200/90' : 'border-emerald-900/80 text-emerald-200/90'} p-2 rounded-lg leading-relaxed font-sans`}>
-                      {news}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <section className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/85 border-blue-900/80' : 'bg-emerald-950/85 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setSelectedCampEmailId(null);
+                      setActiveDilemma(null);
+                      setActiveThreadId(null);
+                      setActiveProspect(null);
+                      setActiveTab('INBOX');
+                    }}
+                    className="w-full text-left">
+                    <div className={`flex items-center justify-between gap-3 border-b ${currentFederation === 'USA' ? 'border-blue-900/60' : 'border-emerald-800/60'} pb-2 mb-3`}>
+                      <div className="flex items-center gap-2">
+                        <InboxIcon size={16} className="text-yellow-300" />
+                        <div>
+                          <span className="text-xs font-black tracking-wide text-white uppercase">Inbox</span>
+                          <span className="block text-[9px] text-slate-400 font-semibold tracking-wide">International Intelligence &amp; Camp Wire</span>
+                        </div>
+                      </div>
+                      <span className={`text-[10px] font-black uppercase tracking-wide ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>
+                        Open <ChevronRight size={13} className="inline" />
+                      </span>
                     </div>
-                  ))}
-                </div>
+                  </button>
+                  <div className="space-y-2">
+                    {emailThreads
+                      .filter((thread) => thread.federation === currentFederation)
+                      .slice(0, 2)
+                      .map((thread) => {
+                        const prospect = prospects.find(
+                          (item) => item.id === thread.prospectId,
+                        );
+                        const latestEmail = thread.emails[thread.emails.length - 1];
+                        return (
+                          <button
+                            key={thread.id}
+                            onClick={() => openNegotiationThread(thread.id)}
+                            className="w-full rounded-lg border border-white/10 bg-black/35 px-3 py-2 text-left hover:bg-black/50">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-[11px] font-black text-white">{prospect?.name || thread.subject}</span>
+                              <span className={`shrink-0 text-[8px] font-black uppercase ${thread.status === 'OPEN' ? 'text-yellow-300' : thread.status === 'WAITING' ? 'text-cyan-300' : 'text-slate-500'}`}>
+                                {thread.status === 'OPEN' ? 'Reply needed' : thread.status === 'WAITING' ? `Reply ${formatCalendarDate(thread.replyDueDate || currentDate)}` : 'Archived'}
+                              </span>
+                            </div>
+                            <div className="mt-1 line-clamp-1 text-[10px] text-slate-300">{latestEmail?.body}</div>
+                          </button>
+                        );
+                      })}
+                    {emailThreads.filter((thread) => thread.federation === currentFederation).length === 0 && (
+                      <p className="rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-[10px] text-slate-400">No player conversations yet. Open Scouting to contact a prospect.</p>
+                    )}
+                    {campaignSystemEmails.slice(0, 1).map((email) => (
+                      <button
+                        key={email.id}
+                        onClick={() => openCampEmail(email)}
+                        className="w-full rounded-lg border border-white/10 bg-black/25 px-3 py-2 text-left hover:bg-black/40">
+                        <div className="text-[10px] font-black text-slate-200">{email.subject}</div>
+                        <div className="mt-1 line-clamp-1 text-[9px] text-slate-400">{email.body}</div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/85 border-blue-900/80' : 'bg-emerald-950/85 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl`}>
+                  <div className="flex items-center gap-2 border-b border-white/10 pb-2 mb-3">
+                    <TrendingUp size={16} className="text-yellow-300" />
+                    <h2 className="text-xs font-black uppercase tracking-wide text-white">Player Development</h2>
+                  </div>
+                  {developmentHighlights.length > 0 ? (
+                    <div className="space-y-1.5">
+                      {developmentHighlights.map((player) => (
+                        <div key={player.id} className="flex items-center justify-between rounded-lg bg-black/30 px-3 py-2">
+                          <span className="truncate text-[11px] font-bold text-white">{player.name}</span>
+                          <span className="ml-3 shrink-0 text-[10px] font-black text-yellow-300">{player.position} · {player.ovr} OVR</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[10px] leading-relaxed text-slate-400">Players who gain OVR in a match will appear here with their position and new rating.</p>
+                  )}
+                </section>
               </div>
+
+              <section className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/85 border-blue-900/80' : 'bg-emerald-950/85 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl`}>
+                <div className="flex items-center gap-2 border-b border-white/10 pb-2 mb-3">
+                  <Shield size={16} className="text-yellow-300" />
+                  <h2 className="text-xs font-black uppercase tracking-wide text-white">Federation Expectation</h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] leading-relaxed text-slate-300">
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Campaign objective:</strong> Build the {currentFederation === 'USA' ? 'Olympic U-23' : 'Super Eagles'} squad to {targetRating}+ OVR and meet the federation’s tournament standard.</div>
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Recruitment:</strong> Scout and recruit dual nationals through June. Recruitment closes on July 1; players may still leave afterward.</div>
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Correspondence:</strong> Choose a prepared email reply. The other side responds after one calendar day, and open emails must be addressed before advancing or playing.</div>
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Fixtures:</strong> Play every scheduled opponent from July. Match days are three or four days apart; use the Calendar to advance between them.</div>
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Roster:</strong> Keep the active tournament group to 26 players. Additional signings go to Standby; the USA campaign also limits the active roster to three overage players.</div>
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Squad care:</strong> Selection, promises, morale, fitness, and player development affect readiness. Persistently unhappy players can withdraw from international duty.</div>
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Development:</strong> Strong match performances can raise player OVR; recent improvements are recorded in Central.</div>
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Match readiness:</strong> Select a goalkeeper in the Starting XI and at least one goalkeeper on the active bench.</div>
+                </div>
+              </section>
             </div>
           )}
+
+          {activeTab === 'OFFICE' && (() => {
+            const isPoolLocked = currentDate >= RECRUITMENT_CUTOFF_DATE;
+            const draftPlayers = standbyPoolDraft
+              ? [
+                  ...standbyPoolDraft.startingSquad,
+                  ...standbyPoolDraft.benchSquad,
+                ]
+              : [];
+            const draftAverageOvr = draftPlayers.length
+              ? draftPlayers.reduce((sum, player) => sum + player.ovr, 0) /
+                draftPlayers.length
+              : squadRating;
+            const positionCounts = [
+              {label: 'GK', count: draftPlayers.filter((player) => player.position === 'GK').length},
+              {label: 'DEF', count: draftPlayers.filter((player) => ['LB', 'CB', 'RB'].includes(player.position)).length},
+              {label: 'MID', count: draftPlayers.filter((player) => ['CDM', 'CM'].includes(player.position)).length},
+              {label: 'ATT', count: draftPlayers.filter((player) => ['LW', 'ST', 'RW'].includes(player.position)).length},
+              {label: 'TOTAL', count: draftPlayers.length},
+            ];
+            const availablePoolPlayers = standbyPoolDraft
+              ? [...draftPlayers, ...standbyPoolDraft.standbySquad]
+              : [];
+            const poolPreviewId =
+              hoveredPoolPlayerId ||
+              selectedPoolActivePlayerId ||
+              selectedPoolStandbyPlayerId;
+            const poolPreviewPlayer = poolPreviewId
+              ? availablePoolPlayers.find((player) => player.id === poolPreviewId)
+              : undefined;
+            const renderPoolPlayer = (
+              player: PlayerData,
+              selected: boolean,
+              onSelect: () => void,
+            ) => (
+              <button
+                key={player.id}
+                type="button"
+                onClick={() => {
+                  if (!isPoolLocked) onSelect();
+                }}
+                onMouseEnter={() => setHoveredPoolPlayerId(player.id)}
+                onMouseLeave={() => setHoveredPoolPlayerId(null)}
+                onFocus={() => setHoveredPoolPlayerId(player.id)}
+                onBlur={() => setHoveredPoolPlayerId(null)}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  setHoveredPoolPlayerId(player.id);
+                  setBioPlayer(player);
+                }}
+                aria-label={`${player.position}, number ${player.jerseyNumber}, ${player.name}, rating ${player.ovr}. Right-click for player details.`}
+                aria-disabled={isPoolLocked}
+                className={`pool-player-row ${selected ? 'is-selected' : ''} ${isPoolLocked ? 'is-locked' : ''}`}>
+                <span>{player.position}</span>
+                <span>{player.jerseyNumber}</span>
+                <span className="truncate">{player.name}</span>
+                <span>{player.ovr}</span>
+              </button>
+            );
+
+            return (
+              <div className="flex flex-col gap-4 py-2">
+                {!isStandbyPoolOpen && (
+                  <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${currentFederation === 'USA' ? 'border-blue-800/80 bg-[#0a192f]/90' : 'border-emerald-800/80 bg-emerald-950/85'}`}>
+                    <div>
+                      <div className="text-[9px] font-black uppercase tracking-[0.2em] text-yellow-300">Technical command</div>
+                      <h2 className="mt-1 text-xl font-black text-white">Office</h2>
+                      <p className="mt-1 text-xs text-slate-300">Player correspondence, federation expectations, and the national standby pool.</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[9px] font-bold uppercase tracking-wide text-slate-400">Campaign date</div>
+                      <div className="font-mono text-sm font-black text-white">{formatCalendarDate(currentDate, true)}</div>
+                    </div>
+                  </div>
+                )}
+
+                {isStandbyPoolOpen && standbyPoolDraft ? (
+                  <section className="national-pool-shell rounded-2xl border shadow-xl">
+                    <div className="national-pool-titlebar flex items-center justify-center px-3 py-2 text-base font-bold">
+                      National Squads
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/30 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-300">
+                        <span>
+                          {isPoolLocked
+                            ? 'Registration closed July 1 · View only'
+                            : 'Select one squad player and one pool player to make a swap'}
+                        </span>
+                        <span className={`font-black uppercase ${standbyPoolDirty ? 'text-amber-300' : isPoolLocked ? 'text-slate-400' : 'text-red-300'}`}>
+                          {standbyPoolDirty ? 'Unsaved changes' : isPoolLocked ? 'Locked' : 'Registration open'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={() => {
+                            setStandbyPoolDraft({
+                              startingSquad: [...startingSquad],
+                              benchSquad: [...benchSquad],
+                              standbySquad: [...standbySquad],
+                            });
+                            setStandbyPoolDirty(false);
+                            setSelectedPoolActivePlayerId(null);
+                            setSelectedPoolStandbyPlayerId(null);
+                            setHoveredPoolPlayerId(null);
+                          }}
+                          disabled={!standbyPoolDirty || isPoolLocked}
+                          className="min-h-[36px] rounded border border-white/20 px-3 text-[10px] font-black text-slate-200 disabled:opacity-40">
+                          Discard
+                        </button>
+                        <button
+                          onClick={() => saveStandbyPoolDraft()}
+                          disabled={!standbyPoolDirty || isPoolLocked}
+                          className="min-h-[36px] rounded bg-yellow-400 px-3 text-[10px] font-black text-black disabled:opacity-40">
+                          Save Changes
+                        </button>
+                        <button
+                          onClick={() => requestStandbyPoolExit('OFFICE')}
+                          className="min-h-[36px] rounded border border-white/20 bg-black/30 px-3 text-[10px] font-black text-white hover:bg-white/10">
+                          Back to Office
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="national-pool-layout">
+                      <aside className="pool-player-preview">
+                        {poolPreviewPlayer ? (
+                          <>
+                            <div className="pool-player-image">
+                              <ImageWithFallback
+                                player={poolPreviewPlayer}
+                                assets={assets}
+                                allowGeneratedFallback
+                                imgClassName="h-full w-full object-cover object-top"
+                              />
+                            </div>
+                            <div className="pool-player-identity">
+                              <div className="text-[10px] font-bold uppercase tracking-wide text-slate-600">
+                                {formatPositionName(poolPreviewPlayer.position)} · Age {poolPreviewPlayer.age}
+                              </div>
+                              <h3 className="mt-1 truncate text-base font-bold leading-tight">
+                                {poolPreviewPlayer.name}
+                              </h3>
+                              <div className="pool-overall mt-1 font-mono text-3xl font-black leading-none">
+                                {poolPreviewPlayer.ovr}
+                                <span className="ml-1 text-xs font-bold">OVR</span>
+                              </div>
+                              <div className="mt-1 truncate text-[10px] text-slate-600">
+                                {poolPreviewPlayer.club}
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="pool-player-empty">
+                            Hover or select a roster row to preview that player here.
+                          </div>
+                        )}
+                      </aside>
+
+                      <div className="pool-team-workspace">
+                        <div className="national-pool-summary p-3 sm:p-4">
+                          <div className="flex items-center justify-center gap-2">
+                            <CountryFlagImage
+                              country={currentFederation === 'USA' ? 'USA' : 'Nigeria'}
+                              className="h-6 w-9 rounded-sm object-cover shadow"
+                            />
+                            <span className="text-sm font-bold uppercase tracking-wide">
+                              {currentFederation === 'USA' ? 'United States' : 'Nigeria'}
+                            </span>
+                            <StarRating
+                              rating={getSquadStarRating(draftAverageOvr)}
+                              size={20}
+                            />
+                            <span className="pool-overall font-mono text-sm font-black">
+                              {draftAverageOvr.toFixed(1)}
+                            </span>
+                          </div>
+                          <div className="pool-position-counts mt-3">
+                            {positionCounts.map(({label, count}) => (
+                              <div key={label}>
+                                <span className="count-label">{label}</span>
+                                <span className="count-value">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="national-pool-lists">
+                          <div className="min-w-0">
+                            <div className="national-pool-column-title flex items-center justify-between px-3 py-1.5 text-xs font-bold">
+                              <span>National Squad</span>
+                              <span>{draftPlayers.length}</span>
+                            </div>
+                            <div className="pool-roster-list">
+                              {draftPlayers.map((player) =>
+                                renderPoolPlayer(
+                                  player,
+                                  selectedPoolActivePlayerId === player.id,
+                                  () => setSelectedPoolActivePlayerId((selected) => selected === player.id ? null : player.id),
+                                ),
+                              )}
+                            </div>
+                          </div>
+                          <div className="min-w-0">
+                            <div className="national-pool-column-title flex items-center justify-between px-3 py-1.5 text-xs font-bold">
+                              <span>National Pool</span>
+                              <span>{standbyPoolDraft.standbySquad.length}</span>
+                            </div>
+                            <div className="pool-roster-list">
+                              {standbyPoolDraft.standbySquad.map((player) =>
+                                renderPoolPlayer(
+                                  player,
+                                  selectedPoolStandbyPlayerId === player.id,
+                                  () => setSelectedPoolStandbyPlayerId((selected) => selected === player.id ? null : player.id),
+                                ),
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-black/45 px-3 py-2">
+                      <p className="text-[9px] text-slate-400">
+                        Hover a row to preview. Right-click any player for a detailed bio.
+                      </p>
+                      <button
+                        onClick={swapSelectedPoolPlayers}
+                        disabled={!selectedPoolActivePlayerId || !selectedPoolStandbyPlayerId || isPoolLocked}
+                        className="min-h-[36px] rounded bg-yellow-400 px-4 text-[10px] font-black text-black disabled:cursor-not-allowed disabled:opacity-40">
+                        Swap Players
+                      </button>
+                    </div>
+                  </section>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                      <section className={`rounded-2xl border p-4 shadow-xl ${currentFederation === 'USA' ? 'border-blue-900/80 bg-[#0a192f]/85' : 'border-emerald-800/80 bg-emerald-950/85'}`}>
+                        <button
+                          onClick={() => {
+                            gameAudio.playCrispClick();
+                            setSelectedCampEmailId(null);
+                            setActiveDilemma(null);
+                            setActiveThreadId(null);
+                            setActiveProspect(null);
+                            setActiveTab('INBOX');
+                          }}
+                          className="mb-3 flex w-full items-center justify-between gap-3 border-b border-white/10 pb-3 text-left">
+                          <span className="flex items-center gap-2">
+                            <InboxIcon size={17} className="text-yellow-300" />
+                            <span>
+                              <span className="block text-xs font-black uppercase tracking-wide text-white">Inbox</span>
+                              <span className="block text-[9px] text-slate-400">International Intelligence &amp; Camp Wire</span>
+                            </span>
+                          </span>
+                          <span className="text-[10px] font-black uppercase text-yellow-300">Open <ChevronRight size={12} className="inline" /></span>
+                        </button>
+                        <div className="space-y-2">
+                          {emailThreads
+                            .filter((thread) => thread.federation === currentFederation)
+                            .slice(0, 2)
+                            .map((thread) => {
+                              const player = prospects.find((item) => item.id === thread.prospectId);
+                              const latest = thread.emails[thread.emails.length - 1];
+                              return (
+                                <button
+                                  key={thread.id}
+                                  onClick={() => openNegotiationThread(thread.id)}
+                                  className="w-full rounded-lg border border-white/10 bg-black/30 p-2.5 text-left hover:bg-black/50">
+                                  <div className="flex justify-between gap-2">
+                                    <span className="truncate text-[10px] font-black text-white">{player?.name || thread.subject}</span>
+                                    <span className="shrink-0 text-[8px] font-black uppercase text-yellow-300">{thread.status === 'OPEN' ? 'Reply needed' : thread.status === 'WAITING' ? `Reply ${formatCalendarDate(thread.replyDueDate || currentDate)}` : 'Archived'}</span>
+                                  </div>
+                                  <div className="mt-1 truncate text-[9px] text-slate-400">{thread.subject} · {latest?.body}</div>
+                                </button>
+                              );
+                            })}
+                          {campaignSystemEmails.slice(0, 2).map((email) => (
+                            <button
+                              key={email.id}
+                              onClick={() => openCampEmail(email)}
+                              className="w-full rounded-lg border border-white/10 bg-black/30 p-2.5 text-left hover:bg-black/50">
+                              <div className="flex justify-between gap-2">
+                                <span className="truncate text-[10px] font-black text-white">{email.subject}</span>
+                                <span className={`shrink-0 text-[8px] font-black uppercase ${email.dilemma && !email.dilemmaResolved ? 'text-amber-300' : 'text-slate-500'}`}>
+                                  {email.dilemma && !email.dilemmaResolved
+                                    ? 'Reply needed'
+                                    : email.resolutionPending
+                                      ? `Response ${formatCalendarDate(email.resolutionDueDate || email.date)}`
+                                      : email.dilemma && email.resolution && !email.read
+                                        ? 'New response'
+                                      : formatCalendarDate(email.date)}
+                                </span>
+                              </div>
+                              <div className="mt-1 truncate text-[9px] text-slate-400">{email.body}</div>
+                            </button>
+                          ))}
+                          {emailThreads.filter((thread) => thread.federation === currentFederation).length === 0 && campaignSystemEmails.length === 0 && (
+                            <p className="rounded-lg bg-black/25 p-3 text-[10px] text-slate-400">No messages yet. New player conversations and camp updates appear here.</p>
+                          )}
+                        </div>
+                      </section>
+
+                      <section className={`rounded-2xl border p-4 shadow-xl ${currentFederation === 'USA' ? 'border-blue-900/80 bg-[#0a192f]/85' : 'border-emerald-800/80 bg-emerald-950/85'}`}>
+                        <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-3">
+                          <div className="flex items-center gap-2">
+                            <Shield size={17} className="text-yellow-300" />
+                            <h3 className="text-xs font-black uppercase tracking-wide text-white">Federation Expectation</h3>
+                          </div>
+                          <button
+                            onClick={() => changeTab('CENTRAL')}
+                            className="text-[9px] font-black uppercase text-yellow-300 hover:text-yellow-100">
+                            Central details <ChevronRight size={12} className="inline" />
+                          </button>
+                        </div>
+                        <div className="space-y-2 text-[10px] leading-relaxed text-slate-300">
+                          <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Objective:</strong> Reach {targetRating}+ squad OVR with the {currentFederation === 'USA' ? 'Olympic U-23' : 'Super Eagles'} group.</div>
+                          <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Recruitment:</strong> Dual nationals must be signed before July 1. New signings enter Standby.</div>
+                          <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Competition:</strong> Address open player emails, register the tournament squad, and play scheduled fixtures from July.</div>
+                        </div>
+                      </section>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                      <section className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${currentFederation === 'USA' ? 'border-blue-800/80 bg-[#0a192f]/85' : 'border-emerald-800/80 bg-emerald-950/85'}`}>
+                        <div>
+                          <h3 className="text-xs font-black uppercase tracking-wide text-white">Standby Pool</h3>
+                          <p className="mt-1 text-[10px] text-slate-400">
+                            {isPoolLocked ? `${standbySquad.length} players · view only after July 1` : `${standbySquad.length} players · swap before July 1`}
+                          </p>
+                        </div>
+                        <button
+                          onClick={openStandbyPool}
+                          className="min-h-[42px] rounded-lg border border-amber-400/70 bg-amber-500/15 px-4 text-xs font-black text-amber-200 hover:bg-amber-500/25">
+                          Open Standby Pool
+                        </button>
+                      </section>
+                      <section className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${currentFederation === 'USA' ? 'border-blue-800/80 bg-[#0a192f]/85' : 'border-emerald-800/80 bg-emerald-950/85'}`}>
+                        <div>
+                          <h3 className="text-xs font-black uppercase tracking-wide text-white">Switch Jobs</h3>
+                          <p className="mt-1 text-[10px] text-slate-400">Choose another national-team campaign.</p>
+                        </div>
+                        <button
+                          onClick={() => {
+                            gameAudio.playCrispClick();
+                            setIsNationSelectOpen(true);
+                          }}
+                          className="min-h-[42px] rounded-lg border border-white/15 bg-black/30 px-4 text-xs font-black text-white hover:bg-white/10">
+                          Switch Jobs <ChevronRight size={13} className="inline" />
+                        </button>
+                      </section>
+                    </div>
+                  </>
+                )}
+
+                {pendingPoolExitTab !== null && isStandbyPoolOpen && (
+                  <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4">
+                    <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-amber-400/70 bg-slate-950 p-5 shadow-2xl">
+                      <h3 className="text-base font-black text-white">Save squad changes?</h3>
+                      <p className="mt-2 text-xs leading-relaxed text-slate-300">You have unsaved Standby Pool swaps. Save them before leaving, discard them, or keep editing.</p>
+                      <div className="mt-4 grid grid-cols-3 gap-2">
+                        <button onClick={() => saveStandbyPoolDraft(true)} className="min-h-[42px] rounded-lg bg-emerald-500 px-2 text-[10px] font-black text-black">Save</button>
+                        <button onClick={discardStandbyPoolDraft} className="min-h-[42px] rounded-lg border border-red-500/70 bg-red-950/60 px-2 text-[10px] font-black text-red-100">Discard</button>
+                        <button onClick={() => setPendingPoolExitTab(null)} className="min-h-[42px] rounded-lg border border-white/15 bg-black/30 px-2 text-[10px] font-black text-white">Cancel</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {activeTab === 'INBOX' && (() => {
+            const campaignThreads = emailThreads.filter(
+              (item) => item.federation === currentFederation,
+            );
+            const thread = campaignThreads.find(
+              (item) => item.id === activeThreadId,
+            );
+            const selectedCampEmail = campaignSystemEmails.find(
+              (item) => item.id === selectedCampEmailId,
+            );
+            const threadProspect = thread
+              ? prospects.find((item) => item.id === thread.prospectId)
+              : null;
+            const isElite = threadProspect?.tier === 'elite';
+            const tacticalProfile = threadProspect
+              ? getProspectTacticalProfile(threadProspect)
+              : null;
+            const clubTeammate = threadProspect
+              ? [...startingSquad, ...benchSquad].find((player) => {
+                  const sameClub =
+                    normalizeClubName(player.club) ===
+                    normalizeClubName(threadProspect.club);
+                  return (
+                    player.name.toLowerCase() !==
+                      threadProspect.name.toLowerCase() &&
+                    sameClub
+                  );
+                })
+              : null;
+            const signingThreshold = isElite
+              ? clubTeammate
+                ? 65
+                : 78
+              : clubTeammate
+                ? 52
+                : 65;
+            const isSigningReady = Boolean(
+              threadProspect &&
+                ((isElite && !clubTeammate
+                  ? prospectInterest >= signingThreshold &&
+                    (friendlyWins >= 1 ||
+                      squadRating >= (currentFederation === 'USA' ? 76 : 81))
+                  : prospectInterest >= signingThreshold) &&
+                  prospectPatience >= (isElite ? 15 : clubTeammate ? 15 : 25)),
+            );
+            const replyPrompts = threadProspect && tacticalProfile
+              ? negotiationPhase === 1
+                ? [
+                    {
+                      id: 'tactical-fit',
+                      title: `Show the ${tacticalProfile.role} plan`,
+                      preview: tacticalProfile.tacticalPitch,
+                      category: 'TACTICAL_FIT',
+                      coachSpeech: `I've watched your recent matches at ${threadProspect.club}. ${tacticalProfile.filmAnalysis} Our setup is designed for this: ${tacticalProfile.tacticalPitch}`,
+                      prospectReaction: `Coach, that's exactly how I play at ${threadProspect.club}. You know my strengths and have a clear role for me.`,
+                      agentReaction: `A detailed tactical plan gives us confidence that this is a serious project.`,
+                      interestDelta: isElite ? 14 : 18,
+                      patienceDelta: 10,
+                    },
+                    {
+                      id: 'national-project',
+                      title: 'Make the case for the national project',
+                      preview:
+                        currentFederation === 'USA'
+                          ? 'Talk about representing the USA on the Olympic stage.'
+                          : 'Talk about representing Nigeria and connecting with family heritage.',
+                      category: 'HERITAGE',
+                      coachSpeech:
+                        currentFederation === 'USA'
+                          ? 'Representing the United States at the Olympic Games is a chance to compete for something bigger than club football. We want you to help lead this generation.'
+                          : 'Wearing green-white-green is about more than football. You can represent your family and inspire millions of supporters.',
+                      prospectReaction:
+                        currentFederation === 'USA'
+                          ? 'The Olympic stage is special, and I want to understand the role you see for me.'
+                          : 'That connection matters to me. Tell me more about the future you are building.',
+                      agentReaction:
+                        'We appreciate the personal approach. A clear plan for the player still matters.',
+                      interestDelta: 12,
+                      patienceDelta: 8,
+                    },
+                  ]
+                : negotiationPhase === 2
+                  ? [
+                      {
+                        id: 'role-commitment',
+                        title: `Offer the ${tacticalProfile.preferredRole}`,
+                        preview: `Explain how ${threadProspect.name} fits into the squad and their pathway to minutes.`,
+                        category: 'ROLE_COMMITMENT',
+                        coachSpeech: `I see you as our ${tacticalProfile.preferredRole}. I won't ask you to join without a meaningful pathway into the team.`,
+                        prospectReaction: `That role is close to what I want. I need to know the opportunity will be genuine.`,
+                        agentReaction: 'A defined role gives us something concrete to discuss with the family.',
+                        interestDelta: isElite ? 18 : 20,
+                        patienceDelta: 8,
+                      },
+                      {
+                        id: 'development-pathway',
+                        title: 'Lay out a development pathway',
+                        preview: 'Focus on coaching, international exposure, and long-term growth.',
+                        category: 'DEVELOPMENT_PATHWAY',
+                        coachSpeech: `We will support your development with a clear plan, strong coaching, and international matches that prepare you for the next level.`,
+                        prospectReaction: `I like the long-term thinking. I want a place where I can keep improving.`,
+                        agentReaction: 'That is a thoughtful pathway, and it helps us weigh the opportunity properly.',
+                        interestDelta: 14,
+                        patienceDelta: 14,
+                      },
+                      ...(clubTeammate
+                        ? [
+                            {
+                              id: 'teammate-endorsement',
+                              title: `Share ${clubTeammate.name}'s endorsement`,
+                              preview: `Use their shared experience at ${threadProspect.club}.`,
+                              category: 'CLUB_TEAMMATE_LEVERAGE',
+                              coachSpeech: `Your club teammate ${clubTeammate.name} is already in our camp and has spoken warmly about this project. You would have a familiar face here.`,
+                              prospectReaction: `${clubTeammate.name} has told me about the camp. That makes joining feel much more natural.`,
+                              agentReaction: 'A trusted teammate’s recommendation makes a real difference.',
+                              interestDelta: isElite ? 22 : 26,
+                              patienceDelta: 20,
+                            },
+                          ]
+                        : []),
+                    ]
+                  : []
+              : [];
+
+            const appendFinalEmail = (
+              coachText: string,
+              replyText: string,
+              finalAction: 'SIGN' | 'STALL' | 'CLOSE',
+            ) => {
+              if (!thread) return;
+              const timeId = Date.now();
+              setEmailThreads((prev) =>
+                prev.map((item) =>
+                  item.id === thread.id
+                    ? {
+                        ...item,
+                        status: 'WAITING',
+                        pendingReply: {
+                          prospectReaction: replyText,
+                          agentReaction: 'We will confirm our decision after reviewing this proposal with the player.',
+                          interestDelta: finalAction === 'STALL' ? 6 : 0,
+                          patienceDelta: 0,
+                          finalAction,
+                        },
+                        replyDueDate: addCalendarDays(currentDate, 1),
+                        updatedDate: currentDate,
+                        updatedWeek: currentWeek,
+                        emails: [
+                          ...item.emails,
+                          {
+                            id: `${item.id}_${timeId}_coach`,
+                            sender: 'Head Coach',
+                            body: coachText,
+                            outgoing: true,
+                            week: currentWeek,
+                            date: currentDate,
+                          },
+                        ],
+                      }
+                    : item,
+                ),
+              );
+            };
+
+            return (
+              <div className="flex flex-col gap-3 py-2 min-h-full">
+                <div className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border ${currentFederation === 'USA' ? 'bg-[#0a192f]/95 border-blue-700/70' : 'bg-emerald-950/95 border-emerald-700/70'}`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <InboxIcon size={20} className={currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} />
+                    <div className="min-w-0">
+                      <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400 font-black">
+                        Office <ChevronRight size={11} className="inline" /> Inbox
+                      </div>
+                      <h2 className="text-lg font-black text-white leading-tight">International Intelligence &amp; Camp Wire</h2>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[10px] uppercase tracking-wide text-slate-400">Needs attention</div>
+                    <div className="text-xl font-black text-yellow-300 font-mono">{pendingConversationCount + unreadSystemEmailCount - pendingDilemmaEmails.filter((email) => !email.read).length}</div>
+                  </div>
+                </div>
+
+                {pendingConversationCount > 0 && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/60 bg-amber-950/70 px-4 py-2.5 text-xs text-amber-100">
+                    <span><strong className="text-amber-300">Action required.</strong> Answer open player emails before advancing the date or starting a match.</span>
+                    <Mail size={16} className="shrink-0 text-amber-300" />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-[minmax(230px,0.82fr)_minmax(0,1.5fr)] gap-3 flex-1 min-h-[480px]">
+                  <section className={`flex flex-col min-h-0 overflow-hidden rounded-xl border ${currentFederation === 'USA' ? 'bg-[#101a2d]/95 border-blue-900/80' : 'bg-slate-900/95 border-emerald-900/80'}`}>
+                    <div className={`px-4 py-3 border-b ${currentFederation === 'USA' ? 'border-blue-900/70' : 'border-emerald-900/70'}`}>
+                      <div className="flex items-center gap-2 text-sm font-black text-white">
+                        <Mail size={16} className="text-yellow-300" /> Camp mail &amp; player conversations
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-1">Select a message to read or continue a negotiation.</div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto">
+                      {campaignThreads.length === 0 && campaignSystemEmails.length === 0 ? (
+                        <div className="p-5 text-xs text-slate-400 leading-relaxed">
+                          Your inbox is quiet. Start a conversation from Scouting to receive an agent’s proposal here.
+                          <button
+                            onClick={() => setActiveTab('SCOUTING')}
+                            className={`mt-3 min-h-[40px] w-full rounded-lg border px-3 text-xs font-black ${currentFederation === 'USA' ? 'border-blue-700 bg-blue-950 text-blue-200' : 'border-emerald-700 bg-emerald-950 text-emerald-200'}`}>
+                            Open scouting
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                        {campaignSystemEmails.map((email) => (
+                          <button
+                            key={email.id}
+                            onClick={() => openCampEmail(email)}
+                            className={`w-full text-left px-3 py-3 border-b ${currentFederation === 'USA' ? 'border-blue-950/80' : 'border-emerald-950/80'} transition-colors ${selectedCampEmailId === email.id ? 'bg-yellow-400 text-slate-950' : 'bg-black/15 text-slate-200 hover:bg-white/10'}`}>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-xs font-black">{email.sender}</span>
+                              <span className={`shrink-0 text-[9px] font-mono ${selectedCampEmailId === email.id ? 'text-slate-700' : 'text-slate-400'}`}>{formatCalendarDate(email.date)}</span>
+                            </div>
+                            <div className="mt-1 truncate text-[11px] font-bold">{email.subject}</div>
+                            <div className={`mt-1 line-clamp-2 text-[10px] leading-relaxed ${selectedCampEmailId === email.id ? 'text-slate-700' : 'text-slate-400'}`}>{email.body}</div>
+                            {email.dilemma && (
+                              <div className={`mt-2 text-[9px] font-black uppercase tracking-wide ${email.dilemmaResolved ? 'text-emerald-300' : 'text-amber-300'}`}>
+                                {email.dilemmaResolved
+                                  ? email.resolutionPending
+                                    ? `Response due ${formatCalendarDate(email.resolutionDueDate || email.date)}`
+                                    : email.resolution && !email.read
+                                      ? 'New response'
+                                    : email.resolution
+                                      ? 'Reply sent'
+                                      : 'Closed'
+                                  : 'Reply required'}
+                              </div>
+                            )}
+                            {!email.read && <div className="mt-2 text-[9px] font-black uppercase tracking-wide text-yellow-300">Unread</div>}
+                          </button>
+                        ))}
+                        {campaignThreads.map((item) => {
+                          const itemProspect = prospects.find(
+                            (candidate) => candidate.id === item.prospectId,
+                          );
+                          const latestEmail = item.emails[item.emails.length - 1];
+                          const isSelected = item.id === activeThreadId;
+                          return (
+                            <button
+                              key={item.id}
+                              onClick={() => openNegotiationThread(item.id)}
+                              className={`w-full text-left px-3 py-3 border-b ${currentFederation === 'USA' ? 'border-blue-950/80' : 'border-emerald-950/80'} transition-colors ${isSelected ? 'bg-yellow-400 text-slate-950' : 'bg-black/15 text-slate-200 hover:bg-white/10'}`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate text-xs font-black">
+                                  {itemProspect?.name || item.subject}
+                                </span>
+                                <span className={`shrink-0 text-[9px] font-mono ${isSelected ? 'text-slate-700' : 'text-slate-400'}`}>
+                                  {formatCalendarDate(item.updatedDate)}
+                                </span>
+                              </div>
+                              <div className={`mt-1 truncate text-[11px] font-bold ${isSelected ? 'text-slate-800' : 'text-slate-300'}`}>
+                                {item.subject}
+                              </div>
+                              <div className={`mt-1 line-clamp-2 text-[10px] leading-relaxed ${isSelected ? 'text-slate-700' : 'text-slate-400'}`}>
+                                {latestEmail?.body}
+                              </div>
+                              <div className="mt-2 flex items-center gap-1.5">
+                                <span className={`h-1.5 w-1.5 rounded-full ${item.status === 'OPEN' ? 'bg-yellow-400' : item.status === 'WAITING' ? 'bg-cyan-300' : 'bg-slate-500'}`} />
+                                <span className={`text-[9px] font-black uppercase tracking-wide ${isSelected ? 'text-slate-800' : item.status === 'OPEN' ? 'text-yellow-300' : item.status === 'WAITING' ? 'text-cyan-300' : 'text-slate-500'}`}>
+                                  {item.status === 'OPEN' ? 'Reply required' : item.status === 'WAITING' ? `Reply due ${formatCalendarDate(item.replyDueDate || item.updatedDate)}` : 'Conversation archived'}
+                                </span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                        </>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className={`flex flex-col min-h-0 overflow-hidden rounded-xl border ${currentFederation === 'USA' ? 'bg-[#101a2d]/90 border-blue-900/80' : 'bg-slate-900/90 border-emerald-900/80'}`}>
+                    {selectedCampEmail && !thread ? (
+                      <article className="flex-1 p-5">
+                        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+                          <div>
+                            <div className="text-[9px] font-black uppercase tracking-widest text-yellow-300">{selectedCampEmail.sender}</div>
+                            <h3 className="mt-1 text-lg font-black text-white">{selectedCampEmail.subject}</h3>
+                          </div>
+                          <span className="shrink-0 text-[10px] text-slate-400">{formatCalendarDate(selectedCampEmail.date, true)}</span>
+                        </div>
+                        <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-200">{selectedCampEmail.body}</p>
+                        {selectedCampEmail.dilemma && !selectedCampEmail.dilemmaResolved && activeDilemma?.id === selectedCampEmail.dilemma.id && (
+                          <div className="mt-5 border-t border-white/10 pt-4">
+                            <div className="mb-3 text-xs font-black uppercase tracking-wide text-amber-300">Choose a prepared reply</div>
+                            <div className="grid gap-2">
+                              {activeDilemma.choices.map((choice) => (
+                                <button
+                                  key={choice.id}
+                                  onClick={() => handleSelectDilemmaChoice(choice)}
+                                  className="rounded-lg border border-emerald-700/80 bg-emerald-950/70 p-3 text-left transition hover:border-yellow-400 hover:bg-emerald-900">
+                                  <span className="block text-xs font-black text-white">{choice.title}</span>
+                                  <span className="mt-1 block text-[10px] leading-relaxed text-emerald-200">{choice.subtitle}</span>
+                                  <span className="mt-2 block text-[9px] font-bold uppercase tracking-wide text-yellow-300">Tone: {choice.tone}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {selectedCampEmail.dilemma && selectedCampEmail.dilemmaResolved && selectedCampEmail.resolution && (
+                          <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
+                            <div className="rounded-lg border border-emerald-600/70 bg-emerald-950/60 p-3">
+                              <div className="text-[9px] font-black uppercase tracking-wide text-emerald-300">Your reply · {selectedCampEmail.resolution.choiceTitle}</div>
+                              <p className="mt-2 text-xs leading-relaxed text-white">{selectedCampEmail.resolution.coachReply}</p>
+                            </div>
+                            {selectedCampEmail.resolutionPending ? (
+                              <div className="rounded-lg border border-cyan-700/70 bg-cyan-950/40 p-3 text-xs text-cyan-100">
+                                Your reply was sent. Expect {selectedCampEmail.sender}&apos;s response on {formatCalendarDate(selectedCampEmail.resolutionDueDate || addCalendarDays(selectedCampEmail.date, 1), true)}.
+                              </div>
+                            ) : (
+                              <div className="rounded-lg border border-blue-700/70 bg-blue-950/50 p-3">
+                                <div className="text-[9px] font-black uppercase tracking-wide text-blue-300">Player response · {selectedCampEmail.sender}</div>
+                                <p className="mt-2 text-xs leading-relaxed text-slate-100">{selectedCampEmail.resolution.playerReaction}</p>
+                              </div>
+                            )}
+                            <div className="rounded-lg bg-black/40 p-3 text-[10px] font-bold leading-relaxed text-yellow-200">{selectedCampEmail.resolution.consequenceText}</div>
+                          </div>
+                        )}
+                        {selectedCampEmail.dilemma && !selectedCampEmail.dilemmaResolved && !activeDilemma && (
+                          <div className="mt-5 rounded-lg border border-amber-600/50 bg-amber-950/40 p-3 text-xs text-amber-100">
+                            This conversation is closed because the player is no longer eligible to raise a squad issue.
+                          </div>
+                        )}
+                      </article>
+                    ) : thread && threadProspect ? (
+                      <>
+                        <div className={`flex items-start gap-3 p-4 border-b ${currentFederation === 'USA' ? 'border-blue-900/70' : 'border-emerald-900/70'}`}>
+                          <div className={`w-16 h-16 shrink-0 overflow-hidden rounded-lg border ${currentFederation === 'USA' ? 'border-blue-500/70 bg-blue-950' : 'border-emerald-500/70 bg-emerald-950'}`}>
+                            <ImageWithFallback
+                              player={threadProspect}
+                              assets={assets}
+                              allowGeneratedFallback
+                              imgClassName="w-full h-full object-cover object-top"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <h3 className="text-base font-black text-white">{threadProspect.name}</h3>
+                              <DualFlagBadges
+                                dualNations={threadProspect.dualNations}
+                                primaryNation={currentFederation === 'USA' ? 'USA' : 'Nigeria'}
+                              />
+                            </div>
+                            <div className="mt-1 text-[10px] text-slate-300">
+                              Age {threadProspect.age} <span className="text-slate-500">•</span> {threadProspect.position} <span className="text-slate-500">•</span> {threadProspect.club}
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] font-mono">
+                              <span className="text-yellow-300">Interest {thread.interest}%</span>
+                              <span className={thread.patience < 35 ? 'text-red-300' : 'text-cyan-300'}>Patience {thread.patience}%</span>
+                              <span className={thread.status === 'OPEN' ? 'text-amber-300' : thread.status === 'WAITING' ? 'text-cyan-300' : 'text-slate-400'}>
+                                {thread.status === 'OPEN' ? 'Awaiting your reply' : thread.status === 'WAITING' ? `Reply due ${formatCalendarDate(thread.replyDueDate || thread.updatedDate)}` : 'Conversation closed'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-4 px-4 py-3 bg-white/[0.04] border-b border-white/10">
+                          <div className="min-w-0 text-[10px] leading-relaxed">
+                            <div><span className="text-slate-500">Date:</span> <span className="text-slate-200">{formatCalendarDate(thread.updatedDate, true)}</span></div>
+                            <div><span className="text-slate-500">From:</span> <span className="text-slate-200">{thread.emails[thread.emails.length - 1]?.sender}</span></div>
+                            <div><span className="text-slate-500">To:</span> <span className="text-slate-200">Head Coach</span></div>
+                            <div className="truncate"><span className="text-slate-500">Subject:</span> <span className="text-white font-bold">{thread.subject}</span></div>
+                          </div>
+                          <div className={`shrink-0 text-3xl font-black font-mono ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>
+                            {Math.round(threadProspect.ovr)}
+                            <div className="text-[8px] uppercase tracking-wide text-slate-500 text-center">OVR</div>
+                          </div>
+                        </div>
+
+                        <div className="flex-1 min-h-[160px] max-h-[34vh] overflow-y-auto bg-slate-100/[0.94] text-slate-800 px-4 py-3 space-y-3">
+                          {thread.emails.map((email) => (
+                            <article key={email.id} className={`max-w-[95%] ${email.outgoing ? 'ml-auto' : 'mr-auto'}`}>
+                              <div className={`mb-1 flex items-center justify-between gap-3 text-[9px] font-bold uppercase tracking-wide ${email.outgoing ? 'text-emerald-800' : 'text-slate-500'}`}>
+                                <span>{email.outgoing ? 'You' : email.sender}</span>
+                                <span>{formatCalendarDate(email.date)}</span>
+                              </div>
+                              <div className={`rounded-lg px-3 py-2 text-xs leading-relaxed whitespace-pre-line shadow-sm ${email.outgoing ? 'bg-emerald-100 border border-emerald-200' : 'bg-white border border-slate-200'}`}>
+                                {email.body}
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+
+                        {thread.status === 'WAITING' && (
+                          <div className="border-t border-cyan-900/50 bg-cyan-950/40 px-4 py-3 text-xs text-cyan-100">
+                            Your message is sent. Expect a response on {formatCalendarDate(thread.replyDueDate || addCalendarDays(currentDate, 1), true)}; advance the calendar to receive it.
+                          </div>
+                        )}
+
+                        {thread.status === 'OPEN' && negotiationPhase < 3 && (
+                          <div className={`p-3 border-t ${currentFederation === 'USA' ? 'border-blue-900/70' : 'border-emerald-900/70'}`}>
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <div className="text-[10px] font-black uppercase tracking-wide text-white">
+                                Choose a reply <span className="text-slate-500">• Round {negotiationPhase} of 3</span>
+                              </div>
+                              <span className="text-[9px] font-mono text-slate-400">Select a draft, then send</span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto">
+                              {replyPrompts.map((prompt) => (
+                                <button
+                                  key={prompt.id}
+                                  onClick={() => setSelectedEmailPrompt(prompt.id)}
+                                  className={`p-2.5 rounded-lg border text-left transition-colors ${selectedEmailPrompt === prompt.id ? currentFederation === 'USA' ? 'bg-blue-900/80 border-blue-300' : 'bg-emerald-800/80 border-yellow-300' : 'bg-black/25 border-white/10 hover:bg-white/10'}`}>
+                                  <div className="text-[11px] font-black text-white">{prompt.title}</div>
+                                  <div className="mt-1 text-[9px] leading-relaxed text-slate-300">{prompt.preview}</div>
+                                </button>
+                              ))}
+                            </div>
+                            <button
+                              disabled={!selectedEmailPrompt}
+                              onClick={() => {
+                                const prompt = replyPrompts.find(
+                                  (item) => item.id === selectedEmailPrompt,
+                                );
+                                if (prompt) {
+                                  handleSendNegotiationEmail(prompt);
+                                  setSelectedEmailPrompt(null);
+                                }
+                              }}
+                              className={`mt-2 min-h-[42px] w-full rounded-lg px-3 text-xs font-black flex items-center justify-center gap-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${currentFederation === 'USA' ? 'bg-blue-600 hover:bg-blue-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}`}>
+                              <Send size={14} /> Send reply
+                            </button>
+                          </div>
+                        )}
+
+                        {thread.status === 'OPEN' && negotiationPhase === 3 && (
+                          <div className={`p-3 border-t ${currentFederation === 'USA' ? 'border-blue-900/70' : 'border-emerald-900/70'}`}>
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                              <div className="text-[10px] font-black uppercase tracking-wide text-white">Final email • Confirm the decision</div>
+                              <span className="text-[9px] font-mono text-yellow-300">Interest threshold {signingThreshold}%</span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <button
+                                onClick={() => {
+                                  if (isSigningReady) {
+                                    appendFinalEmail(
+                                      `We are ready to make this official. Commit to ${currentFederation === 'USA' ? 'Team USA' : 'Nigeria'} and the role we discussed.`,
+                                      `I’m ready. Let’s make it official.`,
+                                      'SIGN',
+                                    );
+                                  } else {
+                                    const resistance = isElite
+                                      ? `We need to see results against strong opposition before I commit. Win a friendly and we can talk again.`
+                                      : `We’re close, but my family and I aren’t ready to commit today. Let’s revisit after the next match.`;
+                                    appendFinalEmail(
+                                      `We would like you to commit to ${currentFederation === 'USA' ? 'Team USA' : 'Nigeria'} today.`,
+                                      resistance,
+                                      'STALL',
+                                    );
+                                  }
+                                }}
+                                className={`min-h-[44px] rounded-lg border px-3 text-left text-xs font-black ${isSigningReady ? currentFederation === 'USA' ? 'bg-blue-600 border-blue-300 text-white' : 'bg-emerald-600 border-yellow-300 text-white' : 'bg-black/30 border-white/15 text-white hover:bg-white/10'}`}>
+                                {isSigningReady ? 'Confirm commitment' : 'Ask for commitment'}
+                                <span className="block mt-1 text-[9px] font-normal opacity-80">
+                                  {isSigningReady ? 'All requirements met — sign now.' : 'They may defer until after a friendly.'}
+                                </span>
+                              </button>
+                              {prospectInterest >= 55 && (
+                                <button
+                                  onClick={() => {
+                                    appendFinalEmail(
+                                      `Join our next camp on a probationary call-up. We can build trust before you make a permanent commitment.`,
+                                      `That feels like a fair next step. I’m ready to join camp.`,
+                                      'SIGN',
+                                    );
+                                  }}
+                                  className="min-h-[44px] rounded-lg border border-teal-500/60 bg-teal-950/60 px-3 text-left text-xs font-black text-teal-100 hover:bg-teal-900/70">
+                                  Offer a probationary call-up
+                                  <span className="block mt-1 text-[9px] font-normal opacity-80">Join camp without an immediate cap lock.</span>
+                                </button>
+                              )}
+                              <button
+                                onClick={() => {
+                                  appendFinalEmail(
+                                    `Thank you for considering the project. We’ll leave the door open and stay in touch.`,
+                                    `Thank you, Coach. We’ll keep the conversation open for another time.`,
+                                    'CLOSE',
+                                  );
+                                }}
+                                className="min-h-[44px] rounded-lg border border-slate-600 bg-black/30 px-3 text-left text-xs font-black text-slate-200 hover:bg-white/10">
+                                Keep the door open
+                                <span className="block mt-1 text-[9px] font-normal opacity-70">Close this thread without pressuring the player.</span>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                        <Mail size={34} className="text-slate-500" />
+                        <h3 className="mt-3 text-base font-black text-white">Select a conversation</h3>
+                        <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-400">
+                          Agent messages and player replies will appear here. Answer open emails to keep your campaign moving.
+                        </p>
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* TAB 2: 4-3-3 SQUAD ROSTER (Strict 26-Man Tournament Cap & Standby Cut-List) */}
           {activeTab === 'SQUAD' && (
@@ -7118,9 +9102,11 @@ export default function App() {
                           🏅 Overage Count: {overageCount} / 3 {overageCount > 3 ? '(Exceeds Limit!)' : ''}
                         </span>
                       )}
-                      <span className="text-[10px] bg-red-950 text-red-300 border border-red-800 px-2 py-0.5 rounded font-mono">
-                        {standbySquad.length} Standby Cut-List
-                      </span>
+                      {currentDate < RECRUITMENT_CUTOFF_DATE && (
+                        <span className="text-[10px] bg-red-950 text-red-300 border border-red-800 px-2 py-0.5 rounded font-mono">
+                          {standbySquad.length} Standby Cut-List
+                        </span>
+                      )}
                     </div>
                     <div className="text-[11px] text-slate-300 mt-0.5">
                       11 Starters + 9 Bench + 6 Reserves = Exactly 26 Registered. {currentFederation === 'USA' ? 'Olympic rule: Maximum 3 overage players allowed!' : 'Click any two players to swap positions!'}
@@ -7131,7 +9117,7 @@ export default function App() {
                 <div className="flex items-center gap-4 self-end sm:self-center">
                   <div className="text-right">
                     <span className="text-[10px] text-slate-400 block font-mono uppercase tracking-wide">
-                      Starting XI Average
+                      Starting XI Rating
                     </span>
                     <div className="flex items-center justify-end gap-2 mt-0.5">
                       <StarRating rating={squadStars} size={14} />
@@ -7146,11 +9132,11 @@ export default function App() {
                       Squad Harmony
                     </span>
                     <div className="flex items-center justify-end gap-2 mt-0.5">
-                      <span className="text-sm font-black text-emerald-300 font-mono leading-none">
+                      <span className="harmony-green-value text-sm font-black text-emerald-300 font-mono leading-none">
                         {squadHarmony}%
                       </span>
                       <span className="text-[9px] font-bold text-slate-300 font-mono">
-                        <span className="text-green-400">{chemistryCounts.green}</span>
+                        <span className="harmony-green-value text-green-400">{chemistryCounts.green}</span>
                         <span className="text-slate-500"> / </span>
                         <span className="text-yellow-300">{chemistryCounts.yellow}</span>
                         <span className="text-slate-500"> / </span>
@@ -7159,7 +9145,7 @@ export default function App() {
                     </div>
                     <div className="w-28 h-1.5 mt-1 rounded-full overflow-hidden flex bg-black/60 border border-white/10">
                       <div
-                        className="h-full bg-green-500"
+                        className="harmony-green-fill h-full bg-green-500"
                         style={{
                           width: `${
                             chemistryLinks.length
@@ -7198,7 +9184,10 @@ export default function App() {
                 <div className="flex items-center gap-2">
                   <AlertTriangle size={16} className="text-amber-400 shrink-0" />
                   <span>
-                    <strong>Tournament Roster Limit (Strict 26 Players):</strong> Omitting committed players to Standby ruffles feathers (Morale drops). Unlocked players (&lt;3 caps) on Standby face acute defection risk!
+                    <strong>Tournament Roster Limit (Strict 26 Players):</strong>{' '}
+                    {currentDate < RECRUITMENT_CUTOFF_DATE
+                      ? 'Omitting committed players to Standby ruffles feathers (Morale drops). Unlocked players (<3 caps) on Standby face acute defection risk!'
+                      : 'The 26-player tournament roster is registered. Selection changes are limited to players already in the squad.'}
                   </span>
                 </div>
                 {selectedSquadPlayerId && (
@@ -7238,6 +9227,7 @@ export default function App() {
                     <rect x="36" y="91" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
                   </svg>
                 </div>
+                <PitchChemistryLinks links={chemistryLinks} />
 
                 {/* Forwards Row: LW - ST - RW */}
                 <div className="relative z-10 flex justify-around items-center pt-1 gap-1.5">
@@ -7374,19 +9364,21 @@ export default function App() {
                       <span>Reserves ({benchSquad.filter((p) => p.assignedSlot === 'RESERVE').length}/6)</span>
                     </button>
 
-                    <button
-                      onClick={() => {
-                        gameAudio.playCrispClick();
-                        setSquadSubTab('STANDBY');
-                      }}
-                      className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-                        squadSubTab === 'STANDBY'
-                          ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400'
-                          : 'bg-black/50 text-red-300 border border-red-900/80 hover:bg-red-950/60'
-                      }`}>
-                      <AlertTriangle size={14} />
-                      <span>Standby Pool ({standbySquad.length})</span>
-                    </button>
+                    {currentDate < RECRUITMENT_CUTOFF_DATE && (
+                      <button
+                        onClick={() => {
+                          gameAudio.playCrispClick();
+                          setSquadSubTab('STANDBY');
+                        }}
+                        className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+                          squadSubTab === 'STANDBY'
+                            ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400'
+                            : 'bg-black/50 text-red-300 border border-red-900/80 hover:bg-red-950/60'
+                        }`}>
+                        <AlertTriangle size={14} />
+                        <span>Standby Pool ({standbySquad.length})</span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -7436,12 +9428,14 @@ export default function App() {
                                   className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[9px] font-bold active:scale-95 transition-all">
                                   To Reserves
                                 </button>
-                                <button
-                                  onClick={() => handleDemoteToStandby(p)}
-                                  title="Cut to Standby Pool"
-                                  className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
-                                  Cut to Standby
-                                </button>
+                                {currentDate < RECRUITMENT_CUTOFF_DATE && (
+                                  <button
+                                    onClick={() => handleDemoteToStandby(p)}
+                                    title="Cut to Standby Pool"
+                                    className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
+                                    Cut to Standby
+                                  </button>
+                                )}
                               </>
                             }
                           />
@@ -7480,12 +9474,14 @@ export default function App() {
                                   className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-black rounded text-[9px] font-black active:scale-95 transition-all">
                                   Promote to Bench
                                 </button>
-                                <button
-                                  onClick={() => handleDemoteToStandby(p)}
-                                  title="Cut to Standby Pool"
-                                  className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
-                                  Cut to Standby
-                                </button>
+                                {currentDate < RECRUITMENT_CUTOFF_DATE && (
+                                  <button
+                                    onClick={() => handleDemoteToStandby(p)}
+                                    title="Cut to Standby Pool"
+                                    className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
+                                    Cut to Standby
+                                  </button>
+                                )}
                               </>
                             }
                           />
@@ -7495,7 +9491,7 @@ export default function App() {
                 )}
 
                 {/* SUB-VIEW 3: DEDICATED STANDBY POOL (CLEANLY SEPARATED AWAY FROM ACTIVE SQUAD) */}
-                {squadSubTab === 'STANDBY' && (
+                {currentDate < RECRUITMENT_CUTOFF_DATE && squadSubTab === 'STANDBY' && (
                   <div className="flex flex-col gap-3 bg-black/60 border border-red-900/70 p-3.5 rounded-xl">
                     <div className="flex items-center justify-between border-b border-red-900/60 pb-2">
                       <div className="flex items-center gap-2">
@@ -7574,6 +9570,11 @@ export default function App() {
           {/* TAB 3: SCOUTING DOSSIERS (Dual Nationals) */}
           {activeTab === 'SCOUTING' && (
             <div className="flex flex-col gap-3 py-2">
+              {currentDate >= RECRUITMENT_CUTOFF_DATE && (
+                <div className="rounded-xl border border-red-500/60 bg-red-950/70 px-4 py-3 text-xs font-bold text-red-100">
+                  The recruitment window closed on June 30. Players may still leave, but no new dual nationals can be signed.
+                </div>
+              )}
               {/* Header Banner */}
               <div className={`flex flex-wrap items-center justify-between ${currentFederation === 'USA' ? 'bg-[#0a192f]/95 border-blue-600/70 shadow-blue-950/50' : 'bg-emerald-950/90 border-emerald-700/60'} border px-4 py-2.5 rounded-xl gap-2 shadow-md`}>
                 <div className="flex items-center gap-2">
@@ -7771,7 +9772,6 @@ export default function App() {
                                 return (
                                   <DualFlagBadges
                                     dualNations={prospect.dualNations}
-                                    showLabels
                                     isLocked={isLocked}
                                     primaryNation={currentFederation}
                                   />
@@ -7815,7 +9815,11 @@ export default function App() {
                               </div>
                               {isLocked ? (
                                 <span className={`text-[10px] font-black ${currentFederation === 'USA' ? 'text-blue-200 bg-blue-950/90 border-blue-400' : 'text-emerald-300 bg-emerald-950/80 border-emerald-500/80'} border px-2.5 py-0.5 rounded-full flex items-center gap-1`}>
-                                  {currentFederation === 'USA' ? '🇺🇸 Fully Committed American' : '🇳🇬 Fully Committed Nigerian'}
+                                  <CountryFlagImage
+                                    country={currentFederation === 'USA' ? 'USA' : 'Nigeria'}
+                                    className="w-3.5 h-2 rounded-sm"
+                                  />
+                                  {currentFederation === 'USA' ? 'Fully Committed American' : 'Fully Committed Nigerian'}
                                 </span>
                               ) : (
                                 <span className="text-[10px] font-black text-amber-300 bg-red-950/80 border border-red-500 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
@@ -7830,20 +9834,19 @@ export default function App() {
                             Committed to {prospect.rivalNation}
                           </div>
                         )}
-                        {(isAvailable || isStalled) && (
+                        {(isAvailable || isStalled) && currentDate < RECRUITMENT_CUTOFF_DATE && (
                           <div className="flex gap-2">
                             <button
                               onClick={() => startNegotiation(prospect)}
                               className={`flex-1 min-h-[48px] py-2 px-3 ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-400' : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500'} text-white font-black text-xs rounded-xl shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all`}>
-                              <Play size={14} />
-                              {isStalled ? 'Resume Talks' : isElite ? 'Pitch Elite Deal' : 'Host Meeting'}
-                            </button>
-                            <button
-                              onClick={() => handleStallProspect(prospect)}
-                              title="Stall / Defer (Advances 1 week, risk of rival commit or +1 OVR form)"
-                              className={`min-h-[48px] px-3 ${currentFederation === 'USA' ? 'bg-blue-950/80 hover:bg-blue-900 border-amber-600/60' : 'bg-emerald-950/80 hover:bg-emerald-900 border-amber-600/60'} border text-amber-300 font-bold text-xs rounded-xl flex items-center justify-center gap-1 active:scale-95 transition-all`}>
-                              <Clock size={14} />
-                              Stall
+                              <Mail size={14} />
+                              {emailThreads.some((thread) => thread.prospectId === prospect.id && thread.federation === currentFederation && thread.status !== 'CLOSED')
+                                ? 'Continue Email'
+                                : isStalled
+                                  ? 'Resume Email'
+                                  : isElite
+                                    ? 'Email Agent'
+                                    : 'Start Email'}
                             </button>
                           </div>
                         )}
@@ -7861,30 +9864,91 @@ export default function App() {
               {/* Setup Phase */}
               {matchPhase === 'SETUP' && (
                 <div className="flex flex-col gap-4">
+                  {!todayFixture && (
+                    <div className="rounded-xl border border-slate-600/70 bg-slate-900/80 px-4 py-3 text-xs text-slate-200">
+                      No match is scheduled for today. Return to Central and advance the calendar to the next fixture.
+                    </div>
+                  )}
+                  {pendingConversationCount > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/60 bg-amber-950/70 px-4 py-3 text-xs text-amber-100">
+                      <span>
+                        <strong className="text-amber-300">Office needs attention.</strong>{' '}
+                        Address {pendingConversationCount} open player email{pendingConversationCount === 1 ? '' : 's'} before playing or advancing the date.
+                      </span>
+                      <button
+                        onClick={() => {
+                          returnToInboxForPendingEmail();
+                          gameAudio.playCrispClick();
+                        }}
+                        className="min-h-[40px] rounded-lg border border-amber-400/70 bg-amber-500 px-3 font-black text-slate-950">
+                        Open email
+                      </button>
+                    </div>
+                  )}
                   {/* Header Banner */}
                   <div className={`${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-950/95 via-slate-900 to-[#0a192f] border-blue-500/80' : 'bg-gradient-to-r from-amber-950/80 to-emerald-950/90 border-amber-600/60'} border rounded-2xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-3`}>
                     <div>
                       <div className="flex items-center gap-2">
                         <Activity size={18} className={currentFederation === 'USA' ? 'text-blue-400' : 'text-amber-400'} />
                         <h2 className="text-lg md:text-xl font-black text-white">
-                          {currentFederation === 'USA' ? 'Olympic U-23 Friendly Simulator' : 'International Friendly Match Simulator'}
+                          {currentFederation === 'USA' ? 'Olympic U-23 Match Schedule' : 'International Match Schedule'}
                         </h2>
                       </div>
                       <p className={`text-xs ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-amber-200/90'} mt-1 max-w-xl`}>
                         {currentFederation === 'USA'
-                          ? 'Challenge Olympic rivals: Spain, England, Germany, Italy, Mexico, Nigeria, Japan & Norway! High individual ratings (6.0 - 10.0) trigger permanent +1 or +2 OVR upgrades for prospects.'
-                          : 'Challenge Italy, England, Senegal, Morocco & Congo! High individual ratings (6.0 - 10.0) trigger tangible +1 or +2 OVR permanent upgrades for young talents.'}
+                          ? 'Play each scheduled Olympic U-23 opponent. Fixtures are locked to the campaign calendar.'
+                          : 'Play each scheduled international opponent. Fixtures are locked to the campaign calendar.'}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`text-xs font-bold ${currentFederation === 'USA' ? 'text-blue-200 bg-blue-950/90 border-blue-600' : 'text-emerald-300 bg-emerald-900/60 border-emerald-700'} px-3 py-1 rounded-lg border shadow`}>
-                        {currentFederation === 'USA' ? 'USA' : 'Nigeria'} OVR: {squadRating.toFixed(1)}
-                      </span>
+                      <div className={`flex items-center gap-1.5 text-xs font-bold ${currentFederation === 'USA' ? 'text-blue-200 bg-blue-950/90 border-blue-600' : 'text-emerald-300 bg-emerald-900/60 border-emerald-700'} px-3 py-1 rounded-lg border shadow`}>
+                        <span>{currentFederation === 'USA' ? 'USA' : 'Nigeria'} Rating</span>
+                        <StarRating rating={squadStars} size={10} />
+                        <span className="font-mono">{Math.round(squadRating)}</span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Opponent Selection Grid (8 National Teams with Dynamic OVR & Poaching) */}
-                  <div>
+                  <section className={`rounded-xl border p-3 ${currentFederation === 'USA' ? 'border-blue-700/70 bg-blue-950/50' : 'border-emerald-700/70 bg-emerald-950/50'}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Calendar size={17} className="text-yellow-300" />
+                        <div>
+                          <div className="text-xs font-black uppercase tracking-wide text-white">
+                            {todayFixture ? `Match day • ${todayFixture.opponent.name}` : 'No fixture today'}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            {todayFixture
+                              ? `${formatCalendarDate(currentDate, true)} • opponent locked by the campaign schedule`
+                              : nextFixture
+                                ? `Advance from Central for ${formatCalendarDate(nextFixture.date)} vs ${nextFixture.opponent.name}`
+                                : 'Every scheduled fixture has been completed.'}
+                          </div>
+                        </div>
+                      </div>
+                      {todayFixture && <CountryFlagImage country={todayFixture.opponent.flag} className="h-7 w-10 rounded border border-white/20" />}
+                    </div>
+                    <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                      {campaignFixtures.map((fixture) => {
+                        const played = playedFixtureIds.includes(fixture.id);
+                        return (
+                          <div key={fixture.id} className={`min-w-28 rounded-lg border px-2 py-2 ${played ? 'border-white/10 bg-black/20 opacity-50' : fixture.id === todayFixture?.id ? 'border-yellow-300 bg-yellow-400/10' : 'border-white/10 bg-black/30'}`}>
+                            <div className="flex items-center gap-1.5">
+                              <CountryFlagImage country={fixture.opponent.flag} className="h-3 w-5 rounded-sm border border-white/20" />
+                              <span className="truncate text-[9px] font-black text-white">{fixture.opponent.name}</span>
+                            </div>
+                            <div className="mt-1 text-[8px] font-mono text-slate-400">
+                              {formatCalendarDate(fixture.date)}
+                              {played ? ` · FT ${playedFixtureResults[fixture.id] || 'Played'}` : ''}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  {/* Opponent selection is now locked to the campaign calendar. */}
+                  {false && (<div>
                     <h3 className={`text-xs font-black tracking-wider ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} uppercase mb-2`}>
                       1. Select National Team Opponent (Dynamic Strength & Poaching Impact)
                     </h3>
@@ -7910,7 +9974,10 @@ export default function App() {
                             <div>
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-2xl">{opp.flag}</span>
+                                  <CountryFlagImage
+                                    country={opp.flag}
+                                    className="w-8 h-5 rounded-sm border border-white/20 shrink-0"
+                                  />
                                   <span className="text-sm font-black text-white">
                                     {opp.name}
                                   </span>
@@ -7928,13 +9995,11 @@ export default function App() {
                                   {opp.difficulty}
                                 </span>
                               </div>
-                              <div className="flex items-baseline gap-1.5 mt-1">
-                                <span className="text-xs font-black text-yellow-400">
-                                  {profile.ovr.toFixed(1)} OVR
-                                </span>
+                              <div className="flex items-center gap-2 mt-1">
+                                <StarRating rating={getSquadStarRating(profile.ovr)} size={12} />
                                 {hasPoached && (
                                   <span className="text-[10px] font-mono text-emerald-400 font-bold">
-                                    (-{(profile.poached.length * 1.5).toFixed(1)} Poached)
+                                    Key players poached
                                   </span>
                                 )}
                               </div>
@@ -7996,7 +10061,7 @@ export default function App() {
                         );
                       })}
                     </div>
-                  </div>
+                  </div>)}
 
                   {/* Tactical Approach Selection */}
                   <div>
@@ -8054,13 +10119,17 @@ export default function App() {
                   <div className={`bg-black/60 border ${currentFederation === 'USA' ? 'border-blue-700/60' : 'border-emerald-700/60'} rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4`}>
                     <div className="flex items-center gap-4 text-center md:text-left">
                       <div className="flex items-center gap-2">
-                        <span className="text-3xl">{currentFederation === 'USA' ? '🇺🇸' : '🇳🇬'}</span>
+                        <CountryFlagImage
+                          country={currentFederation === 'USA' ? 'USA' : 'Nigeria'}
+                          className="w-10 h-6 rounded-sm border border-white/20"
+                        />
                         <div>
                           <div className="text-sm font-black text-white">
                             {currentFederation === 'USA' ? 'USA' : 'Nigeria'}
                           </div>
-                          <div className="text-xs text-yellow-400 font-mono">
-                            {squadRating.toFixed(1)} OVR
+                          <div className="flex items-center gap-1 text-xs text-yellow-400 font-mono">
+                            <StarRating rating={squadStars} size={9} />
+                            <span>Rating {Math.round(squadRating)}</span>
                           </div>
                         </div>
                       </div>
@@ -8068,28 +10137,34 @@ export default function App() {
                         VS
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-3xl">{selectedOpponent.flag}</span>
+                        <CountryFlagImage
+                          country={selectedOpponent.flag}
+                          className="w-10 h-6 rounded-sm border border-white/20"
+                        />
                         <div>
                           <div className="text-sm font-black text-white">
                             {selectedOpponent.name}
                           </div>
-                          <div className="text-xs text-yellow-400 font-mono">
-                            {getOpponentProfile(selectedOpponent).ovr.toFixed(1)} OVR
-                          </div>
+                          <StarRating
+                            rating={getSquadStarRating(getOpponentProfile(selectedOpponent).ovr)}
+                            size={11}
+                          />
                         </div>
                       </div>
                     </div>
 
                     <div className="flex gap-2 w-full md:w-auto">
                       <button
+                        disabled={!todayFixture || pendingConversationCount > 0}
                         onClick={() => handleStartFriendlySimulation(false)}
-                        className={`flex-1 md:flex-none min-h-[48px] px-6 py-2.5 ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 hover:from-blue-500 hover:to-red-500 text-white' : 'bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-black'} font-black text-xs md:text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all`}>
+                        className={`flex-1 md:flex-none min-h-[48px] px-6 py-2.5 ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 hover:from-blue-500 hover:to-red-500 text-white' : 'bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-black'} font-black text-xs md:text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all disabled:cursor-not-allowed disabled:opacity-40`}>
                         <Play size={16} />
                         Simulate Match (Live)
                       </button>
                       <button
+                        disabled={!todayFixture || pendingConversationCount > 0}
                         onClick={() => handleStartFriendlySimulation(true)}
-                        className={`min-h-[48px] px-4 py-2.5 ${currentFederation === 'USA' ? 'bg-blue-900 hover:bg-blue-800 text-white border-blue-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border-emerald-600'} font-bold text-xs md:text-sm rounded-xl border shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all`}>
+                        className={`min-h-[48px] px-4 py-2.5 ${currentFederation === 'USA' ? 'bg-blue-900 hover:bg-blue-800 text-white border-blue-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border-emerald-600'} font-bold text-xs md:text-sm rounded-xl border shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:cursor-not-allowed disabled:opacity-40`}>
                         <Zap size={16} />
                         Quick Sim
                       </button>
@@ -8104,7 +10179,10 @@ export default function App() {
                   {/* Scoreboard */}
                   <div className="flex items-center justify-between bg-black/80 border border-emerald-700/60 rounded-2xl p-4">
                     <div className="flex items-center gap-3">
-                      <span className="text-3xl">{currentFederation === 'USA' ? '🇺🇸' : '🇳🇬'}</span>
+                      <CountryFlagImage
+                        country={currentFederation === 'USA' ? 'USA' : 'Nigeria'}
+                        className="w-10 h-6 rounded-sm border border-white/20"
+                      />
                       <div>
                         <div className="text-base font-black text-white">{currentFederation === 'USA' ? 'USA' : 'Nigeria'}</div>
                         <div className="text-[10px] text-emerald-400 font-mono">
@@ -8132,7 +10210,10 @@ export default function App() {
                           {selectedOpponent.style}
                         </div>
                       </div>
-                      <span className="text-3xl">{selectedOpponent.flag}</span>
+                      <CountryFlagImage
+                        country={selectedOpponent.flag}
+                        className="w-10 h-6 rounded-sm border border-white/20"
+                      />
                     </div>
                   </div>
 
@@ -8290,7 +10371,10 @@ export default function App() {
 
                     <div className="flex items-center gap-6 my-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-3xl">{currentFederation === 'USA' ? '🇺🇸' : '🇳🇬'}</span>
+                        <CountryFlagImage
+                          country={currentFederation === 'USA' ? 'USA' : 'Nigeria'}
+                          className="w-10 h-6 rounded-sm border border-white/20"
+                        />
                         <span className="text-xl md:text-2xl font-black">{currentFederation === 'USA' ? 'USA' : 'Nigeria'}</span>
                       </div>
                       <div className="text-3xl md:text-5xl font-black text-yellow-400 font-mono tracking-widest">
@@ -8300,7 +10384,10 @@ export default function App() {
                         <span className="text-xl md:text-2xl font-black">
                           {fullMatchResult.opponent.name}
                         </span>
-                        <span className="text-3xl">{fullMatchResult.opponent.flag}</span>
+                        <CountryFlagImage
+                          country={fullMatchResult.opponent.flag}
+                          className="w-10 h-6 rounded-sm border border-white/20"
+                        />
                       </div>
                     </div>
 
@@ -8532,7 +10619,7 @@ export default function App() {
                       {bioPlayer.name}
                     </div>
                     <div className="text-[11px] text-slate-300 font-medium">
-                      Right-click any squad card to inspect a player
+                      Right-click a pool row or squad card for the full player profile
                     </div>
                   </div>
                   <button
@@ -8626,7 +10713,7 @@ export default function App() {
                   )}
 
                   <div
-                    className={`mt-3 rounded-xl border px-3 py-2.5 ${moraleMeta.tone}`}>
+                    className={`morale-status morale-status-${moraleState} mt-3 rounded-xl border px-3 py-2.5 ${moraleMeta.tone}`}>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         {moraleState === 'happy' && <Sparkles size={15} />}
@@ -8683,10 +10770,8 @@ export default function App() {
           );
         })()}
 
-      {/* ===================================================================== */}
-      {/* SQUAD CONFLICT & OFFICE DILEMMA CUTSCENE MODAL (CORE FEATURE) */}
-      {/* ===================================================================== */}
-      {activeDilemma && (
+      {/* Dilemma choices are handled in the email reader. */}
+      {false && activeDilemma && (
         <div
           role="dialog"
           data-modal="true"
@@ -8857,8 +10942,8 @@ export default function App() {
         </div>
       )}
 
-      {/* FULLSCREEN RECRUITMENT NEGOTIATION MODAL (3-STAGE REALISTIC NEGOTIATION ENGINE) */}
-      {activeProspect && (() => {
+      {/* Legacy meeting view is retained as a fallback while negotiations use inbox threads. */}
+      {activeProspect && false && (() => {
         const profile = getProspectTacticalProfile(activeProspect);
         const isElite = activeProspect.tier === 'elite';
         const kitOwner = prestigeOwnerMap[activeProspect.preferredJersey];
@@ -8928,7 +11013,7 @@ export default function App() {
                   <span className="text-sm font-black text-white">
                     {activeProspect.name}
                   </span>
-                  <DualFlagBadges dualNations={activeProspect.dualNations} showLabels primaryNation={currentFederation} />
+                  <DualFlagBadges dualNations={activeProspect.dualNations} primaryNation={currentFederation} />
                   <span className={`text-xs ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono`}>({activeProspect.club})</span>
                   {isElite && (
                     <span className="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded flex items-center gap-1">
@@ -9781,7 +11866,6 @@ export default function App() {
               </h2>
               <DualFlagBadges
                 dualNations={celebrationProspect.dualNations}
-                showLabels
                 size="lg"
                 primaryNation={currentFederation}
               />
@@ -9815,7 +11899,11 @@ export default function App() {
                 className={`text-sm font-black ${
                   currentFederation === 'USA' ? 'text-blue-200' : 'text-yellow-300'
                 }`}>
-                New Squad Average: {squadRating.toFixed(1)} / {targetRating.toFixed(1)}
+                Starting XI Rating
+              </span>
+              <StarRating rating={squadStars} size={12} />
+              <span className="text-lg font-black text-white font-mono">
+                {Math.round(squadRating)}
               </span>
             </div>
 
@@ -9933,7 +12021,10 @@ export default function App() {
               <div className="relative z-10 flex flex-col items-center w-full">
                 {/* Emblem Seal */}
                 <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full border-4 border-yellow-400/90 bg-emerald-950 shadow-2xl flex items-center justify-center p-2 mb-4 group-hover:scale-105 transition-transform duration-300 ring-4 ring-emerald-500/40">
-                  <span className="text-5xl sm:text-6xl md:text-7xl filter drop-shadow-lg">🇳🇬</span>
+                  <CountryFlagImage
+                    country="Nigeria"
+                    className="w-16 h-10 rounded-sm drop-shadow-lg"
+                  />
                 </div>
 
                 {/* Crisp Titles */}
@@ -9960,7 +12051,7 @@ export default function App() {
                   autoFocus
                   className="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-base sm:text-lg md:text-xl shadow-[0_0_30px_rgba(16,185,129,0.5)] border border-emerald-300 flex items-center justify-center gap-3 transition-all active:scale-95 group-hover:shadow-[0_0_40px_rgba(16,185,129,0.7)]">
                   <span>Manage Nigeria</span>
-                  <span className="text-xl">🇳🇬</span>
+                  <CountryFlagImage country="Nigeria" className="w-5 h-3 rounded-sm" />
                 </button>
               </div>
             </div>
@@ -9972,7 +12063,10 @@ export default function App() {
               <div className="relative z-10 flex flex-col items-center w-full">
                 {/* Emblem Seal */}
                 <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full border-4 border-yellow-400/90 bg-blue-950 shadow-2xl flex items-center justify-center p-2 mb-4 group-hover:scale-105 transition-transform duration-300 ring-4 ring-blue-500/40">
-                  <span className="text-5xl sm:text-6xl md:text-7xl filter drop-shadow-lg">🇺🇸</span>
+                  <CountryFlagImage
+                    country="USA"
+                    className="w-16 h-10 rounded-sm drop-shadow-lg"
+                  />
                 </div>
 
                 {/* Crisp Titles */}
@@ -9998,7 +12092,7 @@ export default function App() {
                   }}
                   className="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 hover:from-blue-500 hover:to-red-500 text-white font-black text-base sm:text-lg md:text-xl shadow-[0_0_30px_rgba(59,130,246,0.5)] border border-blue-300 flex items-center justify-center gap-3 transition-all active:scale-95 group-hover:shadow-[0_0_40px_rgba(59,130,246,0.7)]">
                   <span>Manage USA</span>
-                  <span className="text-xl">🇺🇸</span>
+                  <CountryFlagImage country="USA" className="w-5 h-3 rounded-sm" />
                 </button>
               </div>
             </div>
@@ -10047,6 +12141,26 @@ export default function App() {
                 <Play size={18} /> Resume
               </button>
 
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  toggleFullscreen();
+                }}
+                data-testid="fullscreen-toggle-btn"
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                className="menu-fullscreen-toggle w-full min-h-[48px] rounded-xl border px-3 text-sm font-bold transition-all flex items-center justify-center gap-2">
+                {isFullscreen ? (
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2" aria-hidden="true">
+                    <path d="M4 14h6v6m10-10h-6V4m0 6 7-7M4 20l7-7" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current stroke-2" aria-hidden="true">
+                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                  </svg>
+                )}
+                {isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+              </button>
+
               {/* Audio Controls */}
               <div className="grid grid-cols-2 gap-2 my-1">
                 <button
@@ -10084,28 +12198,6 @@ export default function App() {
                 <SkipForward size={16} /> Skip Song
               </button>
 
-              {/* Switch Federation */}
-              <button
-                onClick={() => {
-                  gameAudio.playCrispClick();
-                  setIsGameMenuOpen(false);
-                  setIsNationSelectOpen(true);
-                }}
-                className="w-full min-h-[48px] bg-gradient-to-r from-emerald-800 to-blue-900 hover:from-emerald-700 hover:to-blue-800 text-white font-bold text-sm rounded-xl border border-white/30 transition-all flex items-center justify-center gap-2">
-                <Flag size={18} /> Switch Federation (Nigeria 🇳🇬 / USA 🇺🇸)
-              </button>
-
-              {/* Trigger Dilemma Manually */}
-              <button
-                onClick={() => {
-                  gameAudio.playCrispClick();
-                  setIsGameMenuOpen(false);
-                  triggerOfficeDilemma();
-                }}
-                className="w-full min-h-[48px] bg-emerald-900/80 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl border border-emerald-700/80 transition-all flex items-center justify-center gap-2">
-                <MessageSquare size={18} /> Confrontation / Office Dilemma
-              </button>
-
               {/* How To Play */}
               <button
                 onClick={() => {
@@ -10113,7 +12205,7 @@ export default function App() {
                   setIsHowToPlayOpen(true);
                 }}
                 className="w-full min-h-[48px] bg-emerald-900/80 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl border border-emerald-700/80 transition-all flex items-center justify-center gap-2">
-                <HelpCircle size={18} /> How to Play
+                <HelpCircle size={18} /> Quick Guide
               </button>
 
               {/* Restart Campaign */}
@@ -10152,7 +12244,7 @@ export default function App() {
             <div className="flex items-center justify-between border-b border-slate-700 pb-3">
               <div className="flex items-center gap-2">
                 <HelpCircle className="text-yellow-400" size={22} />
-                <h3 className="text-xl font-black text-white">How To Play</h3>
+                <h3 className="text-xl font-black text-white">Quick Guide</h3>
               </div>
               <button
                 onClick={() => {
@@ -10168,36 +12260,16 @@ export default function App() {
               className="space-y-3 text-xs md:text-sm text-slate-200 leading-relaxed overflow-y-auto max-h-[60vh] pr-2 overscroll-contain"
               style={{ overscrollBehavior: 'contain' }}>
               <p>
-                <strong>1. Winning Objective:</strong> Boost {currentFederation === 'USA' ? "Team USA's Olympic" : "Nigeria's"} 4-3-3
-                Starting XI average rating to <strong>{targetRating.toFixed(1)} OVR</strong>{' '}
-                by scouting dual-national prospects and simulating international fixtures.
+                Use the Calendar in Central to advance one day at a time. The seven-day strip previews upcoming fixtures, and the calendar stops on match days.
               </p>
               <p>
-                <strong>2. Realistic 3-Stage Negotiations:</strong> Each meeting progresses through 3 structured rounds:
-                <br />• <strong>Round 1 (Pitch &amp; Tactical Fit):</strong> Present tailored tactical analysis matching the prospect's real position and club film, leverage national platform visibility, or deploy shared club teammate chemistry!
-                <br />• <strong>Round 2 (Demands &amp; Roster Stakes):</strong> Address playing time and squad hierarchy with honesty and merit. Offering a vacant kit number builds prestige, but stripping an active star's jersey causes dressing room outrage!
-                <br />• <strong>Round 3 (The Verdict):</strong> Elite prospects ({currentFederation === 'USA' ? 'Brandon Nozawa, Luca Koleosho, Noa Ojea, Leonard Prescott' : 'Noah Atubolu, Samu Aghehowa, Honest Ahanor, Ethan Nwaneri'}) resist immediate signing—they demand manager credibility (winning friendlies against global contenders) before committing!
+                Contact prospects through Scouting before July. Read their messages in Inbox and choose a prepared reply; responses arrive after the next calendar day.
               </p>
               <p>
-                <strong>3. Goalkeeper Stamina Engine &amp; Outfield Fitness:</strong> Goalkeepers expend drastically lower match physical exertion than outfield runners (~85% fatigue reduction)—a keeper starting at 100% loses only ~1-2% stamina per match and easily stays in the <strong>Green fitness tier (&gt;= 80%) for 10+ consecutive fixtures!</strong> For outfielders, stamina drain scales inversely with OVR, and 80+ OVR stars starting at 100% are guaranteed to stay in the Green tier for the next match.
+                Open emails that need a reply before advancing the date or starting a match. On match days, open Matches to review the lineup and play the scheduled opponent.
               </p>
               <p>
-                <strong>4. Strict 26-Man Tournament Squad &amp; Standby Pool:</strong> The active tournament roster strictly holds <strong>ONLY 26 players</strong> (11 Starters + 9 Bench + 6 Reserves). Any additional committed players are placed on the <strong>Standby / Cut-List</strong> pool.
-              </p>
-              <p>
-                <strong>5. "Ruffling Feathers" &amp; Hierarchy Rule:</strong> Omitting high-reputation stars (75+ OVR) or recruits with broken promises causes discontent. Low-rated Nigerian players (&lt;75 OVR) are grateful to be in camp and will not complain unless a promise was broken. Unlocked players (&lt;3 caps) on Standby face acute risk of defecting!
-              </p>
-              <p>
-                <strong>6. Elite Target Noah Atubolu:</strong> 23-year-old Bundesliga star Noah Atubolu (81 OVR, 89 Potential) starts in goal for Germany in friendlies if unrecruited. Signing him solves Nigeria's goalkeeping puzzle for the next decade!
-              </p>
-              <p>
-                <strong>7. Dedicated Modern-Vector Player Portraits:</strong> All squad members and dual-national targets feature dedicated modern-vector player dossiers (Staff, Ojea, Sanchez, Ruffin, Koleosho, and Emenalo).
-              </p>
-              <p>
-                <strong>8. Club Teammate Chemistry Leverage:</strong> When a recruit prospect shares a club with a player already in your squad (e.g. Nwaneri &amp; Chukwuemeka at Borussia Dortmund, Tosin &amp; Olusesi at Tottenham, or Crystal Palace, Everton, and Brentford connections), you can deploy exclusive Club Teammate Leverage during negotiations to bypass high skepticism and win them over!
-              </p>
-              <p>
-                <strong>9. Card Tiers, Bio &amp; Morale:</strong> Cards follow classic FIFA colours—Bronze (&lt;65), Silver (65-74), Gold (75+)—with shiny <strong>Rare</strong> versions at 60+, 70+, and 80+ respectively. <strong>Right-click any squad card</strong> to open a full bio with age, positions, countries, club, and morale. Happy/Content/Eager/Upset depends on minutes, role, potential, promises, and team form; persistently upset 80+ players can withdraw from national duty and become unselectable.
+                Review Federation Expectation in Central for campaign-specific objectives, roster rules, and management guidance.
               </p>
             </div>
 
