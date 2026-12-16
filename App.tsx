@@ -4975,6 +4975,14 @@ export default function App() {
     setIsNationSelectOpen(true);
   }, []);
 
+  const openNationSelect = useCallback(() => {
+    gameAudio.playCrispClick();
+    setIsGameMenuOpen(false);
+    setIsHowToPlayOpen(false);
+    setGameState((prev) => ({...prev, status: 'START'}));
+    setIsNationSelectOpen(true);
+  }, []);
+
   // Autoplay support
   const hasAutoplayed = useRef(false);
   useEffect(() => {
@@ -11932,7 +11940,7 @@ export default function App() {
       )}
 
       {/* CINEMATIC SPLASH SCREEN (FIFA-style cover inspired) */}
-      {gameState.status === 'START' && (
+      {gameState.status === 'START' && !isNationSelectOpen && (
         <div
           role="button"
           tabIndex={0}
@@ -11943,51 +11951,75 @@ export default function App() {
               handleSplashAdvance();
             }
           }}
-          className="fixed inset-0 z-50 cursor-pointer select-none overflow-hidden bg-black text-white">
-          {/* Stadium background */}
-          <img
-            src="./seatimg.jpg"
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full object-cover object-center scale-[1.03]"
-          />
-
-          {/* Red overlay / detailing (two different textures) */}
-          <div className="absolute inset-0 bg-[#c4001a]/58 mix-blend-multiply" />
-          <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,0,10,0.82)_0%,rgba(196,0,26,0.46)_32%,rgba(70,0,0,0.58)_62%,rgba(20,0,0,0.82)_100%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_58%_35%,rgba(255,85,85,0.20)_0%,rgba(0,0,0,0.10)_38%,rgba(0,0,0,0.66)_100%)]" />
-          {/* Texture 1: diagonal grain/scan lines */}
+          className="fixed inset-0 z-50 cursor-pointer select-none overflow-hidden bg-[#120003] text-white">
+          {/* Layer 1: stadium photograph (visible underneath) */}
           <div
-            className="absolute inset-0 opacity-[0.16] mix-blend-soft-light"
+            className="absolute inset-0 z-[1]"
             style={{
-              backgroundImage:
-                'repeating-linear-gradient(135deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 9px)',
+              backgroundImage: 'url("./seatimg.jpg")',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center 42%',
+              filter: 'saturate(0.82) brightness(0.63) contrast(1.12)',
             }}
           />
-          {/* Texture 2: fine dot/noise mesh */}
+
+          {/* Layer 2: burgundy red wash (multiply). Left keeps more stadium detail, right goes darker. */}
           <div
-            className="absolute inset-0 opacity-[0.13] mix-blend-overlay"
+            className="absolute inset-0 z-[2]"
+            style={{
+              background:
+                'linear-gradient(105deg, rgba(71,0,9,0.34) 0%, rgba(91,0,13,0.58) 39%, rgba(45,0,7,0.82) 68%, rgba(35,0,5,0.93) 100%)',
+              mixBlendMode: 'multiply',
+            }}
+          />
+
+          {/* Layer 3: atmosphere / vignette / depth */}
+          <div
+            className="absolute inset-0 z-[3] pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(ellipse at 24% 42%, rgba(140,30,38,0.08) 0%, rgba(45,0,7,0.14) 34%, rgba(10,0,2,0.56) 100%), linear-gradient(180deg, rgba(20,0,3,0.14) 0%, rgba(20,0,3,0.04) 36%, rgba(10,0,2,0.58) 100%)',
+            }}
+          />
+
+          {/* Layer 4: diagonal shape/detail (second texture feel) */}
+          <div
+            className="absolute inset-0 z-[4] pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(115deg, transparent 0%, transparent 52%, rgba(122,0,18,0.16) 52.2%, rgba(45,0,6,0.30) 72%, rgba(10,0,2,0.0) 100%)',
+            }}
+          />
+
+          {/* Subtle texture pass (keeps stadium detail visible) */}
+          <div
+            className="absolute inset-0 z-[4] opacity-[0.08] mix-blend-soft-light pointer-events-none"
             style={{
               backgroundImage:
-                'radial-gradient(rgba(0,0,0,0.42) 0.7px, transparent 0.7px)',
+                'repeating-linear-gradient(135deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 10px)',
+            }}
+          />
+          <div
+            className="absolute inset-0 z-[4] opacity-[0.08] mix-blend-overlay pointer-events-none"
+            style={{
+              backgroundImage:
+                'radial-gradient(rgba(0,0,0,0.45) 0.7px, transparent 0.7px)',
               backgroundSize: '4px 4px',
             }}
           />
-          <div className="absolute inset-y-0 left-0 w-[46%] bg-[linear-gradient(90deg,rgba(85,0,10,0.68)_0%,rgba(85,0,10,0.22)_45%,rgba(85,0,10,0.0)_100%)]" />
-          <div className="absolute inset-x-0 bottom-0 h-[30%] bg-[linear-gradient(0deg,rgba(35,0,0,0.78)_0%,rgba(35,0,0,0.0)_100%)]" />
 
-          {/* Coach cutout (kept right of title so text never overlaps) */}
-          <div className="pointer-events-none absolute inset-y-0 right-[-2vw] md:right-[2vw] left-[34%] md:left-[40%] flex items-end justify-center">
+          {/* Layer 5: coach in foreground (not covered by overlay layers) */}
+          <div className="pointer-events-none absolute inset-y-0 right-[-4vw] md:right-[0vw] left-[38%] md:left-[44%] z-[5] flex items-end justify-center">
             <img
               src="./splash_coach.png"
               alt="Coach"
-              className="h-[97vh] max-w-none w-auto object-contain object-bottom drop-shadow-[0_22px_45px_rgba(0,0,0,0.62)] translate-y-[3vh]"
+              className="h-[103vh] max-w-none w-auto object-contain object-bottom drop-shadow-[0_24px_50px_rgba(0,0,0,0.62)] translate-y-[3vh]"
             />
           </div>
 
-          {/* Title / branding */}
-          <div className="relative z-10 h-full w-full">
-            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[56%] max-w-[46vw]">
+          {/* Layer 6: title / branding */}
+          <div className="relative z-[6] h-full w-full">
+            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[60%] max-w-[34vw] md:max-w-[30vw]">
               <div
                 className="uppercase font-black leading-[0.84] tracking-[-0.035em] text-white drop-shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
                 style={{fontFamily: '"Rajdhani", "Arial Black", Impact, sans-serif'}}>
@@ -12001,20 +12033,21 @@ export default function App() {
               </div>
             </div>
 
-            {/* Legal / autosave notice */}
-            <div className="absolute left-[5vw] md:left-[7vw] bottom-[4.5vh] max-w-[34rem] pr-4">
-              <div className="text-[10px] sm:text-xs md:text-sm font-semibold tracking-[0.08em] text-white/92 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+            {/* Legal / autosave notice (raised, narrow, no coach overlap) */}
+            <div className="absolute left-[5vw] md:left-[7vw] bottom-[14vh] md:bottom-[15vh] max-w-[16rem] sm:max-w-[20rem] md:max-w-[22rem] pr-2">
+              <div className="text-[10px] sm:text-xs font-semibold tracking-[0.08em] text-white/92 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
                 2026 Joshua Reports Inc.
               </div>
-              <p className="mt-1.5 text-[8px] sm:text-[9px] md:text-[10px] leading-relaxed font-light tracking-[0.01em] text-white/72 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)] max-w-[32rem]">
+              <p className="mt-2 text-[8px] sm:text-[9px] md:text-[10px] leading-[1.55] font-light tracking-[0.01em] text-white/72 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)]">
                 This title uses autosave. Autosave can overwrite content without
+                <br />
                 confirmation. Do not turn off your device without saving your
                 progress.
               </p>
             </div>
 
             {/* Continue prompt */}
-            <div className="absolute right-[4vw] md:right-[6vw] bottom-[4.5vh] flex flex-col items-end gap-2">
+            <div className="absolute right-[4vw] md:right-[6vw] bottom-[4.5vh] z-20 flex flex-col items-end gap-2">
               <div className="flex items-center gap-2.5 px-5 py-2.5 bg-black/35 border border-white/25 backdrop-blur-sm text-white text-[10px] md:text-xs font-bold tracking-[0.16em] uppercase">
                 <span className="w-2 h-2 rounded-full bg-yellow-400 shadow-[0_0_10px_rgba(253,224,71,0.9)] animate-pulse" />
                 <span>Press any key, click, or press (A) to continue</span>
@@ -12246,10 +12279,7 @@ export default function App() {
 
               {/* Restart Campaign */}
               <button
-                onClick={() => {
-                  gameAudio.playCrispClick();
-                  initGame();
-                }}
+                onClick={openNationSelect}
                 className="w-full min-h-[48px] bg-emerald-900/80 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl border border-emerald-700/80 transition-all flex items-center justify-center gap-2">
                 <RotateCw size={18} /> Restart Campaign
               </button>
@@ -12330,7 +12360,7 @@ export default function App() {
             1,
           )} / ${targetRating.toFixed(1)} Target.`}
           actionLabel="TRY AGAIN"
-          onAction={initGame}
+          onAction={openNationSelect}
           icon={<RotateCw size={24} />}
           tone="danger"
         />
@@ -12346,7 +12376,7 @@ export default function App() {
               : `Target ${targetRating.toFixed(1)} Squad OVR Achieved! Nigeria is crowned world #1 football powerhouse!`
           }
           actionLabel={currentFederation === 'USA' ? 'START NEW OLYMPIC RUN' : 'START NEW DYNASTY'}
-          onAction={initGame}
+          onAction={openNationSelect}
           icon={<Trophy size={24} />}
           tone="victory"
         />
