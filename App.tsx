@@ -7754,7 +7754,7 @@ export default function App() {
         />
 
         {/* Floating Tab Navigation Bar */}
-        <div className="game-tabs w-full max-w-3xl px-3 py-2 z-20 flex items-center justify-center gap-0 shrink-0">
+        <div className="game-tabs w-full max-w-[52rem] px-2 md:px-3 py-2 z-20 flex items-center justify-center gap-0 shrink-0">
           <button
             onClick={() => {
               gameAudio.playCrispClick();
@@ -7811,7 +7811,11 @@ export default function App() {
         {/* Tab Content Display Area */}
         <div
           ref={tabContentRef}
-          className="flex-1 w-full max-w-5xl min-h-0 px-3 md:px-6 pb-14 z-10 overflow-y-auto overscroll-contain touch-auto"
+          className={`flex-1 w-full max-w-6xl min-h-0 px-2 md:px-4 z-10 overflow-y-auto overscroll-contain touch-auto ${
+            activeTab === 'OFFICE' || activeTab === 'FRIENDLIES'
+              ? 'pb-6 md:pb-8'
+              : 'pb-14'
+          } ${activeTab === 'CENTRAL' || activeTab === 'SCOUTING' ? 'no-scrollbar' : ''}`}
           style={{ overscrollBehavior: 'contain' }}>
           {/* TAB 1: CENTRAL */}
           {activeTab === 'CENTRAL' && (
