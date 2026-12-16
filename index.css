@@ -159,6 +159,8 @@ body {
   background: rgba(20, 22, 27, 0.88) !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
   color: #fff !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   transition:
     transform 0.15s ease,
     background-color 0.15s ease,
@@ -173,7 +175,14 @@ body {
   background: var(--yellow-pop) !important;
   border-color: var(--yellow-bright) !important;
   color: #16192a !important;
-  box-shadow: 0 6px 20px rgba(255, 230, 109, 0.3) !important;
+  box-shadow: none !important;
+  position: relative;
+  z-index: 2;
+}
+
+/* Sharp UI sections (tabs/panels/buttons). Keep player card art unchanged. */
+.game-shell [class*="rounded"]:not(.fifa-card):not(.fifa-card *):not(svg):not(svg *) {
+  border-radius: 0 !important;
 }
 
 .game-shell button[class*="bg-emerald-"],

@@ -960,7 +960,7 @@ export function FifaPitchCard({
           ? undefined
           : theme.glow,
       }}
-      className={`relative w-[92px] sm:w-[106px] md:w-[116px] rounded-xl border-2 px-1.5 pt-1.5 pb-1.5 flex flex-col items-stretch text-left transition-all active:scale-95 overflow-hidden ${
+      className={`fifa-card relative w-[92px] sm:w-[106px] md:w-[116px] rounded-xl border-2 px-1.5 pt-1.5 pb-1.5 flex flex-col items-stretch text-left transition-all active:scale-95 overflow-hidden ${
         isSelected
           ? 'scale-105 ring-4 ring-white z-20'
           : isInjured
@@ -1121,7 +1121,7 @@ export function FifaRosterCard({
           ? undefined
           : theme.glow,
       }}
-      className={`relative rounded-xl border-2 flex flex-col justify-between overflow-hidden transition-all ${
+      className={`fifa-card relative rounded-xl border-2 flex flex-col justify-between overflow-hidden transition-all ${
         isSelected
           ? 'ring-4 ring-white scale-[1.02]'
           : isInjured
@@ -7754,13 +7754,13 @@ export default function App() {
         />
 
         {/* Floating Tab Navigation Bar */}
-        <div className="game-tabs w-full max-w-3xl px-3 py-2 z-20 flex items-center justify-center gap-1.5 shrink-0">
+        <div className="game-tabs w-full max-w-3xl px-3 py-2 z-20 flex items-center justify-center gap-0 shrink-0">
           <button
             onClick={() => {
               gameAudio.playCrispClick();
               changeTab('CENTRAL');
             }}
-            className={`game-tab ${activeTab === 'CENTRAL' ? 'is-active' : ''} order-1 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
+            className={`game-tab ${activeTab === 'CENTRAL' ? 'is-active' : ''} order-1 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border rounded-none -ml-px first:ml-0`}>
             <Compass size={16} />
             <span>Central</span>
           </button>
@@ -7769,7 +7769,7 @@ export default function App() {
               gameAudio.playCrispClick();
               changeTab('SQUAD');
             }}
-            className={`game-tab ${activeTab === 'SQUAD' ? 'is-active' : ''} order-2 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
+            className={`game-tab ${activeTab === 'SQUAD' ? 'is-active' : ''} order-2 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border rounded-none -ml-px`}>
             <Users size={16} />
             <span>Squad</span>
           </button>
@@ -7778,18 +7778,17 @@ export default function App() {
               gameAudio.playCrispClick();
               changeTab('SCOUTING');
             }}
-            className={`game-tab ${activeTab === 'SCOUTING' ? 'is-active' : ''} order-3 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
+            className={`game-tab ${activeTab === 'SCOUTING' ? 'is-active' : ''} order-3 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border rounded-none -ml-px`}>
             <Sparkles size={16} />
             <span className="hidden sm:inline">Scouting</span>
             <span className="sm:hidden">Scout</span>
-            <span>({prospects.filter((p) => p.status === 'AVAILABLE').length})</span>
           </button>
           <button
             onClick={() => {
               gameAudio.playCrispClick();
               changeTab('OFFICE');
             }}
-            className={`game-tab ${activeTab === 'OFFICE' || activeTab === 'INBOX' ? 'is-active' : ''} order-4 relative flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
+            className={`game-tab ${activeTab === 'OFFICE' || activeTab === 'INBOX' ? 'is-active' : ''} order-4 relative flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border rounded-none -ml-px`}>
             <Briefcase size={16} />
             <span>Office</span>
             {pendingConversationCount + unreadSystemEmailCount - pendingDilemmaEmails.filter((email) => !email.read).length > 0 && (
@@ -7803,7 +7802,7 @@ export default function App() {
               gameAudio.playCrispClick();
               changeTab('FRIENDLIES');
             }}
-            className={`game-tab ${activeTab === 'FRIENDLIES' ? 'is-active' : ''} order-5 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border`}>
+            className={`game-tab ${activeTab === 'FRIENDLIES' ? 'is-active' : ''} order-5 flex-1 min-h-[48px] py-2 px-2 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 border rounded-none -ml-px`}>
             <Activity size={16} />
             <span>Matches</span>
           </button>
@@ -8008,7 +8007,7 @@ export default function App() {
                       gameAudio.playCrispClick();
                       setActiveTab('FRIENDLIES');
                     }}
-                    className={`min-h-[48px] px-4 py-2 ${currentFederation === 'USA' ? 'bg-blue-600 hover:bg-blue-500 border-blue-400' : 'bg-amber-600 hover:bg-amber-500 border-amber-400'} text-white font-bold text-xs md:text-sm rounded-xl border shadow flex items-center justify-center gap-2 active:scale-95 transition-all`}>
+                    className="min-h-[48px] px-4 py-2 bg-yellow-400 hover:bg-yellow-300 border-yellow-200 text-black font-black text-xs md:text-sm rounded-xl border shadow flex items-center justify-center gap-2 active:scale-95 transition-all">
                     <Activity size={16} />
                     {todayFixture ? 'Open Match Day' : 'View Fixture Schedule'}
                   </button>
@@ -9227,6 +9226,8 @@ export default function App() {
                     <rect x="36" y="91" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
                   </svg>
                 </div>
+
+                {/* Retro-FIFA style chemistry links (green/yellow/red) */}
                 <PitchChemistryLinks links={chemistryLinks} />
 
                 {/* Forwards Row: LW - ST - RW */}
