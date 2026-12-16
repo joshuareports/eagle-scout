@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 
 /**
  * Properties for the BackgroundMusic component.
@@ -12,6 +12,8 @@ export interface BackgroundMusicProps {
   readonly isMuted?: boolean;
   /** Master volume level between 0.0 (silent) and 1.0 (full). Defaults to 0.15. */
   readonly volume?: number;
+  /** Increment to skip to the next track. */
+  readonly skipRequest?: number;
 }
 
 /**
@@ -243,6 +245,7 @@ export function BackgroundMusic({
   isPlaying,
   isMuted = false,
   volume = DEFAULT_VOLUME,
+  skipRequest = 0,
 }: BackgroundMusicProps): React.ReactElement | null {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const shuffledTrackIndicesRef = useRef<number[]>([]);
@@ -252,6 +255,8 @@ export function BackgroundMusic({
     shuffledTrackIndicesRef.current = shuffledIndices;
     return firstTrackIndex ?? -1;
   });
+  const currentTrackIndexRef = useRef(currentTrackIndex);
+  const previousSkipRequestRef = useRef(skipRequest);
   const [platformMuted, setPlatformMuted] = useState(false);
   const effectiveMuted = isMuted || platformMuted;
   const currentTrack = playlist[currentTrackIndex];
@@ -282,19 +287,28 @@ export function BackgroundMusic({
     }
   }, [currentTrack, effectiveMuted, isPlaying, volume]);
 
-  const advanceTrack = () => {
+  const advanceTrack = useCallback(() => {
     if (playlist.length === 0) return;
     if (shuffledTrackIndicesRef.current.length === 0) {
       shuffledTrackIndicesRef.current = shuffleTrackIndices(
         playlist.length,
-        currentTrackIndex,
+        currentTrackIndexRef.current,
       );
     }
     const nextTrackIndex = shuffledTrackIndicesRef.current.shift();
     if (nextTrackIndex !== undefined) {
+      currentTrackIndexRef.current = nextTrackIndex;
       setCurrentTrackIndex(nextTrackIndex);
     }
-  };
+  }, [playlist.length]);
+
+  useEffect(() => {
+    const requests = skipRequest - previousSkipRequestRef.current;
+    previousSkipRequestRef.current = skipRequest;
+    for (let request = 0; request < requests; request++) {
+      advanceTrack();
+    }
+  }, [advanceTrack, skipRequest]);
 
   if (!currentTrack) return null;
   return (

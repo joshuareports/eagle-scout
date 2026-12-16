@@ -27,8 +27,12 @@ function staticAssetsPlugin(): Plugin {
     name: 'static-assets-plugin',
     configureServer(server) {
       server.middlewares.use('/assets', (req, res, next) => {
-        const cleanUrl = (req.url || '/').split('?')[0];
-        const filePath = path.join(assetsSrc, decodeURIComponent(cleanUrl));
+        const requestUrl = new URL(req.url || '/', 'http://localhost');
+        if (requestUrl.searchParams.has('import') || requestUrl.searchParams.has('url')) {
+          next();
+          return;
+        }
+        const filePath = path.join(assetsSrc, decodeURIComponent(requestUrl.pathname));
         if (!filePath.startsWith(assetsSrc) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
           next();
           return;

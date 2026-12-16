@@ -22,6 +22,7 @@ import {
   RotateCw,
   Shield,
   Sparkles,
+  SkipForward,
   Star,
   Trophy,
   Unlock,
@@ -3173,6 +3174,7 @@ export default function App() {
   const [isGameMenuOpen, setIsGameMenuOpen] = useState(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const [isMusicMuted, setIsMusicMuted] = useState(false);
+  const [musicSkipRequest, setMusicSkipRequest] = useState(0);
   const [isSfxMuted, setIsSfxMuted] = useState(false);
 
   // Active Tab: 'OFFICE' | 'SQUAD' | 'SCOUTING' | 'FRIENDLIES'
@@ -6706,8 +6708,9 @@ export default function App() {
       {/* Background Audio */}
       <BackgroundMusic
         playlist={BACKGROUND_MUSIC_PLAYLIST}
-        isPlaying={gameState.status === 'PLAYING' && !isGameMenuOpen}
+        isPlaying={gameState.status === 'PLAYING'}
         isMuted={isMusicMuted}
+        skipRequest={musicSkipRequest}
       />
 
       {/* Asset Preloader Shield */}
@@ -10072,6 +10075,14 @@ export default function App() {
                   Music: {isMusicMuted ? 'Off' : 'On'}
                 </button>
               </div>
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setMusicSkipRequest((request) => request + 1);
+                }}
+                className="w-full min-h-[48px] py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 border border-emerald-700 bg-emerald-900 text-emerald-200 hover:bg-emerald-800 transition-all">
+                <SkipForward size={16} /> Skip Song
+              </button>
 
               {/* Switch Federation */}
               <button
