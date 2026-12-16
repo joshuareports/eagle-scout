@@ -11952,25 +11952,42 @@ export default function App() {
             className="absolute inset-0 h-full w-full object-cover object-center scale-[1.03]"
           />
 
-          {/* Red overlay / detailing */}
-          <div className="absolute inset-0 bg-[#c4001a]/55 mix-blend-multiply" />
-          <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,0,10,0.78)_0%,rgba(196,0,26,0.42)_32%,rgba(70,0,0,0.55)_62%,rgba(20,0,0,0.78)_100%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_35%,rgba(255,80,80,0.20)_0%,rgba(0,0,0,0.10)_38%,rgba(0,0,0,0.62)_100%)]" />
-          <div className="absolute inset-y-0 left-0 w-[48%] bg-[linear-gradient(90deg,rgba(85,0,10,0.62)_0%,rgba(85,0,10,0.18)_45%,rgba(85,0,10,0.0)_100%)]" />
-          <div className="absolute inset-x-0 bottom-0 h-[28%] bg-[linear-gradient(0deg,rgba(35,0,0,0.72)_0%,rgba(35,0,0,0.0)_100%)]" />
+          {/* Red overlay / detailing (two different textures) */}
+          <div className="absolute inset-0 bg-[#c4001a]/58 mix-blend-multiply" />
+          <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(120,0,10,0.82)_0%,rgba(196,0,26,0.46)_32%,rgba(70,0,0,0.58)_62%,rgba(20,0,0,0.82)_100%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_58%_35%,rgba(255,85,85,0.20)_0%,rgba(0,0,0,0.10)_38%,rgba(0,0,0,0.66)_100%)]" />
+          {/* Texture 1: diagonal grain/scan lines */}
+          <div
+            className="absolute inset-0 opacity-[0.16] mix-blend-soft-light"
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(135deg, rgba(255,255,255,0.14) 0px, rgba(255,255,255,0.14) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 9px)',
+            }}
+          />
+          {/* Texture 2: fine dot/noise mesh */}
+          <div
+            className="absolute inset-0 opacity-[0.13] mix-blend-overlay"
+            style={{
+              backgroundImage:
+                'radial-gradient(rgba(0,0,0,0.42) 0.7px, transparent 0.7px)',
+              backgroundSize: '4px 4px',
+            }}
+          />
+          <div className="absolute inset-y-0 left-0 w-[46%] bg-[linear-gradient(90deg,rgba(85,0,10,0.68)_0%,rgba(85,0,10,0.22)_45%,rgba(85,0,10,0.0)_100%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-[30%] bg-[linear-gradient(0deg,rgba(35,0,0,0.78)_0%,rgba(35,0,0,0.0)_100%)]" />
 
-          {/* Coach cutout (head just below top of screen) */}
-          <div className="pointer-events-none absolute inset-0 flex items-end justify-center">
+          {/* Coach cutout (kept right of title so text never overlaps) */}
+          <div className="pointer-events-none absolute inset-y-0 right-[-2vw] md:right-[2vw] left-[34%] md:left-[40%] flex items-end justify-center">
             <img
               src="./splash_coach.png"
               alt="Coach"
-              className="h-[97vh] max-w-none w-auto object-contain object-bottom drop-shadow-[0_22px_45px_rgba(0,0,0,0.6)] translate-y-[3vh]"
+              className="h-[97vh] max-w-none w-auto object-contain object-bottom drop-shadow-[0_22px_45px_rgba(0,0,0,0.62)] translate-y-[3vh]"
             />
           </div>
 
           {/* Title / branding */}
           <div className="relative z-10 h-full w-full">
-            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[52%]">
+            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[56%] max-w-[46vw]">
               <div
                 className="uppercase font-black leading-[0.84] tracking-[-0.035em] text-white drop-shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
                 style={{fontFamily: '"Rajdhani", "Arial Black", Impact, sans-serif'}}>
@@ -11984,9 +12001,16 @@ export default function App() {
               </div>
             </div>
 
-            {/* Copyright */}
-            <div className="absolute left-[5vw] md:left-[7vw] bottom-[4.5vh] text-[10px] sm:text-xs md:text-sm font-semibold tracking-[0.14em] text-white/90 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
-              2026 @Joshua_reports
+            {/* Legal / autosave notice */}
+            <div className="absolute left-[5vw] md:left-[7vw] bottom-[4.5vh] max-w-[34rem] pr-4">
+              <div className="text-[10px] sm:text-xs md:text-sm font-semibold tracking-[0.08em] text-white/92 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+                2026 Joshua Reports Inc.
+              </div>
+              <p className="mt-1.5 text-[8px] sm:text-[9px] md:text-[10px] leading-relaxed font-light tracking-[0.01em] text-white/72 drop-shadow-[0_1px_6px_rgba(0,0,0,0.85)] max-w-[32rem]">
+                This title uses autosave. Autosave can overwrite content without
+                confirmation. Do not turn off your device without saving your
+                progress.
+              </p>
             </div>
 
             {/* Continue prompt */}
