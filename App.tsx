@@ -12487,94 +12487,134 @@ export default function App() {
             </p>
           </div>
 
-          {/* Grand Full-Bleed 2-Card Selection Stage */}
-          <div className="relative z-10 w-full max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 my-auto py-2 items-stretch">
-            {/* Card 1: NIGERIA */}
-            <div className="group rounded-3xl p-6 sm:p-8 flex flex-col justify-between items-center text-center border-2 border-emerald-500/80 hover:border-emerald-300 bg-gradient-to-b from-[#00381e]/90 via-[#012213]/90 to-[#000f07]/95 shadow-[0_0_50px_rgba(0,135,81,0.3)] transition-all duration-300 hover:scale-[1.01] relative overflow-hidden">
-              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_25%,rgba(0,135,81,0.35)_0%,transparent_70%)]" />
-              
-              <div className="relative z-10 flex flex-col items-center w-full">
-                {/* Emblem Seal */}
-                <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full border-4 border-yellow-400/90 bg-emerald-950 shadow-2xl flex items-center justify-center p-2 mb-4 group-hover:scale-105 transition-transform duration-300 ring-4 ring-emerald-500/40">
-                  <CountryFlagImage
-                    country="Nigeria"
-                    className="w-16 h-10 rounded-sm drop-shadow-lg"
-                  />
+          {/* Nation selection cards (inspo: structured sports panel) */}
+          <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-7 my-auto py-2 items-stretch">
+            {/* NIGERIA */}
+            <div className="group relative overflow-hidden border border-white/20 bg-[linear-gradient(160deg,rgba(28,31,33,0.96),rgba(12,14,16,0.97))] shadow-[0_18px_50px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-emerald-300/50 hover:translate-y-[-2px]">
+              <div className="absolute inset-0 pointer-events-none opacity-[0.10]" style={{backgroundImage:'linear-gradient(60deg, transparent 48%, rgba(255,255,255,0.55) 49%, rgba(255,255,255,0.55) 50%, transparent 51%), linear-gradient(-60deg, transparent 48%, rgba(255,255,255,0.55) 49%, rgba(255,255,255,0.55) 50%, transparent 51%)', backgroundSize:'34px 30px'}} />
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-emerald-500 via-yellow-400 to-emerald-500" />
+              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_18%,rgba(0,135,81,0.18)_0%,transparent_55%)]" />
+
+              <div className="relative z-10 flex flex-col h-full p-5 sm:p-6">
+                <div className="text-center">
+                  <div className="text-[11px] sm:text-xs font-black tracking-[0.28em] text-[#d6dde0] uppercase">Men's National Team</div>
+                  <h2 className="mt-2 text-4xl sm:text-5xl md:text-6xl font-black tracking-[0.04em] text-white uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>NIGERIA</h2>
+                  <div className="mt-1 text-xs sm:text-sm font-black tracking-[0.24em] text-emerald-300 uppercase">Super Eagles</div>
                 </div>
 
-                {/* Crisp Titles */}
-                <div className="text-[11px] font-black tracking-[0.28em] text-yellow-300/90 uppercase mb-2">Men's National Team</div>
-                <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-wider text-white uppercase drop-shadow-md" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
-                  NIGERIA
-                </h2>
-                <div className="text-xs sm:text-sm font-black tracking-[0.25em] text-emerald-300 uppercase mt-2">
-                  Super Eagles
-                </div>
-                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 border border-emerald-400/30 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.16em] text-emerald-100/90">
-                  <span>AFCON Contender</span>
-                  <span className="text-white/35">•</span>
-                  <span>South Africa 2028 Cycle</span>
+                <div className="mt-5 flex items-center justify-center">
+                  <div className="relative p-2 border border-white/15 bg-black/20 shadow-[0_10px_24px_rgba(0,0,0,0.35)]">
+                    <CountryFlagImage country="Nigeria" className="w-[168px] sm:w-[196px] h-[104px] sm:h-[122px] object-cover rounded-[2px] border-2 border-white/85 shadow-[0_4px_12px_rgba(0,0,0,0.45)]" />
+                  </div>
                 </div>
 
-                {/* Brief, Elegant 1-Sentence Tagline */}
-                <p className="text-xs sm:text-sm text-[#d9efe5] font-medium leading-relaxed mt-5 max-w-sm">
-                  Lead one of Africa’s most electric squads and build a legacy defined by pace, pride, and fearless attacking football.
+                <div className="mt-4 flex items-center justify-center gap-1.5 text-[28px] leading-none text-yellow-400 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-label="Team rating">
+                  <span>?</span><span>?</span><span>?</span><span>?</span><span className="text-slate-500">?</span>
+                </div>
+
+                <div className="mt-5 mx-auto w-full max-w-[340px] grid grid-cols-3 border border-white/15 bg-black/10">
+                  <div className="text-center border-r border-white/15">
+                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">ATT</div>
+                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">84</div>
+                  </div>
+                  <div className="text-center border-r border-white/15">
+                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">MID</div>
+                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">79</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">DEF</div>
+                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">77</div>
+                  </div>
+                </div>
+
+                <div className="mt-5 border border-white/15 bg-[rgba(18,20,22,0.92)] px-4 py-4 flex items-center justify-between gap-4 min-h-[104px]">
+                  <div className="min-w-0">
+                    <div className="text-[10px] sm:text-[11px] font-black tracking-[0.22em] text-[#d7dbdc] uppercase">Competition</div>
+                    <div className="mt-1.5 text-base sm:text-lg font-black tracking-[0.04em] text-white uppercase leading-tight">Africa Cup of Nations</div>
+                    <div className="mt-1 text-[10px] sm:text-[11px] tracking-[0.12em] text-[#b8c1c3] uppercase">South Africa 2028 Cycle</div>
+                  </div>
+                  <div className="shrink-0 w-14 h-14 rounded-full border border-yellow-400/50 bg-emerald-950/70 flex items-center justify-center shadow-[0_0_0_3px_rgba(0,135,81,0.18)]">
+                    <Trophy size={24} className="text-yellow-400" />
+                  </div>
+                </div>
+
+                <p className="mt-4 text-xs sm:text-sm text-[#d7e7e1] leading-relaxed text-center max-w-sm mx-auto">
+                  Lead one of Africa?s most electric squads and build a legacy defined by pace, pride, and fearless attacking football.
                 </p>
-              </div>
 
-              {/* Glowing Manage Nigeria Button */}
-              <div className="relative z-10 w-full mt-6">
-                <button
-                  onClick={() => openManagerSetup('NIGERIA')}
-                  autoFocus
-                  className="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black text-base sm:text-lg md:text-xl shadow-[0_0_30px_rgba(16,185,129,0.5)] border border-emerald-300 flex items-center justify-center gap-3 transition-all active:scale-95 group-hover:shadow-[0_0_40px_rgba(16,185,129,0.7)]">
-                  <span>Manage Nigeria</span>
-                  <CountryFlagImage country="Nigeria" className="w-5 h-3 rounded-sm" />
-                </button>
+                <div className="mt-5 pt-1">
+                  <button
+                    onClick={() => openManagerSetup('NIGERIA')}
+                    autoFocus
+                    className="w-full min-h-[54px] py-3.5 px-6 rounded-none bg-emerald-700 hover:bg-emerald-600 text-white font-black text-base sm:text-lg tracking-[0.08em] uppercase border border-emerald-300/60 shadow-[0_8px_20px_rgba(0,0,0,0.28)] flex items-center justify-center gap-3 transition-all active:scale-[0.99]">
+                    <span>Manage Nigeria</span>
+                    <CountryFlagImage country="Nigeria" className="w-5 h-3.5 rounded-[2px] border border-white/30" />
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Card 2: UNITED STATES */}
-            <div className="group rounded-3xl p-6 sm:p-8 flex flex-col justify-between items-center text-center border-2 border-blue-500/80 hover:border-blue-300 bg-gradient-to-b from-[#0a2355]/90 via-[#07173a]/90 to-[#020a1c]/95 shadow-[0_0_50px_rgba(37,99,235,0.3)] transition-all duration-300 hover:scale-[1.01] relative overflow-hidden">
-              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_25%,rgba(37,99,235,0.35)_0%,transparent_70%)]" />
+            {/* UNITED STATES */}
+            <div className="group relative overflow-hidden border border-white/20 bg-[linear-gradient(160deg,rgba(28,31,33,0.96),rgba(12,14,16,0.97))] shadow-[0_18px_50px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-blue-300/50 hover:translate-y-[-2px]">
+              <div className="absolute inset-0 pointer-events-none opacity-[0.10]" style={{backgroundImage:'linear-gradient(60deg, transparent 48%, rgba(255,255,255,0.55) 49%, rgba(255,255,255,0.55) 50%, transparent 51%), linear-gradient(-60deg, transparent 48%, rgba(255,255,255,0.55) 49%, rgba(255,255,255,0.55) 50%, transparent 51%)', backgroundSize:'34px 30px'}} />
+              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-blue-500 via-yellow-400 to-red-500" />
+              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_18%,rgba(37,99,235,0.16)_0%,transparent_55%)]" />
 
-              <div className="relative z-10 flex flex-col items-center w-full">
-                {/* Emblem Seal */}
-                <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-full border-4 border-yellow-400/90 bg-blue-950 shadow-2xl flex items-center justify-center p-2 mb-4 group-hover:scale-105 transition-transform duration-300 ring-4 ring-blue-500/40">
-                  <CountryFlagImage
-                    country="USA"
-                    className="w-16 h-10 rounded-sm drop-shadow-lg"
-                  />
+              <div className="relative z-10 flex flex-col h-full p-5 sm:p-6">
+                <div className="text-center">
+                  <div className="text-[11px] sm:text-xs font-black tracking-[0.28em] text-[#d6dde0] uppercase">Men's National Team</div>
+                  <h2 className="mt-2 text-4xl sm:text-5xl md:text-6xl font-black tracking-[0.04em] text-white uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>UNITED STATES</h2>
+                  <div className="mt-1 text-xs sm:text-sm font-black tracking-[0.24em] text-blue-300 uppercase">Olympic U-23 Team</div>
                 </div>
 
-                {/* Crisp Titles */}
-                <div className="text-[11px] font-black tracking-[0.28em] text-yellow-300/90 uppercase mb-2">Men's National Team</div>
-                <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-wider text-white uppercase drop-shadow-md" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
-                  UNITED STATES
-                </h2>
-                <div className="text-xs sm:text-sm font-black tracking-[0.25em] text-blue-300 uppercase mt-2">
-                  Olympic U-23 Team
-                </div>
-                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 border border-blue-400/30 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.16em] text-blue-100/90">
-                  <span>Olympic Project</span>
-                  <span className="text-white/35">•</span>
-                  <span>LA 2028 Cycle</span>
+                <div className="mt-5 flex items-center justify-center">
+                  <div className="relative p-2 border border-white/15 bg-black/20 shadow-[0_10px_24px_rgba(0,0,0,0.35)]">
+                    <CountryFlagImage country="USA" className="w-[168px] sm:w-[196px] h-[104px] sm:h-[122px] object-cover rounded-[2px] border-2 border-white/85 shadow-[0_4px_12px_rgba(0,0,0,0.45)]" />
+                  </div>
                 </div>
 
-                {/* Brief, Elegant 1-Sentence Tagline */}
-                <p className="text-xs sm:text-sm text-[#dbe8ff] font-medium leading-relaxed mt-5 max-w-sm">
+                <div className="mt-4 flex items-center justify-center gap-1.5 text-[28px] leading-none text-yellow-400 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-label="Team rating">
+                  <span>?</span><span>?</span><span>?</span><span className="text-slate-500">?</span><span className="text-slate-500">?</span>
+                </div>
+
+                <div className="mt-5 mx-auto w-full max-w-[340px] grid grid-cols-3 border border-white/15 bg-black/10">
+                  <div className="text-center border-r border-white/15">
+                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">ATT</div>
+                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">76</div>
+                  </div>
+                  <div className="text-center border-r border-white/15">
+                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">MID</div>
+                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">78</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">DEF</div>
+                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">74</div>
+                  </div>
+                </div>
+
+                <div className="mt-5 border border-white/15 bg-[rgba(18,20,22,0.92)] px-4 py-4 flex items-center justify-between gap-4 min-h-[104px]">
+                  <div className="min-w-0">
+                    <div className="text-[10px] sm:text-[11px] font-black tracking-[0.22em] text-[#d7dbdc] uppercase">Competition</div>
+                    <div className="mt-1.5 text-base sm:text-lg font-black tracking-[0.04em] text-white uppercase leading-tight">Olympic Football Tournament</div>
+                    <div className="mt-1 text-[10px] sm:text-[11px] tracking-[0.12em] text-[#b8c1c3] uppercase">Los Angeles 2028 Cycle</div>
+                  </div>
+                  <div className="shrink-0 w-14 h-14 rounded-full border border-yellow-400/50 bg-blue-950/70 flex items-center justify-center shadow-[0_0_0_3px_rgba(37,99,235,0.16)]">
+                    <Trophy size={24} className="text-yellow-400" />
+                  </div>
+                </div>
+
+                <p className="mt-4 text-xs sm:text-sm text-[#dbe8ff] leading-relaxed text-center max-w-sm mx-auto">
                   Take command of the next American generation and shape an Olympic squad built to win on home soil.
                 </p>
-              </div>
 
-              {/* Glowing Manage USA Button */}
-              <div className="relative z-10 w-full mt-6">
-                <button
-                  onClick={() => openManagerSetup('USA')}
-                  className="w-full min-h-[56px] py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 hover:from-blue-500 hover:to-red-500 text-white font-black text-base sm:text-lg md:text-xl shadow-[0_0_30px_rgba(59,130,246,0.5)] border border-blue-300 flex items-center justify-center gap-3 transition-all active:scale-95 group-hover:shadow-[0_0_40px_rgba(59,130,246,0.7)]">
-                  <span>Manage USA</span>
-                  <CountryFlagImage country="USA" className="w-5 h-3 rounded-sm" />
-                </button>
+                <div className="mt-5 pt-1">
+                  <button
+                    onClick={() => openManagerSetup('USA')}
+                    className="w-full min-h-[54px] py-3.5 px-6 rounded-none bg-blue-700 hover:bg-blue-600 text-white font-black text-base sm:text-lg tracking-[0.08em] uppercase border border-blue-300/60 shadow-[0_8px_20px_rgba(0,0,0,0.28)] flex items-center justify-center gap-3 transition-all active:scale-[0.99]">
+                    <span>Manage USA</span>
+                    <CountryFlagImage country="USA" className="w-5 h-3.5 rounded-[2px] border border-white/30" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
