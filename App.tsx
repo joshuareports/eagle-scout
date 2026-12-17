@@ -60,6 +60,41 @@ import {
   useRpc,
 } from './utils/usePlayground';
 
+const NATION_SELECT_TEAMS = [
+  {
+    key: 'NIGERIA' as const,
+    name: 'NIGERIA',
+    kicker: "MEN'S NATIONAL TEAM",
+    teamLabel: 'Super Eagles',
+    stars: 4,
+    attack: 82,
+    midfield: 78,
+    defense: 77,
+    competition: 'AFRICA CUP OF NATIONS',
+    note: 'SOUTH AFRICA 2028',
+    logo: './afcon_2028_logo.png',
+    logoAlt: 'Africa Cup of Nations South Africa 2028 logo',
+    cta: 'Manage Nigeria',
+    competitionDisabled: false,
+  },
+  {
+    key: 'USA' as const,
+    name: 'UNITED STATES',
+    kicker: "MEN'S NATIONAL TEAM",
+    teamLabel: 'Olympic U-23 Team',
+    stars: 4,
+    attack: 80,
+    midfield: 79,
+    defense: 78,
+    competition: 'LA OLYMPICS',
+    note: 'LOS ANGELES 2028',
+    logo: './la28_olympics_logo.png',
+    logoAlt: 'LA 2028 Olympic Games logo',
+    cta: 'Manage USA',
+    competitionDisabled: true,
+  },
+] as const;
+
 const BACKGROUND_MUSIC_PLAYLIST = Object.values(
   import.meta.glob<string>('./assets/audio/*.mp3', {
     eager: true,
@@ -3386,6 +3421,7 @@ export default function App() {
   // Active Federation Campaign: 'NIGERIA' | 'USA'
   const [currentFederation, setCurrentFederation] = useState<'NIGERIA' | 'USA'>('NIGERIA');
   const [isNationSelectOpen, setIsNationSelectOpen] = useState(false);
+  const [nationSelectIndex, setNationSelectIndex] = useState(0);
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false);
   const [startMenuSelection, setStartMenuSelection] = useState<'CONTINUE' | 'NEW'>('NEW');
   const [isManagerSetupOpen, setIsManagerSetupOpen] = useState(false);
@@ -3858,8 +3894,14 @@ export default function App() {
       return;
     }
     if (isNationSelectOpen) {
-      setIsNationSelectOpen(false);
       gameAudio.playCrispClick();
+      setIsNationSelectOpen(false);
+      if (gameStateRef.current.status !== 'PLAYING') {
+        setStartMenuSelection(
+          campaignsRef.current[currentFederation]?.isInitialized ? 'CONTINUE' : 'NEW',
+        );
+        setIsStartMenuOpen(true);
+      }
       return;
     }
     if (isStandbyPoolOpen) {
@@ -4304,6 +4346,30 @@ export default function App() {
             (gp.axes[6] !== undefined && gp.axes[6] > 0.5) ||
             (gp.axes[4] !== undefined && gp.axes.length > 5 && gp.axes[4] > 0.5) ||
             (gp.axes[9] !== undefined && Math.abs(gp.axes[9] - -0.43) < 0.15);
+
+          // Nation select: left/right cycles teams (same layout, render() updates data)
+          if (isNationSelectOpen && !isManagerSetupOpen) {
+            const navThreshold = 200;
+            const now = Date.now();
+            if (now - lastNavTime > navThreshold) {
+              if (dpadLeft || (gp.axes[0] ?? 0) < -0.6) {
+                setNationSelectIndex((prev) => (prev + NATION_SELECT_TEAMS.length - 1) % NATION_SELECT_TEAMS.length);
+                gameAudio.playCrispClick();
+                lastNavTime = now;
+                prevButtonsRef.current = buttons;
+                requestAnimationFrame(pollGamepads);
+                return;
+              }
+              if (dpadRight || (gp.axes[0] ?? 0) > 0.6) {
+                setNationSelectIndex((prev) => (prev + 1) % NATION_SELECT_TEAMS.length);
+                gameAudio.playCrispClick();
+                lastNavTime = now;
+                prevButtonsRef.current = buttons;
+                requestAnimationFrame(pollGamepads);
+                return;
+              }
+            }
+          }
 
           const axisLeftX = gp.axes[0] ?? 0;
           const axisLeftY = gp.axes[1] ?? 0;
@@ -5038,6 +5104,14 @@ export default function App() {
     setIsStartMenuOpen(true);
   }, [currentFederation, isNationSelectOpen, isStartMenuOpen, isManagerSetupOpen]);
 
+
+
+  const renderNationSelect = useCallback((index: number) => {
+    const count = NATION_SELECT_TEAMS.length;
+    const safeIndex = ((index % count) + count) % count;
+    setNationSelectIndex(safeIndex);
+  }, []);
+
   const openNationSelect = useCallback(() => {
     gameAudio.playCrispClick();
     setIsGameMenuOpen(false);
@@ -5046,6 +5120,8 @@ export default function App() {
     setIsManagerSetupOpen(false);
     setPendingFederation(null);
     setGameState((prev) => ({...prev, status: 'START'}));
+    // Spec/example starts at Nigeria.
+    setNationSelectIndex(0);
     setIsNationSelectOpen(true);
   }, []);
 
@@ -5094,6 +5170,44 @@ export default function App() {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Start Screen: Press any key to advance to Career Menu
       if (gameStateRef.current.status === 'START') {
+        if (isNationSelectOpen && !isManagerSetupOpen) {
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            e.stopPropagation();
+            setNationSelectIndex((prev) => (prev + NATION_SELECT_TEAMS.length - 1) % NATION_SELECT_TEAMS.length);
+            gameAudio.playCrispClick();
+            return;
+          }
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            e.stopPropagation();
+            setNationSelectIndex((prev) => (prev + 1) % NATION_SELECT_TEAMS.length);
+            gameAudio.playCrispClick();
+            return;
+          }
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            gameAudio.playCrispClick();
+            setIsNationSelectOpen(false);
+            if (gameStateRef.current.status !== 'PLAYING') {
+              setIsStartMenuOpen(true);
+            }
+            return;
+          }
+          if (e.key === 'Enter' || e.key === ' ') {
+            // Let focused CTA button handle Enter/Space naturally; otherwise confirm selected nation.
+            const targetTag = (e.target as HTMLElement)?.tagName;
+            if (targetTag !== 'BUTTON') {
+              e.preventDefault();
+              e.stopPropagation();
+              const selected = NATION_SELECT_TEAMS[((nationSelectIndex % NATION_SELECT_TEAMS.length) + NATION_SELECT_TEAMS.length) % NATION_SELECT_TEAMS.length];
+              if (selected) openManagerSetup(selected.key);
+            }
+            return;
+          }
+          return;
+        }
         if (!isNationSelectOpen && !isStartMenuOpen && !isManagerSetupOpen) {
           handleSplashAdvance();
         }
@@ -5105,6 +5219,28 @@ export default function App() {
         const targetTag = (e.target as HTMLElement)?.tagName;
         if (targetTag !== 'INPUT' && targetTag !== 'TEXTAREA') {
           toggleFullscreen();
+          return;
+        }
+      }
+
+      // Nation select overlay while playing: arrows switch team, Esc closes.
+      if (isNationSelectOpen && !isManagerSetupOpen && gameStateRef.current.status === 'PLAYING') {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault(); e.stopPropagation();
+          setNationSelectIndex((prev) => (prev + NATION_SELECT_TEAMS.length - 1) % NATION_SELECT_TEAMS.length);
+          gameAudio.playCrispClick();
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault(); e.stopPropagation();
+          setNationSelectIndex((prev) => (prev + 1) % NATION_SELECT_TEAMS.length);
+          gameAudio.playCrispClick();
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault(); e.stopPropagation();
+          gameAudio.playCrispClick();
+          setIsNationSelectOpen(false);
           return;
         }
       }
@@ -5146,6 +5282,12 @@ export default function App() {
     initGame,
     toggleFullscreen,
     getDirectionalTarget,
+    isNationSelectOpen,
+    isStartMenuOpen,
+    isManagerSetupOpen,
+    handleSplashAdvance,
+    nationSelectIndex,
+    openManagerSetup,
   ]);
 
   // Main Canvas Render Loop (renders atmospheric tactical animations & background)
@@ -12450,14 +12592,25 @@ export default function App() {
         </div>
       )}
 
-      {/* FULL-BLEED NATION SELECTION SCREEN (refined copy/layout, same palette) */}
-      {isNationSelectOpen && (
+      {/* NATIONAL TEAM SELECTION (single-team render, arrow switch) */}
+      {isNationSelectOpen && (() => {
+        const selectedTeam = NATION_SELECT_TEAMS[((nationSelectIndex % NATION_SELECT_TEAMS.length) + NATION_SELECT_TEAMS.length) % NATION_SELECT_TEAMS.length];
+        const isNigeria = selectedTeam.key === 'NIGERIA';
+        const accentText = isNigeria ? 'text-emerald-300' : 'text-blue-300';
+        const topLine = isNigeria ? 'from-emerald-500 via-yellow-400 to-emerald-500' : 'from-blue-500 via-yellow-400 to-red-500';
+        const buttonClass = isNigeria
+          ? 'bg-emerald-700 hover:bg-emerald-600 border-emerald-300/60'
+          : 'bg-blue-700 hover:bg-blue-600 border-blue-300/60';
+        const panelGlow = isNigeria
+          ? 'bg-[radial-gradient(circle_at_50%_16%,rgba(0,135,81,0.16)_0%,transparent_55%)]'
+          : 'bg-[radial-gradient(circle_at_50%_16%,rgba(37,99,235,0.14)_0%,transparent_55%)]';
+        return (
         <div
           role="dialog"
           data-modal="true"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-[#120003] text-white p-4 sm:p-6 md:p-10 select-none">
-          {/* Stadium/red overlay background (brand palette) */}
+          className="fixed inset-0 z-50 overflow-y-auto bg-[#120003] text-white p-4 sm:p-6 md:p-8 select-none">
+          {/* Stadium background + red overlay (same treatment) */}
           <div className="absolute inset-0 pointer-events-none">
             <img
               src="./seatimg.jpg"
@@ -12470,173 +12623,136 @@ export default function App() {
             <div className="absolute inset-0 opacity-[0.12] mix-blend-soft-light bg-[repeating-linear-gradient(135deg,rgba(255,235,235,0.14)_0px,rgba(255,235,235,0.14)_2px,rgba(0,0,0,0)_2px,rgba(0,0,0,0)_12px)]" />
             <div className="absolute inset-0 opacity-[0.08] mix-blend-overlay bg-[radial-gradient(circle_at_20%_30%,rgba(255,255,255,0.35)_0,rgba(255,255,255,0)_18%),radial-gradient(circle_at_70%_25%,rgba(255,255,255,0.18)_0,rgba(255,255,255,0)_16%),radial-gradient(circle_at_55%_70%,rgba(0,0,0,0.25)_0,rgba(0,0,0,0)_35%)]" />
           </div>
-          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_25%_40%,rgba(0,135,81,0.18)_0%,transparent_45%),radial-gradient(ellipse_at_75%_45%,rgba(37,99,235,0.16)_0%,transparent_45%)]" />
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_25%_40%,rgba(0,135,81,0.10)_0%,transparent_45%),radial-gradient(ellipse_at_75%_45%,rgba(37,99,235,0.08)_0%,transparent_45%)]" />
 
-          {/* Top Header */}
-          <div className="relative z-10 w-full flex flex-col items-center text-center max-w-4xl mx-auto pt-2 pb-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 border border-white/20 text-yellow-300 text-[11px] font-mono font-bold tracking-[0.22em] uppercase mb-3 shadow-sm">
-              <Trophy size={13} className="text-yellow-400" />
-              <span>National Team Career</span>
-            </div>
-            <div className="text-[11px] sm:text-xs font-black tracking-[0.32em] text-white/65 uppercase mb-2">Step 1 of 2</div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-[0.03em] text-white uppercase drop-shadow-xl" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
-              Choose Your Nation
-            </h1>
-            <p className="text-sm sm:text-base text-[#f0d7d9] font-medium tracking-wide mt-3 max-w-2xl">
-              Take charge of a national team and lead your country to glory.
-            </p>
-          </div>
-
-          {/* Nation selection cards (inspo: structured sports panel) */}
-          <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-7 my-auto py-2 items-stretch">
-            {/* NIGERIA */}
-            <div className="group relative overflow-hidden border border-white/20 bg-[linear-gradient(160deg,rgba(28,31,33,0.96),rgba(12,14,16,0.97))] shadow-[0_18px_50px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-emerald-300/50 hover:translate-y-[-2px]">
-              <div className="absolute inset-0 pointer-events-none opacity-[0.10]" style={{backgroundImage:'linear-gradient(60deg, transparent 48%, rgba(255,255,255,0.55) 49%, rgba(255,255,255,0.55) 50%, transparent 51%), linear-gradient(-60deg, transparent 48%, rgba(255,255,255,0.55) 49%, rgba(255,255,255,0.55) 50%, transparent 51%)', backgroundSize:'34px 30px'}} />
-              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-emerald-500 via-yellow-400 to-emerald-500" />
-              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_18%,rgba(0,135,81,0.18)_0%,transparent_55%)]" />
-
-              <div className="relative z-10 flex flex-col h-full p-5 sm:p-6">
-                <div className="text-center">
-                  <div className="text-[11px] sm:text-xs font-black tracking-[0.28em] text-[#d6dde0] uppercase">Men's National Team</div>
-                  <h2 className="mt-2 text-4xl sm:text-5xl md:text-6xl font-black tracking-[0.04em] text-white uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>NIGERIA</h2>
-                  <div className="mt-1 text-xs sm:text-sm font-black tracking-[0.24em] text-emerald-300 uppercase">Super Eagles</div>
-                </div>
-
-                <div className="mt-5 flex items-center justify-center">
-                  <div className="relative p-2 border border-white/15 bg-black/20 shadow-[0_10px_24px_rgba(0,0,0,0.35)]">
-                    <CountryFlagImage country="Nigeria" className="w-[168px] sm:w-[196px] h-[104px] sm:h-[122px] object-cover rounded-[2px] border-2 border-white/85 shadow-[0_4px_12px_rgba(0,0,0,0.45)]" />
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-center gap-1.5 text-[28px] leading-none text-yellow-400 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-label="Team rating">
-                  <span>?</span><span>?</span><span>?</span><span>?</span><span className="text-slate-500">?</span>
-                </div>
-
-                <div className="mt-5 mx-auto w-full max-w-[340px] grid grid-cols-3 border border-white/15 bg-black/10">
-                  <div className="text-center border-r border-white/15">
-                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">ATT</div>
-                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">84</div>
-                  </div>
-                  <div className="text-center border-r border-white/15">
-                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">MID</div>
-                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">79</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">DEF</div>
-                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">77</div>
-                  </div>
-                </div>
-
-                <div className="mt-5 border border-white/15 bg-[rgba(18,20,22,0.92)] px-4 py-4 flex items-center justify-between gap-4 min-h-[104px]">
-                  <div className="min-w-0">
-                    <div className="text-[10px] sm:text-[11px] font-black tracking-[0.22em] text-[#d7dbdc] uppercase">Competition</div>
-                    <div className="mt-1.5 text-base sm:text-lg font-black tracking-[0.04em] text-white uppercase leading-tight">Africa Cup of Nations</div>
-                    <div className="mt-1 text-[10px] sm:text-[11px] tracking-[0.12em] text-[#b8c1c3] uppercase">South Africa 2028 Cycle</div>
-                  </div>
-                  <div className="shrink-0 w-14 h-14 rounded-full border border-yellow-400/50 bg-emerald-950/70 flex items-center justify-center shadow-[0_0_0_3px_rgba(0,135,81,0.18)]">
-                    <Trophy size={24} className="text-yellow-400" />
-                  </div>
-                </div>
-
-                <p className="mt-4 text-xs sm:text-sm text-[#d7e7e1] leading-relaxed text-center max-w-sm mx-auto">
-                  Lead one of Africa?s most electric squads and build a legacy defined by pace, pride, and fearless attacking football.
-                </p>
-
-                <div className="mt-5 pt-1">
-                  <button
-                    onClick={() => openManagerSetup('NIGERIA')}
-                    autoFocus
-                    className="w-full min-h-[54px] py-3.5 px-6 rounded-none bg-emerald-700 hover:bg-emerald-600 text-white font-black text-base sm:text-lg tracking-[0.08em] uppercase border border-emerald-300/60 shadow-[0_8px_20px_rgba(0,0,0,0.28)] flex items-center justify-center gap-3 transition-all active:scale-[0.99]">
-                    <span>Manage Nigeria</span>
-                    <CountryFlagImage country="Nigeria" className="w-5 h-3.5 rounded-[2px] border border-white/30" />
-                  </button>
+          <div className="relative z-10 min-h-full w-full max-w-[760px] mx-auto flex flex-col items-center justify-center py-4 sm:py-6">
+            {/* Category panel */}
+            <div className="w-full border border-white/20 bg-[linear-gradient(180deg,rgba(116,29,54,0.96),rgba(82,18,39,0.96))] shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
+              <div className="px-4 py-3 sm:py-3.5 text-center">
+                <div className="text-[18px] sm:text-[24px] leading-none font-black tracking-[0.24em] text-white uppercase" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
+                  National Teams
                 </div>
               </div>
             </div>
 
-            {/* UNITED STATES */}
-            <div className="group relative overflow-hidden border border-white/20 bg-[linear-gradient(160deg,rgba(28,31,33,0.96),rgba(12,14,16,0.97))] shadow-[0_18px_50px_rgba(0,0,0,0.45)] transition-all duration-300 hover:border-blue-300/50 hover:translate-y-[-2px]">
+            {/* Team panel */}
+            <div className="relative w-full overflow-hidden border-x border-b border-white/20 bg-[linear-gradient(160deg,rgba(30,34,36,0.97),rgba(14,17,19,0.97))] shadow-[0_18px_50px_rgba(0,0,0,0.42)]">
               <div className="absolute inset-0 pointer-events-none opacity-[0.10]" style={{backgroundImage:'linear-gradient(60deg, transparent 48%, rgba(255,255,255,0.55) 49%, rgba(255,255,255,0.55) 50%, transparent 51%), linear-gradient(-60deg, transparent 48%, rgba(255,255,255,0.55) 49%, rgba(255,255,255,0.55) 50%, transparent 51%)', backgroundSize:'34px 30px'}} />
-              <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-blue-500 via-yellow-400 to-red-500" />
-              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_18%,rgba(37,99,235,0.16)_0%,transparent_55%)]" />
+              <div className={`absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r ${topLine}`} />
+              <div className={`absolute inset-0 pointer-events-none ${panelGlow}`} />
 
-              <div className="relative z-10 flex flex-col h-full p-5 sm:p-6">
+              <div className="relative z-10 px-4 sm:px-8 py-5 sm:py-6">
                 <div className="text-center">
-                  <div className="text-[11px] sm:text-xs font-black tracking-[0.28em] text-[#d6dde0] uppercase">Men's National Team</div>
-                  <h2 className="mt-2 text-4xl sm:text-5xl md:text-6xl font-black tracking-[0.04em] text-white uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>UNITED STATES</h2>
-                  <div className="mt-1 text-xs sm:text-sm font-black tracking-[0.24em] text-blue-300 uppercase">Olympic U-23 Team</div>
-                </div>
-
-                <div className="mt-5 flex items-center justify-center">
-                  <div className="relative p-2 border border-white/15 bg-black/20 shadow-[0_10px_24px_rgba(0,0,0,0.35)]">
-                    <CountryFlagImage country="USA" className="w-[168px] sm:w-[196px] h-[104px] sm:h-[122px] object-cover rounded-[2px] border-2 border-white/85 shadow-[0_4px_12px_rgba(0,0,0,0.45)]" />
+                  <div className="text-[34px] sm:text-[46px] leading-none font-black tracking-[0.04em] text-white uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
+                    {selectedTeam.name}
+                  </div>
+                  <div className={`mt-2 text-[10px] sm:text-[11px] font-black tracking-[0.24em] uppercase ${accentText}`}>
+                    {selectedTeam.kicker}
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-center gap-1.5 text-[28px] leading-none text-yellow-400 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-label="Team rating">
-                  <span>?</span><span>?</span><span>?</span><span className="text-slate-500">?</span><span className="text-slate-500">?</span>
+                <div className="mt-4 grid grid-cols-[56px_1fr_56px] sm:grid-cols-[72px_1fr_72px] items-center gap-2">
+                  <button
+                    aria-label="Previous national team"
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      renderNationSelect(nationSelectIndex - 1);
+                    }}
+                    className="group justify-self-center h-12 w-12 flex items-center justify-center hover:bg-white/[0.06] transition-colors rounded-sm">
+                    <span className="block w-0 h-0 border-y-[14px] border-y-transparent border-r-[17px] border-r-[#f0e9eb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] group-hover:brightness-125" />
+                  </button>
+
+                  <div className="flex justify-center">
+                    <div className="p-1.5 sm:p-2 border border-white/15 bg-black/15 shadow-[0_10px_24px_rgba(0,0,0,0.35)]">
+                      <CountryFlagImage
+                        country={isNigeria ? 'Nigeria' : 'USA'}
+                        className="w-[168px] sm:w-[220px] h-[104px] sm:h-[136px] object-cover rounded-[2px] border-[3px] border-white/88 shadow-[0_4px_12px_rgba(0,0,0,0.48)]"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    aria-label="Next national team"
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      renderNationSelect(nationSelectIndex + 1);
+                    }}
+                    className="group justify-self-center h-12 w-12 flex items-center justify-center hover:bg-white/[0.06] transition-colors rounded-sm">
+                    <span className="block w-0 h-0 border-y-[14px] border-y-transparent border-l-[17px] border-l-[#f0e9eb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] group-hover:brightness-125" />
+                  </button>
                 </div>
 
-                <div className="mt-5 mx-auto w-full max-w-[340px] grid grid-cols-3 border border-white/15 bg-black/10">
+                <div className="mt-2 flex items-center justify-center gap-1.5 text-[28px] sm:text-[32px] leading-none text-yellow-400 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-label={`${selectedTeam.stars} out of five stars`}>
+                  {[0,1,2,3,4].map((i) => (
+                    <span key={i} className={i < selectedTeam.stars ? '' : 'text-[#53636a]'}>?</span>
+                  ))}
+                </div>
+
+                <div className="mt-4 mx-auto w-full max-w-[340px] grid grid-cols-3 border border-white/15 bg-black/10">
                   <div className="text-center border-r border-white/15">
-                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">ATT</div>
-                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">76</div>
+                    <div className="bg-[#7a1f33]/92 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">ATT</div>
+                    <div className="px-2 py-2.5 text-[24px] sm:text-[28px] leading-none font-bold text-white/95 bg-white/[0.06]">{selectedTeam.attack}</div>
                   </div>
                   <div className="text-center border-r border-white/15">
-                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">MID</div>
-                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">78</div>
+                    <div className="bg-[#7a1f33]/92 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">MID</div>
+                    <div className="px-2 py-2.5 text-[24px] sm:text-[28px] leading-none font-bold text-white/95 bg-white/[0.06]">{selectedTeam.midfield}</div>
                   </div>
                   <div className="text-center">
-                    <div className="bg-[#7a1f33]/90 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">DEF</div>
-                    <div className="px-2 py-2 text-2xl font-bold text-white/95 bg-white/[0.06]">74</div>
+                    <div className="bg-[#7a1f33]/92 px-2 py-1.5 text-[11px] sm:text-xs font-black tracking-[0.14em] text-white">DEF</div>
+                    <div className="px-2 py-2.5 text-[24px] sm:text-[28px] leading-none font-bold text-white/95 bg-white/[0.06]">{selectedTeam.defense}</div>
                   </div>
-                </div>
-
-                <div className="mt-5 border border-white/15 bg-[rgba(18,20,22,0.92)] px-4 py-4 flex items-center justify-between gap-4 min-h-[104px]">
-                  <div className="min-w-0">
-                    <div className="text-[10px] sm:text-[11px] font-black tracking-[0.22em] text-[#d7dbdc] uppercase">Competition</div>
-                    <div className="mt-1.5 text-base sm:text-lg font-black tracking-[0.04em] text-white uppercase leading-tight">Olympic Football Tournament</div>
-                    <div className="mt-1 text-[10px] sm:text-[11px] tracking-[0.12em] text-[#b8c1c3] uppercase">Los Angeles 2028 Cycle</div>
-                  </div>
-                  <div className="shrink-0 w-14 h-14 rounded-full border border-yellow-400/50 bg-blue-950/70 flex items-center justify-center shadow-[0_0_0_3px_rgba(37,99,235,0.16)]">
-                    <Trophy size={24} className="text-yellow-400" />
-                  </div>
-                </div>
-
-                <p className="mt-4 text-xs sm:text-sm text-[#dbe8ff] leading-relaxed text-center max-w-sm mx-auto">
-                  Take command of the next American generation and shape an Olympic squad built to win on home soil.
-                </p>
-
-                <div className="mt-5 pt-1">
-                  <button
-                    onClick={() => openManagerSetup('USA')}
-                    className="w-full min-h-[54px] py-3.5 px-6 rounded-none bg-blue-700 hover:bg-blue-600 text-white font-black text-base sm:text-lg tracking-[0.08em] uppercase border border-blue-300/60 shadow-[0_8px_20px_rgba(0,0,0,0.28)] flex items-center justify-center gap-3 transition-all active:scale-[0.99]">
-                    <span>Manage USA</span>
-                    <CountryFlagImage country="USA" className="w-5 h-3.5 rounded-[2px] border border-white/30" />
-                  </button>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Bottom Controls / Cancel & Gamepad Support */}
-          <div className="relative z-10 w-full flex flex-col items-center gap-2 pt-3 pb-1">
-            {gameState.status === 'PLAYING' && (
+            {/* Competition panel */}
+            <div className={`w-full border-x border-b border-white/18 shadow-[0_10px_28px_rgba(0,0,0,0.30)] ${selectedTeam.competitionDisabled ? 'bg-[rgba(38,41,42,0.88)] border-white/10' : 'bg-[rgba(25,29,31,0.95)]'}`}>
+              <div className="min-h-[126px] px-4 sm:px-6 py-4 flex items-center justify-between gap-4 sm:gap-6">
+                <div className={`min-w-0 flex-1 text-center ${selectedTeam.competitionDisabled ? 'opacity-65' : ''}`}>
+                  <div className="text-[11px] sm:text-[12px] font-black tracking-[0.22em] text-[#d7d9da] uppercase">Competition</div>
+                  <div className="mt-2 text-[20px] sm:text-[28px] font-black tracking-[0.04em] text-white uppercase leading-tight" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
+                    {selectedTeam.competition}
+                  </div>
+                  <div className="mt-1.5 text-[10px] sm:text-[11px] tracking-[0.16em] text-[#b0b7b8] uppercase">{selectedTeam.note}</div>
+                </div>
+                <div className="shrink-0 w-[132px] sm:w-[180px] flex items-center justify-center">
+                  <img
+                    src={selectedTeam.logo}
+                    alt={selectedTeam.logoAlt}
+                    className={`max-h-[86px] sm:max-h-[96px] w-auto object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.45)] ${selectedTeam.competitionDisabled ? 'opacity-75 grayscale-[0.15]' : ''}`}
+                    draggable={false}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Action / hint */}
+            <div className="w-full mt-4 flex flex-col items-center gap-3">
               <button
-                onClick={() => {
-                  gameAudio.playCrispClick();
-                  setIsNationSelectOpen(false);
-                }}
-                className="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 border border-white/10">
-                <X size={14} /> Return to Current Campaign
+                onClick={() => openManagerSetup(selectedTeam.key)}
+                autoFocus
+                className={`w-full sm:w-auto min-w-[280px] min-h-[54px] py-3.5 px-8 rounded-none ${buttonClass} text-white font-black text-base sm:text-lg tracking-[0.08em] uppercase border shadow-[0_8px_20px_rgba(0,0,0,0.28)] flex items-center justify-center gap-3 transition-all active:scale-[0.99]`}>
+                <span>{selectedTeam.cta}</span>
+                <CountryFlagImage country={isNigeria ? 'Nigeria' : 'USA'} className="w-5 h-3.5 rounded-[2px] border border-white/30" />
               </button>
-            )}
-            <div className="text-[11px] font-mono text-slate-400">
-              Xbox: (A) Select â€¢ (B) Return â€¢ Left Stick / D-Pad: Navigate
+              <div className="text-[10px] sm:text-[11px] font-mono tracking-[0.08em] text-white/70 text-center">
+                Left/Right or arrows: switch nation ? Enter/A: select ? B/Esc: back
+              </div>
+              {gameState.status === 'PLAYING' && (
+                <button
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setIsNationSelectOpen(false);
+                  }}
+                  className="px-5 py-2 rounded-xl bg-black/20 hover:bg-white/10 text-xs font-bold text-slate-200 hover:text-white transition-all flex items-center gap-1.5 border border-white/10">
+                  <X size={14} /> Return to Current Campaign
+                </button>
+              )}
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* GAME MENU OVERLAY */}
       {isGameMenuOpen && (
