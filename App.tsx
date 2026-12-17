@@ -3378,6 +3378,7 @@ export default function App() {
   const [isMusicMuted, setIsMusicMuted] = useState(false);
   const [musicSkipRequest, setMusicSkipRequest] = useState(0);
   const [isSfxMuted, setIsSfxMuted] = useState(false);
+  const [hasLeftSplash, setHasLeftSplash] = useState(false);
 
   // Active Tab: Central, Office, Inbox, Squad, Scouting, or Friendlies
   const [activeTab, setActiveTab] = useState<GameTab>('CENTRAL');
@@ -5029,6 +5030,7 @@ export default function App() {
     window.setTimeout(() => {
       splashAdvanceLockRef.current = false;
     }, 350);
+    setHasLeftSplash(true);
     gameAudio.playConfirmSelect();
     setStartMenuSelection(
       campaignsRef.current[currentFederation]?.isInitialized ? 'CONTINUE' : 'NEW',
@@ -7765,7 +7767,7 @@ export default function App() {
       {/* Background Audio */}
       <BackgroundMusic
         playlist={BACKGROUND_MUSIC_PLAYLIST}
-        isPlaying={gameState.status === 'PLAYING'}
+        isPlaying={gameState.status === 'PLAYING' || (gameState.status === 'START' && hasLeftSplash)}
         isMuted={isMusicMuted}
         skipRequest={musicSkipRequest}
       />
@@ -12296,23 +12298,34 @@ export default function App() {
           role="dialog"
           data-modal="true"
           aria-modal="true"
-          className="fixed inset-0 z-50 overflow-y-auto bg-[#140406] text-white p-4 sm:p-6 md:p-10 select-none">
-          <div className="absolute inset-0 pointer-events-none" style={{
-            background:
-              'radial-gradient(ellipse at 20% 20%, rgba(140,20,30,0.20) 0%, rgba(0,0,0,0) 45%), linear-gradient(180deg, rgba(40,5,8,0.96) 0%, rgba(18,2,4,0.98) 100%)',
-          }} />
+          className="fixed inset-0 z-50 overflow-y-auto bg-[#120003] text-white p-4 sm:p-6 md:p-10 select-none">
+          {/* Stadium background + red overlay (same visual language as splash) */}
+          <div className="absolute inset-0 pointer-events-none">
+            <img
+              src="./seatimg.jpg"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover object-[center_42%] saturate-[0.9] brightness-[0.56] contrast-[1.08]"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(58,5,10,0.24)_0%,rgba(92,10,18,0.42)_18%,rgba(138,16,28,0.62)_42%,rgba(168,18,34,0.76)_68%,rgba(186,18,36,0.84)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(32,2,5,0.18)_0%,rgba(32,2,5,0.10)_30%,rgba(18,1,3,0.34)_72%,rgba(10,0,2,0.62)_100%)]" />
+            <div className="absolute inset-0 opacity-[0.12] mix-blend-soft-light bg-[repeating-linear-gradient(135deg,rgba(255,235,235,0.14)_0px,rgba(255,235,235,0.14)_2px,rgba(0,0,0,0)_2px,rgba(0,0,0,0)_12px)]" />
+            <div className="absolute inset-0 opacity-[0.08] mix-blend-overlay bg-[radial-gradient(circle_at_20%_30%,rgba(255,255,255,0.35)_0,rgba(255,255,255,0)_18%),radial-gradient(circle_at_70%_25%,rgba(255,255,255,0.18)_0,rgba(255,255,255,0)_16%),radial-gradient(circle_at_55%_70%,rgba(0,0,0,0.25)_0,rgba(0,0,0,0)_35%)]" />
+          </div>
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_18%_18%,rgba(255,120,120,0.12)_0%,rgba(0,0,0,0)_42%)]" />
           <div className="relative z-10 max-w-6xl mx-auto min-h-full flex flex-col">
             <div className="flex items-start justify-between gap-4 mb-6 md:mb-8">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/8 border border-white/15 text-yellow-300 text-[11px] font-mono font-bold tracking-widest uppercase mb-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 border border-white/20 text-yellow-300 text-[11px] font-mono font-bold tracking-[0.22em] uppercase mb-3 shadow-sm">
                   <Trophy size={13} className="text-yellow-400" />
-                  <span>{pendingFederation === 'USA' ? 'USA Olympic Setup' : 'Nigeria Setup'}</span>
+                  <span>National Team Career</span>
                 </div>
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-wide text-white" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
+                <div className="text-[11px] sm:text-xs font-black tracking-[0.32em] text-white/65 uppercase mb-2">Step 2 of 2</div>
+                <h2 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-[0.03em] text-white drop-shadow-xl" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
                   Manager Details
                 </h2>
-                <p className="mt-2 text-sm text-white/70 max-w-2xl">
-                  Choose your manager portrait and name. This name will appear in your office and in emails.
+                <p className="mt-3 text-sm sm:text-base text-[#f0d7d9] font-medium tracking-wide max-w-2xl">
+                  Choose your manager portrait and name. This is how you’ll be known in the office and in every message.
                 </p>
               </div>
               <button
@@ -12437,27 +12450,40 @@ export default function App() {
         </div>
       )}
 
-      {/* FULL-BLEED NATION SELECTION SCREEN (OVERHAULED VISUAL PRESENTATION) */}
+      {/* FULL-BLEED NATION SELECTION SCREEN (refined copy/layout, same palette) */}
       {isNationSelectOpen && (
         <div
           role="dialog"
           data-modal="true"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-gradient-to-b from-[#030712] via-[#061224] to-[#02050e] text-white p-4 sm:p-6 md:p-10 select-none">
-          {/* Subtle Ambient Radial Lighting for both federations */}
-          <div className="absolute inset-0 pointer-events-none opacity-40 bg-[radial-gradient(ellipse_at_25%_50%,rgba(0,135,81,0.35)_0%,transparent_60%),radial-gradient(ellipse_at_75%_50%,rgba(37,99,235,0.35)_0%,transparent_60%)]" />
+          className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-[#120003] text-white p-4 sm:p-6 md:p-10 select-none">
+          {/* Stadium/red overlay background (brand palette) */}
+          <div className="absolute inset-0 pointer-events-none">
+            <img
+              src="./seatimg.jpg"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover object-[center_42%] saturate-[0.9] brightness-[0.56] contrast-[1.08]"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(58,5,10,0.24)_0%,rgba(92,10,18,0.42)_18%,rgba(138,16,28,0.62)_42%,rgba(168,18,34,0.76)_68%,rgba(186,18,36,0.84)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(32,2,5,0.18)_0%,rgba(32,2,5,0.10)_30%,rgba(18,1,3,0.34)_72%,rgba(10,0,2,0.62)_100%)]" />
+            <div className="absolute inset-0 opacity-[0.12] mix-blend-soft-light bg-[repeating-linear-gradient(135deg,rgba(255,235,235,0.14)_0px,rgba(255,235,235,0.14)_2px,rgba(0,0,0,0)_2px,rgba(0,0,0,0)_12px)]" />
+            <div className="absolute inset-0 opacity-[0.08] mix-blend-overlay bg-[radial-gradient(circle_at_20%_30%,rgba(255,255,255,0.35)_0,rgba(255,255,255,0)_18%),radial-gradient(circle_at_70%_25%,rgba(255,255,255,0.18)_0,rgba(255,255,255,0)_16%),radial-gradient(circle_at_55%_70%,rgba(0,0,0,0.25)_0,rgba(0,0,0,0)_35%)]" />
+          </div>
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_25%_40%,rgba(0,135,81,0.18)_0%,transparent_45%),radial-gradient(ellipse_at_75%_45%,rgba(37,99,235,0.16)_0%,transparent_45%)]" />
 
           {/* Top Header */}
-          <div className="relative z-10 w-full flex flex-col items-center text-center max-w-3xl mx-auto pt-2 pb-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-yellow-300 text-[11px] font-mono font-bold tracking-widest uppercase mb-2 shadow-sm">
+          <div className="relative z-10 w-full flex flex-col items-center text-center max-w-4xl mx-auto pt-2 pb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 border border-white/20 text-yellow-300 text-[11px] font-mono font-bold tracking-[0.22em] uppercase mb-3 shadow-sm">
               <Trophy size={13} className="text-yellow-400" />
-              <span>International Football Command â€¢ 2026</span>
+              <span>National Team Career</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-wide text-white uppercase drop-shadow-xl">
+            <div className="text-[11px] sm:text-xs font-black tracking-[0.32em] text-white/65 uppercase mb-2">Step 1 of 2</div>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-[0.03em] text-white uppercase drop-shadow-xl" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
               Choose Your Nation
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 font-medium tracking-wide mt-1.5 max-w-md">
-              Select your federation to begin your international management journey.
+            <p className="text-sm sm:text-base text-[#f0d7d9] font-medium tracking-wide mt-3 max-w-2xl">
+              Take charge of a national team and lead your country to glory.
             </p>
           </div>
 
@@ -12477,16 +12503,22 @@ export default function App() {
                 </div>
 
                 {/* Crisp Titles */}
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-wider text-white uppercase drop-shadow-md">
+                <div className="text-[11px] font-black tracking-[0.28em] text-yellow-300/90 uppercase mb-2">Men's National Team</div>
+                <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-wider text-white uppercase drop-shadow-md" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
                   NIGERIA
                 </h2>
-                <div className="text-xs sm:text-sm font-black tracking-[0.25em] text-emerald-400 uppercase mt-1">
+                <div className="text-xs sm:text-sm font-black tracking-[0.25em] text-emerald-300 uppercase mt-2">
                   Super Eagles
+                </div>
+                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 border border-emerald-400/30 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.16em] text-emerald-100/90">
+                  <span>AFCON Contender</span>
+                  <span className="text-white/35">•</span>
+                  <span>South Africa 2028 Cycle</span>
                 </div>
 
                 {/* Brief, Elegant 1-Sentence Tagline */}
-                <p className="text-xs sm:text-sm text-emerald-100/90 font-medium leading-relaxed mt-4 max-w-sm">
-                  Command Africa's crown jewel with lethal attacking firepower, continental pride, and elite European dual-national scouting.
+                <p className="text-xs sm:text-sm text-[#d9efe5] font-medium leading-relaxed mt-5 max-w-sm">
+                  Lead one of Africa’s most electric squads and build a legacy defined by pace, pride, and fearless attacking football.
                 </p>
               </div>
 
@@ -12516,16 +12548,22 @@ export default function App() {
                 </div>
 
                 {/* Crisp Titles */}
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-wider text-white uppercase drop-shadow-md">
+                <div className="text-[11px] font-black tracking-[0.28em] text-yellow-300/90 uppercase mb-2">Men's National Team</div>
+                <h2 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-wider text-white uppercase drop-shadow-md" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
                   UNITED STATES
                 </h2>
-                <div className="text-xs sm:text-sm font-black tracking-[0.25em] text-blue-400 uppercase mt-1">
+                <div className="text-xs sm:text-sm font-black tracking-[0.25em] text-blue-300 uppercase mt-2">
                   Olympic U-23 Team
+                </div>
+                <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 border border-blue-400/30 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.16em] text-blue-100/90">
+                  <span>Olympic Project</span>
+                  <span className="text-white/35">•</span>
+                  <span>LA 2028 Cycle</span>
                 </div>
 
                 {/* Brief, Elegant 1-Sentence Tagline */}
-                <p className="text-xs sm:text-sm text-blue-100/90 font-medium leading-relaxed mt-4 max-w-sm">
-                  Build the Olympic golden generation under strict U-23 regulations (maximum 3 overage players) and secure generational wonderkids.
+                <p className="text-xs sm:text-sm text-[#dbe8ff] font-medium leading-relaxed mt-5 max-w-sm">
+                  Take command of the next American generation and shape an Olympic squad built to win on home soil.
                 </p>
               </div>
 
