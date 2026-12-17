@@ -7955,9 +7955,9 @@ export default function App() {
 
         {/* Center-Right: Campaign Date */}
         <div className="flex items-center gap-3">
-          <div className="campaign-date flex items-center gap-2 border px-3 py-2 text-white/90">
-            <Calendar size={18} className="text-yellow-300" />
-            <span className="text-sm font-bold sm:text-base">{formatCalendarDate(currentDate, true)}</span>
+          <div className="campaign-date flex items-center gap-2 rounded-full px-3 py-1.5 text-white/90">
+            <Calendar size={16} className="text-yellow-300/90" />
+            <span className="text-[13px] sm:text-sm font-semibold tracking-wide">{formatCalendarDate(currentDate, true)}</span>
           </div>
         </div>
 
@@ -7979,7 +7979,7 @@ export default function App() {
             data-testid="menu-toggle-btn"
             className="game-menu-toggle flex min-h-[48px] items-center justify-center gap-1.5 border px-3 py-1.5 text-xs font-bold shadow transition-all active:scale-95">
             <MenuIcon size={18} />
-            <span className="hidden xs:inline">Menu</span>
+            <span className="hidden xs:inline">Settings</span>
           </button>
         </div>
       </header>
@@ -8224,7 +8224,7 @@ export default function App() {
                 </div>
                 <div className="flex-1 text-center md:text-left">
                   <div className="flex items-center justify-center md:justify-start gap-2">
-                    <span className={`text-[10px] ${currentFederation === 'USA' ? 'bg-blue-500' : 'bg-emerald-500'} text-black px-2 py-0.5 rounded font-black tracking-wider uppercase`}>
+                    <span className="text-[10px] px-2 py-0.5 rounded font-black tracking-wider uppercase bg-black/25 border border-yellow-400/40 text-yellow-300">
                       Head Coach
                     </span>
                     <span className={`text-xs ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono`}>
@@ -12277,7 +12277,7 @@ export default function App() {
       )}
 
       {/* START / CAREER MENU (inspired by reference layout) */}
-      {gameState.status === 'START' && isStartMenuOpen && (
+      {gameState.status === 'START' && isStartMenuOpen && !isManagerSetupOpen && (
         <div
           className="fixed inset-0 z-50 overflow-hidden text-white select-none"
           style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
@@ -12300,6 +12300,15 @@ export default function App() {
             }}
           />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_22%_45%,rgba(120,20,28,0.10)_0%,rgba(10,0,2,0.45)_72%)]" />
+
+          <button
+            onClick={() => { gameAudio.playCrispClick(); setIsGameMenuOpen(true); }}
+            className="absolute top-4 right-4 z-20 flex min-h-[44px] items-center justify-center gap-2 border border-white/20 bg-black/20 px-3 py-2 text-xs font-bold tracking-[0.08em] text-white/90 shadow transition-all hover:bg-white/10 active:scale-95"
+            style={{fontFamily: 'inherit'}}
+            aria-label="Settings">
+            <MenuIcon size={16} />
+            <span>Settings</span>
+          </button>
 
           <div className="relative z-10 h-full w-full flex items-center justify-center p-4 md:p-8">
             <div className="w-full max-w-[1180px]">
@@ -12563,7 +12572,7 @@ export default function App() {
                       ) : null}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs text-yellow-300 font-bold uppercase tracking-[0.14em]">Head Coach</div>
+                      <div className="text-xs text-[#f2a6b5] font-bold uppercase tracking-[0.14em]">Head Coach</div>
                       <div className="mt-1 text-2xl font-black text-white leading-tight break-words" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
                         {managerProfiles[pendingFederation].name.trim() || (pendingFederation === 'USA' ? 'USA Manager' : 'Nigeria Manager')}
                       </div>
@@ -12625,7 +12634,7 @@ export default function App() {
           </div>
           <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_25%_40%,rgba(0,135,81,0.10)_0%,transparent_45%),radial-gradient(ellipse_at_75%_45%,rgba(37,99,235,0.08)_0%,transparent_45%)]" />
 
-          <div className="relative z-10 min-h-full w-full max-w-[760px] mx-auto flex flex-col items-center justify-center py-4 sm:py-6">
+          <div className="relative z-10 min-h-full w-full max-w-[680px] mx-auto flex flex-col items-center justify-center py-4 sm:py-6">
             {/* Category panel */}
             <div className="w-full border border-white/20 bg-[linear-gradient(180deg,rgba(116,29,54,0.96),rgba(82,18,39,0.96))] shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
               <div className="px-4 py-3 sm:py-3.5 text-center">
@@ -12684,7 +12693,7 @@ export default function App() {
 
                 <div className="mt-2 flex items-center justify-center gap-1.5 text-[28px] sm:text-[32px] leading-none text-yellow-400 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-label={`${selectedTeam.stars} out of five stars`}>
                   {[0,1,2,3,4].map((i) => (
-                    <span key={i} className={i < selectedTeam.stars ? '' : 'text-[#53636a]'}>?</span>
+                    <span key={i} className={i < selectedTeam.stars ? 'text-yellow-400' : 'text-[#53636a]'}>★</span>
                   ))}
                 </div>
 
