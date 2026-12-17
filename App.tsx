@@ -3368,6 +3368,8 @@ export default function App() {
   // Active Federation Campaign: 'NIGERIA' | 'USA'
   const [currentFederation, setCurrentFederation] = useState<'NIGERIA' | 'USA'>('NIGERIA');
   const [isNationSelectOpen, setIsNationSelectOpen] = useState(false);
+  const [isStartMenuOpen, setIsStartMenuOpen] = useState(false);
+  const [startMenuSelection, setStartMenuSelection] = useState<'CONTINUE' | 'NEW'>('NEW');
 
   // Independent Campaign Store to preserve 100% of campaign state when switching
   const campaignsRef = useRef<Record<'NIGERIA' | 'USA', {
@@ -4221,8 +4223,8 @@ export default function App() {
             return buttons[btnIndex] && !prevButtons[btnIndex];
           };
 
-          // 1. Start Screen Bypass: If on Title Splash screen, any button or stick input advances to Federation Selection
-          if (gameStateRef.current.status === 'START' && !isNationSelectOpen) {
+          // 1. Start Screen Bypass: If on Title Splash screen, any button or stick input advances to Career Menu
+          if (gameStateRef.current.status === 'START' && !isNationSelectOpen && !isStartMenuOpen) {
             const anyPressed = buttons.some((b) => b) || Math.abs(gp.axes[0] ?? 0) > 0.5 || Math.abs(gp.axes[1] ?? 0) > 0.5;
             if (anyPressed) {
               prevButtonsRef.current = buttons;
@@ -4972,13 +4974,17 @@ export default function App() {
 
   const handleSplashAdvance = useCallback(() => {
     gameAudio.playConfirmSelect();
-    setIsNationSelectOpen(true);
-  }, []);
+    setStartMenuSelection(
+      campaignsRef.current[currentFederation]?.isInitialized ? 'CONTINUE' : 'NEW',
+    );
+    setIsStartMenuOpen(true);
+  }, [currentFederation]);
 
   const openNationSelect = useCallback(() => {
     gameAudio.playCrispClick();
     setIsGameMenuOpen(false);
     setIsHowToPlayOpen(false);
+    setIsStartMenuOpen(false);
     setGameState((prev) => ({...prev, status: 'START'}));
     setIsNationSelectOpen(true);
   }, []);
@@ -5001,9 +5007,9 @@ export default function App() {
   // Keyboard navigation & Esc key handling for shared menu + Any-Key Start & Fullscreen
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Start Screen: Press any key to advance to Federation Selection
+      // Start Screen: Press any key to advance to Career Menu
       if (gameStateRef.current.status === 'START') {
-        if (!isNationSelectOpen) {
+        if (!isNationSelectOpen && !isStartMenuOpen) {
           handleSplashAdvance();
         }
         return;
@@ -11940,7 +11946,7 @@ export default function App() {
       )}
 
       {/* CINEMATIC SPLASH SCREEN (FIFA-style cover inspired) */}
-      {gameState.status === 'START' && !isNationSelectOpen && (
+      {gameState.status === 'START' && !isNationSelectOpen && !isStartMenuOpen && (
         <div
           role="button"
           tabIndex={0}
@@ -12051,6 +12057,164 @@ export default function App() {
               <div className="flex items-center gap-2.5 px-5 py-2.5 bg-black/35 border border-white/25 backdrop-blur-sm text-white text-[10px] md:text-xs font-bold tracking-[0.16em] uppercase">
                 <span className="w-2 h-2 rounded-full bg-yellow-400 shadow-[0_0_10px_rgba(253,224,71,0.9)] animate-pulse" />
                 <span>Press any key, click, or press (A) to continue</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* START / CAREER MENU (inspired by reference layout) */}
+      {gameState.status === 'START' && isStartMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 overflow-hidden text-white select-none"
+          style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: 'url("./seatimg.jpg")',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center 42%',
+              filter: 'saturate(0.45) brightness(0.42) contrast(1.08)',
+              transform: 'scale(1.02)',
+            }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(25,0,4,0.28) 0%, rgba(45,0,7,0.48) 35%, rgba(35,0,5,0.72) 100%)',
+              mixBlendMode: 'multiply',
+            }}
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_22%_45%,rgba(120,20,28,0.10)_0%,rgba(10,0,2,0.45)_72%)]" />
+
+          <div className="relative z-10 h-full w-full flex items-center justify-center p-4 md:p-8">
+            <div className="w-full max-w-[1180px]">
+              <div className="grid grid-cols-1 md:grid-cols-[minmax(260px,0.95fr)_minmax(320px,1.15fr)] border border-[#d5aeb2]/70 shadow-[0_20px_60px_rgba(0,0,0,0.45)] bg-[#3f0a12]/28 backdrop-blur-[1px]">
+                {/* Left menu */}
+                <div className="border-b md:border-b-0 md:border-r border-[#d5aeb2]/70 bg-[linear-gradient(180deg,rgba(88,12,20,0.18)_0%,rgba(45,5,9,0.12)_100%)] min-h-[420px] md:min-h-[560px] flex flex-col">
+                  <div className="px-6 md:px-8 pt-6 md:pt-8 pb-4">
+                    <div className="text-[clamp(2rem,4.2vw,4.1rem)] leading-[0.92] font-bold tracking-[0.01em] text-white/95 uppercase">
+                      <div>Eagle Scout 27</div>
+                      <div className="text-yellow-400">Career</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-2 border-t border-[#d5aeb2]/45">
+                    {(() => {
+                      const hasContinue = campaignsRef.current[currentFederation]?.isInitialized;
+                      const items: Array<{
+                        key: 'CONTINUE' | 'NEW';
+                        label: string;
+                        disabled?: boolean;
+                        onClick: () => void;
+                      }> = [
+                        {
+                          key: 'CONTINUE',
+                          label: 'Continue Career',
+                          disabled: !hasContinue,
+                          onClick: () => {
+                            if (!hasContinue) return;
+                            gameAudio.playConfirmSelect();
+                            setIsStartMenuOpen(false);
+                            switchCampaign(currentFederation);
+                          },
+                        },
+                        {
+                          key: 'NEW',
+                          label: 'New Career',
+                          onClick: () => {
+                            gameAudio.playConfirmSelect();
+                            setIsStartMenuOpen(false);
+                            setIsNationSelectOpen(true);
+                          },
+                        },
+                      ];
+
+                      return items.map((item) => {
+                        const selected = startMenuSelection === item.key;
+                        return (
+                          <button
+                            key={item.key}
+                            disabled={item.disabled}
+                            onMouseEnter={() => {
+                              if (!item.disabled) setStartMenuSelection(item.key);
+                            }}
+                            onFocus={() => {
+                              if (!item.disabled) setStartMenuSelection(item.key);
+                            }}
+                            onClick={item.onClick}
+                            className={`w-full text-left px-6 md:px-8 py-4 md:py-5 border-b border-[#d5aeb2]/45 transition-colors ${
+                              selected
+                                ? 'bg-yellow-400 text-[#2a0b10]'
+                                : item.disabled
+                                  ? 'text-white/35 bg-transparent'
+                                  : 'text-white/92 hover:bg-white/5'
+                            }`}>
+                            <span className="text-[clamp(1.5rem,2.6vw,2.35rem)] leading-none font-medium tracking-[0.01em]">
+                              {item.label}
+                            </span>
+                            {item.key === 'CONTINUE' && !hasContinue && (
+                              <span className="block mt-1 text-[11px] md:text-xs font-sans tracking-[0.03em] uppercase text-white/35">
+                                No saved career yet
+                              </span>
+                            )}
+                          </button>
+                        );
+                      });
+                    })()}
+                  </div>
+
+                  <div className="mt-auto px-6 md:px-8 py-4 text-[10px] md:text-xs text-white/55 font-sans tracking-[0.04em]">
+                    Select a nation after choosing New Career.
+                  </div>
+                </div>
+
+                {/* Right preview panel */}
+                <div className="relative min-h-[300px] md:min-h-[560px] bg-[linear-gradient(180deg,rgba(120,16,24,0.18)_0%,rgba(44,4,8,0.28)_100%)] overflow-hidden">
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_35%,rgba(255,120,120,0.12)_0%,rgba(0,0,0,0.0)_45%,rgba(0,0,0,0.18)_100%)]" />
+                  <div className="absolute inset-x-0 top-0 h-20 bg-[linear-gradient(180deg,rgba(45,0,6,0.25)_0%,rgba(45,0,6,0.0)_100%)]" />
+                  <div className="relative h-full flex flex-col items-center justify-center px-6 py-10 text-center">
+                    <div className="mb-5 flex items-end justify-center gap-4 opacity-95">
+                      <CountryFlagImage country="Nigeria" className="w-20 h-12 md:w-24 md:h-14 border border-white/35 shadow-lg" />
+                      <div className="text-white/45 text-2xl font-sans font-light pb-2">/</div>
+                      <CountryFlagImage country="USA" className="w-20 h-12 md:w-24 md:h-14 border border-white/35 shadow-lg" />
+                    </div>
+                    <div className="text-[clamp(2rem,4.8vw,4rem)] leading-[0.9] font-bold uppercase text-white/95 drop-shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+                      International
+                      <br />
+                      Career
+                    </div>
+                    <div className="mt-4 max-w-md text-[12px] md:text-sm font-sans text-white/72 leading-relaxed tracking-[0.01em]">
+                      {startMenuSelection === 'CONTINUE' && campaignsRef.current[currentFederation]?.isInitialized
+                        ? `Continue your ${currentFederation === 'USA' ? 'USA Olympic' : 'Nigeria'} campaign where you left off.`
+                        : 'Start a new save and choose Nigeria or USA on the next screen.'}
+                    </div>
+                    <div className="mt-8 flex items-center gap-4 text-white/55">
+                      <div className="h-px w-16 bg-white/25" />
+                      <div className="text-[11px] font-sans uppercase tracking-[0.24em]">Eagle Scout 27</div>
+                      <div className="h-px w-16 bg-white/25" />
+                    </div>
+                  </div>
+                  <img
+                    src="./splash_coach.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-[-2%] bottom-0 h-[88%] w-auto object-contain object-bottom opacity-[0.16] grayscale contrast-125"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-4 px-1 text-[10px] md:text-xs font-sans text-white/60 tracking-[0.04em]">
+                <div>© 2026 Joshua Reports Inc.</div>
+                <button
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setIsStartMenuOpen(false);
+                  }}
+                  className="px-3 py-2 border border-white/20 bg-black/20 hover:bg-white/10 text-white/80 uppercase tracking-[0.12em]">
+                  Back
+                </button>
               </div>
             </div>
           </div>
