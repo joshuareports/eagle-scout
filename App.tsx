@@ -12238,11 +12238,11 @@ export default function App() {
 
           {/* Layer 6: title / branding */}
           <div className="relative z-[6] h-full w-full">
-            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[68%] max-w-[34vw] md:max-w-[30vw]">
+            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[64%] max-w-[34vw] md:max-w-[30vw]">
               <img
                 src="./eagle_scout_logo.png"
                 alt="Eagle Scout official badge"
-                className="mb-4 h-[clamp(4rem,10vw,9rem)] w-auto max-w-full object-contain object-left drop-shadow-[0_10px_26px_rgba(0,0,0,0.6)]"
+                className="mx-auto mb-4 h-[clamp(5.5rem,14vw,14rem)] w-auto max-w-full object-contain drop-shadow-[0_10px_26px_rgba(0,0,0,0.6)]"
               />
               <div
                 className="uppercase font-black leading-[0.84] tracking-[-0.035em] text-white drop-shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
