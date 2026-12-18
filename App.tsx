@@ -22,6 +22,7 @@ import {
   Menu as MenuIcon,
   Newspaper,
   Play,
+  Search,
   RotateCw,
   Shield,
   Send,
@@ -1870,6 +1871,32 @@ export interface Prospect {
   stalledWeeks: number;
   scouted: boolean;
   tier?: 'standard' | 'elite'; // Elite requires higher commitment / lower starting interest
+  scoutStage?: ScoutStage; // Multi-day scouting timeline
+  scoutStartedDate?: string;
+  ovrDueDate?: string;
+  potDueDate?: string;
+}
+
+type ScoutStage = 'UNSCOUTED' | 'SCOUTING' | 'OVR_READY' | 'SCOUTED';
+
+function getScoutStage(prospect: Prospect): ScoutStage {
+  return prospect.scoutStage ?? (prospect.scouted ? 'SCOUTED' : 'UNSCOUTED');
+}
+
+// Higher-rated players are scouted faster. Full dossier is capped at four days,
+// with OVR revealed one day before POT.
+function getScoutTimings(ovr: number): {ovrDays: number; potDays: number} {
+  if (ovr >= 85) return {ovrDays: 1, potDays: 2};
+  if (ovr >= 78) return {ovrDays: 2, potDays: 3};
+  return {ovrDays: 3, potDays: 4};
+}
+
+// Before scouting completes, the bio must not leak the exact rating.
+function getScoutBio(prospect: Prospect, stage: ScoutStage): string {
+  if (stage === 'SCOUTED') return prospect.personality;
+  return prospect.personality
+    .replace(/\b\d{2,3}\s*OVR\b/gi, '')
+    .replace(/\bworld-class potential\b/gi, 'a high ceiling');
 }
 
 interface NegotiationEmail {
@@ -4826,6 +4853,116 @@ export default function App() {
     });
   };
 
+  const startScouting = (prospect: Prospect) => {
+    if (currentDate >= RECRUITMENT_CUTOFF_DATE) return;
+    if (getScoutStage(prospect) !== 'UNSCOUTED') return;
+
+    gameAudio.playCrispClick();
+    const {ovrDays, potDays} = getScoutTimings(prospect.ovr);
+    const ovrDueDate = addCalendarDays(currentDate, ovrDays);
+    const potDueDate = addCalendarDays(currentDate, potDays);
+
+    setProspects((previous) =>
+      previous.map((item) =>
+        item.id === prospect.id
+          ? {
+              ...item,
+              scoutStage: 'SCOUTING' as ScoutStage,
+              scouted: false,
+              scoutStartedDate: currentDate,
+              ovrDueDate,
+              potDueDate,
+            }
+          : item,
+      ),
+    );
+    setSystemEmails((previous) => [
+      {
+        id: `scout_start_${currentFederation}_${prospect.id}_${currentDate}`,
+        federation: currentFederation,
+        sender: 'Scouting Network',
+        subject: `Scouting assigned: ${prospect.name}`,
+        body: `${prospect.name} (${prospect.club}) has been added to the watch list.\n\nInitial file: name, club, age, nationality and background only. The overall rating report is expected on ${formatCalendarDate(ovrDueDate, true)}, followed by the full dossier with potential on ${formatCalendarDate(potDueDate, true)}.`,
+        date: currentDate,
+        read: false,
+      },
+      ...previous,
+    ]);
+    setNewsFeed((previous) => [
+      `🔭 Scouting assignment opened on ${prospect.name} (${prospect.club}). Initial report due ${formatCalendarDate(ovrDueDate)}.`,
+      ...previous.slice(0, 4),
+    ]);
+  };
+
+  const deliverScoutingReports = (date: string) => {
+    const ovrReady = prospects.filter(
+      (prospect) =>
+        prospect.scoutStage === 'SCOUTING' &&
+        prospect.ovrDueDate &&
+        prospect.ovrDueDate <= date,
+    );
+    const dossierReady = prospects.filter(
+      (prospect) =>
+        prospect.scoutStage === 'OVR_READY' &&
+        prospect.potDueDate &&
+        prospect.potDueDate <= date,
+    );
+    if (ovrReady.length === 0 && dossierReady.length === 0) return;
+
+    setProspects((previous) =>
+      previous.map((prospect) => {
+        if (
+          prospect.scoutStage === 'SCOUTING' &&
+          prospect.ovrDueDate &&
+          prospect.ovrDueDate <= date
+        ) {
+          return {...prospect, scoutStage: 'OVR_READY' as ScoutStage};
+        }
+        if (
+          prospect.scoutStage === 'OVR_READY' &&
+          prospect.potDueDate &&
+          prospect.potDueDate <= date
+        ) {
+          return {...prospect, scoutStage: 'SCOUTED' as ScoutStage, scouted: true};
+        }
+        return prospect;
+      }),
+    );
+
+    const newEmails: CampInboxEmail[] = [
+      ...ovrReady.map((prospect) => ({
+        id: `scout_ovr_${currentFederation}_${prospect.id}_${date}`,
+        federation: currentFederation,
+        sender: 'Scouting Network',
+        subject: `Overall report: ${prospect.name}`,
+        body: `Scouting of ${prospect.name} (${prospect.club}) is complete.\n\nOVERALL: ${prospect.ovr}\n\nPotential analysis is still in progress. The full dossier arrives on ${formatCalendarDate(prospect.potDueDate || date, true)}.`,
+        date,
+        read: false,
+      })),
+      ...dossierReady.map((prospect) => ({
+        id: `scout_pot_${currentFederation}_${prospect.id}_${date}`,
+        federation: currentFederation,
+        sender: 'Scouting Network',
+        subject: `Full dossier: ${prospect.name}`,
+        body: `The full scouting dossier for ${prospect.name} (${prospect.club}) is ready.\n\nOVERALL: ${prospect.ovr}\nPOTENTIAL: ${prospect.potential}\n\nYou can now open contract discussions.`,
+        date,
+        read: false,
+      })),
+    ];
+    setSystemEmails((previous) => [...newEmails, ...previous]);
+    setNewsFeed((previous) => [
+      ...ovrReady.map(
+        (prospect) =>
+          `📋 Overall report in: ${prospect.name} is rated ${prospect.ovr} OVR. Potential analysis continues.`,
+      ),
+      ...dossierReady.map(
+        (prospect) =>
+          `🗂️ Full dossier in: ${prospect.name} — ${prospect.ovr} OVR / ${prospect.potential} POT.`,
+      ),
+      ...previous.slice(0, 5),
+    ].slice(0, 6));
+  };
+
   const advanceCalendar = () => {
     if (isCalendarSimulating) return;
     if (returnToInboxForPendingEmail()) return;
@@ -4854,6 +4991,7 @@ export default function App() {
         )?.opponent || activeOpponentsPool[0],
       );
       deliverDueNegotiationReplies(nextDate);
+      deliverScoutingReports(nextDate);
       setSystemEmails((previous) =>
         previous.map((email) =>
           email.federation === currentFederation &&
@@ -7820,6 +7958,7 @@ export default function App() {
       )?.opponent || activeOpponentsPool[0],
     );
     deliverDueNegotiationReplies(nextDate);
+    deliverScoutingReports(nextDate);
 
     const newlyWithdrawnPlayers = [
       ...updatedStarting,
@@ -8816,6 +8955,12 @@ export default function App() {
               ? prospects.find((item) => item.id === thread.prospectId)
               : null;
             const isElite = threadProspect?.tier === 'elite';
+            const threadScoutStage = threadProspect
+              ? getScoutStage(threadProspect)
+              : 'SCOUTED';
+            const threadOvrKnown =
+              threadScoutStage !== 'UNSCOUTED' &&
+              threadScoutStage !== 'SCOUTING';
             const tacticalProfile = threadProspect
               ? getProspectTacticalProfile(threadProspect)
               : null;
@@ -9169,8 +9314,8 @@ export default function App() {
                             <div><span className="text-slate-500">To:</span> <span className="text-slate-200">{currentManagerName}</span></div>
                             <div className="truncate"><span className="text-slate-500">Subject:</span> <span className="text-white font-bold">{thread.subject}</span></div>
                           </div>
-                          <div className={`shrink-0 text-3xl font-black font-mono ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>
-                            {Math.round(threadProspect.ovr)}
+                          <div className={`shrink-0 text-3xl font-black font-mono ${threadOvrKnown ? (currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300') : 'text-slate-500'}`}>
+                            {threadOvrKnown ? Math.round(threadProspect.ovr) : '—'}
                             <div className="text-[8px] uppercase tracking-wide text-slate-500 text-center">OVR</div>
                           </div>
                         </div>
@@ -9938,6 +10083,10 @@ export default function App() {
                   const isSigned = prospect.status === 'SIGNED';
                   const isRival = prospect.status === 'COMMITTED_RIVAL';
                   const isElite = prospect.tier === 'elite';
+                  const scoutStage: ScoutStage =
+                    isSigned || isRival ? 'SCOUTED' : getScoutStage(prospect);
+                  const ovrKnown = scoutStage !== 'UNSCOUTED' && scoutStage !== 'SCOUTING';
+                  const potKnown = scoutStage === 'SCOUTED';
 
                   return (
                     <div
@@ -9967,7 +10116,7 @@ export default function App() {
                             <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono`}>
                               Age {prospect.age}
                             </span>
-                            {isElite && (
+                            {isElite && potKnown && (
                               <span className="text-[9px] font-black bg-yellow-400 text-black px-1.5 py-0.5 rounded uppercase">
                                 ⭐ Elite Target
                               </span>
@@ -9975,7 +10124,13 @@ export default function App() {
                           </div>
                           <span
                             className={`text-[10px] font-black px-2 py-0.5 rounded uppercase ${
-                              isSigned
+                              scoutStage === 'UNSCOUTED'
+                                ? 'bg-slate-700 text-white'
+                                : scoutStage === 'SCOUTING'
+                                ? 'bg-cyan-700 text-white'
+                                : scoutStage === 'OVR_READY'
+                                ? 'bg-yellow-500 text-black'
+                                : isSigned
                                 ? currentFederation === 'USA' ? 'bg-blue-500 text-white' : 'bg-emerald-500 text-black'
                                 : isRival
                                 ? 'bg-red-600 text-white'
@@ -9983,7 +10138,13 @@ export default function App() {
                                 ? 'bg-amber-500 text-black'
                                 : 'bg-blue-600 text-white'
                             }`}>
-                            {prospect.status}
+                            {scoutStage === 'UNSCOUTED'
+                              ? 'Unscouted'
+                              : scoutStage === 'SCOUTING'
+                              ? 'Scouting'
+                              : scoutStage === 'OVR_READY'
+                              ? 'OVR in'
+                              : prospect.status}
                           </span>
                         </div>
 
@@ -10022,19 +10183,32 @@ export default function App() {
                               {prospect.club}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-xs font-black text-yellow-400">
-                                OVR {prospect.ovr}
+                              <span className={`text-xs font-black ${ovrKnown ? 'text-yellow-400' : 'text-slate-500'}`}>
+                                OVR {ovrKnown ? prospect.ovr : '—'}
                               </span>
-                              <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono`}>
-                                POT {prospect.potential}
+                              <span className={`text-[10px] font-mono ${potKnown ? (currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400') : 'text-slate-500'}`}>
+                                POT {potKnown ? prospect.potential : '—'}
                               </span>
+                              {scoutStage === 'SCOUTING' && (
+                                <span className="text-[9px] font-mono text-cyan-300">
+                                  OVR {formatCalendarDate(prospect.ovrDueDate || currentDate)}
+                                </span>
+                              )}
+                              {scoutStage === 'OVR_READY' && (
+                                <span className="text-[9px] font-mono text-yellow-300">
+                                  POT {formatCalendarDate(prospect.potDueDate || currentDate)}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
 
-                        {/* Demands & Stance */}
+                        {/* Initial bio or full scouting notes */}
                         <div className={`border rounded-lg p-2 my-2 text-[11px] leading-snug ${currentFederation === 'USA' ? 'bg-black/50 border-blue-900/60 text-blue-200/90' : 'bg-black/40 border-emerald-800/50 text-emerald-200/80'}`}>
-                          {prospect.demands}
+                          <div className={`text-[9px] font-black uppercase tracking-wide mb-1 ${potKnown ? 'text-yellow-300' : 'text-cyan-300'}`}>
+                            {potKnown ? 'Demands & Stance' : 'Initial bio'}
+                          </div>
+                          {potKnown ? prospect.demands : getScoutBio(prospect, scoutStage)}
                         </div>
                       </div>
 
@@ -10076,17 +10250,43 @@ export default function App() {
                         )}
                         {(isAvailable || isStalled) && currentDate < RECRUITMENT_CUTOFF_DATE && (
                           <div className="flex gap-2">
+                            {scoutStage === 'UNSCOUTED' && (
+                              <button
+                                onClick={() => startScouting(prospect)}
+                                className="flex-1 min-h-[48px] py-2 px-3 bg-gradient-to-r from-cyan-700 to-blue-700 hover:from-cyan-600 hover:to-blue-600 text-white font-black text-xs rounded-xl shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+                                <Search size={14} />
+                                Start Scouting
+                              </button>
+                            )}
+                            {(scoutStage === 'SCOUTING' || scoutStage === 'OVR_READY') && (
+                              <button
+                                disabled
+                                className="flex-1 min-h-[48px] py-2 px-3 bg-slate-800/80 border border-cyan-700/60 text-cyan-200 font-black text-[11px] rounded-xl flex items-center justify-center gap-1.5">
+                                <Clock size={14} />
+                                {scoutStage === 'SCOUTING'
+                                  ? `Scouting · OVR ${formatCalendarDate(prospect.ovrDueDate || currentDate)}`
+                                  : `POT due ${formatCalendarDate(prospect.potDueDate || currentDate)}`}
+                              </button>
+                            )}
                             <button
                               onClick={() => startNegotiation(prospect)}
-                              className={`flex-1 min-h-[48px] py-2 px-3 ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-400' : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500'} text-white font-black text-xs rounded-xl shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all`}>
+                              className={`flex-1 min-h-[48px] py-2 px-3 ${
+                                scoutStage === 'SCOUTED'
+                                  ? currentFederation === 'USA'
+                                    ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-400'
+                                    : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500'
+                                  : 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500'
+                              } text-white font-black text-xs rounded-xl shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all`}>
                               <Mail size={14} />
-                              {emailThreads.some((thread) => thread.prospectId === prospect.id && thread.federation === currentFederation && thread.status !== 'CLOSED')
-                                ? 'Continue Email'
-                                : isStalled
-                                  ? 'Resume Email'
-                                  : isElite
-                                    ? 'Email Agent'
-                                    : 'Start Email'}
+                              {!potKnown
+                                ? 'Email Agent'
+                                : emailThreads.some((thread) => thread.prospectId === prospect.id && thread.federation === currentFederation && thread.status !== 'CLOSED')
+                                  ? 'Continue Email'
+                                  : isStalled
+                                    ? 'Resume Email'
+                                    : isElite
+                                      ? 'Email Agent'
+                                      : 'Start Email'}
                             </button>
                           </div>
                         )}
