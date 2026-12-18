@@ -66,7 +66,7 @@ const NATION_SELECT_TEAMS = [
     name: 'NIGERIA',
     kicker: "MEN'S NATIONAL TEAM",
     teamLabel: 'Super Eagles',
-    stars: 4,
+    stars: 3.5,
     attack: 82,
     midfield: 78,
     defense: 77,
@@ -82,7 +82,7 @@ const NATION_SELECT_TEAMS = [
     name: 'UNITED STATES',
     kicker: "MEN'S NATIONAL TEAM",
     teamLabel: 'Olympic U-23 Team',
-    stars: 4,
+    stars: 3,
     attack: 80,
     midfield: 79,
     defense: 78,
@@ -380,182 +380,182 @@ export const COUNTRY_FLAG_CONFIG: Record<
   {emoji: string; code: string; label: string; bg: string; border: string}
 > = {
   Morocco: {
-    emoji: 'ðŸ‡²ðŸ‡¦',
+    emoji: '🇲🇦',
     code: 'MAR',
     label: 'Morocco',
     bg: 'bg-red-950/90',
     border: 'border-emerald-500/80',
   },
   'Congo DR': {
-    emoji: 'ðŸ‡¨ðŸ‡©',
+    emoji: '🇨🇩',
     code: 'COD',
     label: 'Congo DR',
     bg: 'bg-blue-950/90',
     border: 'border-yellow-400/80',
   },
   Nigeria: {
-    emoji: 'ðŸ‡³ðŸ‡¬',
+    emoji: '🇳🇬',
     code: 'NGA',
     label: 'Nigeria',
     bg: 'bg-emerald-950/90',
     border: 'border-emerald-500/80',
   },
   England: {
-    emoji: 'ðŸ´ó §ó ¢ó ¥ó ®ó §ó ¿',
+    emoji: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
     code: 'ENG',
     label: 'England',
     bg: 'bg-red-950/90',
     border: 'border-red-400/80',
   },
   France: {
-    emoji: 'ðŸ‡«ðŸ‡·',
+    emoji: '🇫🇷',
     code: 'FRA',
     label: 'France',
     bg: 'bg-blue-950/90',
     border: 'border-blue-400/80',
   },
   Germany: {
-    emoji: 'ðŸ‡©ðŸ‡ª',
+    emoji: '🇩🇪',
     code: 'GER',
     label: 'Germany',
     bg: 'bg-stone-900/90',
     border: 'border-amber-400/80',
   },
   Spain: {
-    emoji: 'ðŸ‡ªðŸ‡¸',
+    emoji: '🇪🇸',
     code: 'ESP',
     label: 'Spain',
     bg: 'bg-red-950/90',
     border: 'border-yellow-400/80',
   },
   Italy: {
-    emoji: 'ðŸ‡®ðŸ‡¹',
+    emoji: '🇮🇹',
     code: 'ITA',
     label: 'Italy',
     bg: 'bg-emerald-950/90',
     border: 'border-red-400/80',
   },
   Netherlands: {
-    emoji: 'ðŸ‡³ðŸ‡±',
+    emoji: '🇳🇱',
     code: 'NED',
     label: 'Netherlands',
     bg: 'bg-orange-950/90',
     border: 'border-orange-400/80',
   },
   USA: {
-    emoji: 'ðŸ‡ºðŸ‡¸',
+    emoji: '🇺🇸',
     code: 'USA',
     label: 'USA',
     bg: 'bg-blue-950/90',
     border: 'border-red-400/80',
   },
   Canada: {
-    emoji: 'ðŸ‡¨ðŸ‡¦',
+    emoji: '🇨🇦',
     code: 'CAN',
     label: 'Canada',
     bg: 'bg-red-950/90',
     border: 'border-red-400/80',
   },
   Austria: {
-    emoji: 'ðŸ‡¦ðŸ‡¹',
+    emoji: '🇦🇹',
     code: 'AUT',
     label: 'Austria',
     bg: 'bg-red-950/90',
     border: 'border-red-400/80',
   },
   Togo: {
-    emoji: 'ðŸ‡¹ðŸ‡¬',
+    emoji: '🇹🇬',
     code: 'TOG',
     label: 'Togo',
     bg: 'bg-emerald-950/90',
     border: 'border-yellow-400/80',
   },
   Japan: {
-    emoji: 'ðŸ‡¯ðŸ‡µ',
+    emoji: '🇯🇵',
     code: 'JPN',
     label: 'Japan',
     bg: 'bg-stone-900/90',
     border: 'border-red-400/80',
   },
   Mexico: {
-    emoji: 'ðŸ‡²ðŸ‡½',
+    emoji: '🇲🇽',
     code: 'MEX',
     label: 'Mexico',
     bg: 'bg-emerald-950/90',
     border: 'border-red-500/80',
   },
   Lithuania: {
-    emoji: 'ðŸ‡±ðŸ‡¹',
+    emoji: '🇱🇹',
     code: 'LTU',
     label: 'Lithuania',
     bg: 'bg-amber-950/90',
     border: 'border-yellow-400/80',
   },
   Belgium: {
-    emoji: 'ðŸ‡§ðŸ‡ª',
+    emoji: '🇧🇪',
     code: 'BEL',
     label: 'Belgium',
     bg: 'bg-stone-900/90',
     border: 'border-amber-400/80',
   },
   Colombia: {
-    emoji: 'ðŸ‡¨ðŸ‡´',
+    emoji: '🇨🇴',
     code: 'COL',
     label: 'Colombia',
     bg: 'bg-yellow-950/90',
     border: 'border-yellow-400/80',
   },
   Brazil: {
-    emoji: 'ðŸ‡§ðŸ‡·',
+    emoji: '🇧🇷',
     code: 'BRA',
     label: 'Brazil',
     bg: 'bg-emerald-950/90',
     border: 'border-yellow-400/80',
   },
   Croatia: {
-    emoji: 'ðŸ‡­ðŸ‡·',
+    emoji: '🇭🇷',
     code: 'CRO',
     label: 'Croatia',
     bg: 'bg-red-950/90',
     border: 'border-blue-400/80',
   },
   Denmark: {
-    emoji: 'ðŸ‡©ðŸ‡°',
+    emoji: '🇩🇰',
     code: 'DEN',
     label: 'Denmark',
     bg: 'bg-red-950/90',
     border: 'border-white/60',
   },
   Portugal: {
-    emoji: 'ðŸ‡µðŸ‡¹',
+    emoji: '🇵🇹',
     code: 'POR',
     label: 'Portugal',
     bg: 'bg-emerald-950/90',
     border: 'border-red-400/80',
   },
   Norway: {
-    emoji: 'ðŸ‡³ðŸ‡´',
+    emoji: '🇳🇴',
     code: 'NOR',
     label: 'Norway',
     bg: 'bg-red-950/90',
     border: 'border-blue-400/80',
   },
   Argentina: {
-    emoji: 'ðŸ‡¦ðŸ‡·',
+    emoji: '🇦🇷',
     code: 'ARG',
     label: 'Argentina',
     bg: 'bg-sky-950/90',
     border: 'border-sky-400/80',
   },
   Iceland: {
-    emoji: 'ðŸ‡®ðŸ‡¸',
+    emoji: '🇮🇸',
     code: 'ISL',
     label: 'Iceland',
     bg: 'bg-blue-950/90',
     border: 'border-red-400/80',
   },
   Peru: {
-    emoji: 'ðŸ‡µðŸ‡ª',
+    emoji: '🇵🇪',
     code: 'PER',
     label: 'Peru',
     bg: 'bg-red-950/90',
@@ -593,7 +593,7 @@ export function CountryFlagImage({
       role="img"
       aria-label={`${normalizedCountry} flag`}
       className={`inline-flex items-center justify-center leading-none ${className}`}>
-      {COUNTRY_FLAG_CONFIG[normalizedCountry]?.emoji || 'ðŸ³ï¸'}
+      {COUNTRY_FLAG_CONFIG[normalizedCountry]?.emoji || '🏳️'}
     </span>
   );
 }
@@ -666,7 +666,7 @@ export function DualFlagBadges({
               className="inline-flex items-center shrink-0">
               {flag || (
                 <span role="img" aria-label={`${meta.label} flag`} className="text-[11px] leading-none">
-                  {meta.emoji || 'ðŸ³ï¸'}
+                  {meta.emoji || '🏳️'}
                 </span>
               )}
             </span>
@@ -680,7 +680,7 @@ export function DualFlagBadges({
             className={`inline-flex items-center ${badgePadding} rounded-md border font-black shadow-sm ${meta.bg} ${meta.border} text-white transition-transform hover:scale-105`}>
             {flag || (
               <span role="img" aria-label={`${meta.label} flag`} className="text-base leading-none">
-                {meta.emoji || 'ðŸ³ï¸'}
+                {meta.emoji || '🏳️'}
               </span>
             )}
           </span>
@@ -696,7 +696,7 @@ export function DualFlagBadges({
  *   - Green (80-100%): Fit & Sharp
  *   - Yellow (50-79%): Slightly Fatigued
  *   - Red (<50%): Unfit / Exhausted
- *   - Injury Badge: Displays ðŸš‘ [injuryName] ([weeks] matches)
+ *   - Injury Badge: Displays 🚑 [injuryName] ([weeks] matches)
  */
 export function PlayerFitnessBar({
   fitness = 100,
@@ -718,7 +718,7 @@ export function PlayerFitnessBar({
       <div
         className={`fitness-indicator w-full flex items-center justify-center gap-1 bg-red-950 border border-red-500/90 px-1 py-0.5 rounded text-[8px] font-black text-red-200 shadow-sm animate-pulse ${className}`}
         title={`Injured: ${injuryName} (${injuryWeeks} match${injuryWeeks > 1 ? 'es' : ''} out)`}>
-        <span>ðŸš‘</span>
+        <span>🚑</span>
         <span className="truncate">{injuryName || 'Injured'} ({injuryWeeks}m)</span>
       </div>
     );
@@ -1187,7 +1187,7 @@ export function FifaRosterCard({
             <span
               className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded mt-0.5"
               style={{background: theme.badgeBg, color: theme.badgeText}}>
-              {player.position} {isGK && 'ðŸ§¤'}
+              {player.position} {isGK && '🧤'}
             </span>
             <span className="text-[8px] font-mono font-bold opacity-75 mt-0.5">
               #{player.jerseyNumber}
@@ -1241,7 +1241,7 @@ export function FifaRosterCard({
               {player.name}
             </div>
             <div className="text-[10px] font-semibold opacity-80 truncate">
-              {player.club} â€¢ Age {player.age}
+              {player.club} • Age {player.age}
             </div>
           </div>
         </div>
@@ -1350,40 +1350,40 @@ export const getPositionalCompetition = (
     switch (pos) {
       case 'ST':
         return {
-          speech: `I won't lie to youâ€”we have Victor Osimhen and Akor Adams up front. You won't be handed a walkover, but in our high-tempo system rotation is vital.`,
+          speech: `I won't lie to you—we have Victor Osimhen and Akor Adams up front. You won't be handed a walkover, but in our high-tempo system rotation is vital.`,
           summary: `Be transparent about competition with Victor Osimhen & Akor Adams up front.`,
         };
       case 'LW':
       case 'RW':
         return {
-          speech: `I won't lie to youâ€”we have Ademola Lookman and Samuel Chukwueze on the wings. You won't be handed a walkover, but our wide system demands relentless rotation.`,
+          speech: `I won't lie to you—we have Ademola Lookman and Samuel Chukwueze on the wings. You won't be handed a walkover, but our wide system demands relentless rotation.`,
           summary: `Be transparent about competition with Ademola Lookman & Samuel Chukwueze on the flanks.`,
         };
       case 'CM':
       case 'CDM':
         return {
-          speech: `I won't lie to youâ€”we have Alex Iwobi, Wilfred Ndidi, and Raphael Onyedika in midfield. You must earn your shirt on merit.`,
+          speech: `I won't lie to you—we have Alex Iwobi, Wilfred Ndidi, and Raphael Onyedika in midfield. You must earn your shirt on merit.`,
           summary: `Be transparent about competition with Alex Iwobi & Wilfred Ndidi in midfield.`,
         };
       case 'CB':
         return {
-          speech: `I won't lie to youâ€”we have Calvin Bassey and Emmanuel Fernandez in central defense. You must earn your spot on merit.`,
+          speech: `I won't lie to you—we have Calvin Bassey and Emmanuel Fernandez in central defense. You must earn your spot on merit.`,
           summary: `Be transparent about competition with Calvin Bassey & Emmanuel Fernandez in central defense.`,
         };
       case 'LB':
       case 'RB':
         return {
-          speech: `I won't lie to youâ€”we have Ola Aina and Zaidu Sanusi on the flanks. You must earn your starting fullback berth on merit.`,
+          speech: `I won't lie to you—we have Ola Aina and Zaidu Sanusi on the flanks. You must earn your starting fullback berth on merit.`,
           summary: `Be transparent about competition with Ola Aina & Zaidu Sanusi at fullback.`,
         };
       case 'GK':
         return {
-          speech: `I won't lie to youâ€”we have Stanley Nwabali and Maduka Okoye in goal. You must earn the starting gloves on merit.`,
+          speech: `I won't lie to you—we have Stanley Nwabali and Maduka Okoye in goal. You must earn the starting gloves on merit.`,
           summary: `Be transparent about competition with Stanley Nwabali & Maduka Okoye in goal.`,
         };
       default:
         return {
-          speech: `I won't lie to youâ€”we have superstars like Osimhen, Lookman, and Bassey. You won't be handed a walkover, but form dictates starts.`,
+          speech: `I won't lie to you—we have superstars like Osimhen, Lookman, and Bassey. You won't be handed a walkover, but form dictates starts.`,
           summary: `Be transparent about competition with Osimhen & Lookman. Earn your spot on merit.`,
         };
     }
@@ -1579,7 +1579,7 @@ export function getMoraleReason(
     return 'Their quality is at or above the squad average, so they expect to be playing.';
   }
   if (context.isStarter && player.ovr < context.squadRating - 1.5) {
-    return 'Getting regular minutes while rated below the squad average â€” they value the opportunity.';
+    return 'Getting regular minutes while rated below the squad average — they value the opportunity.';
   }
   if (context.isStarter && context.teamOverperforming) {
     return 'Playing their role regularly while the team is exceeding expectations.';
@@ -2061,7 +2061,7 @@ const INITIAL_STARTING_XI: PlayerData[] = [
   {id: 'p_cb1', name: 'Calvin Bassey', position: 'CB', assignedSlot: 'CB1', ovr: 79, potential: 84, age: 24, jerseyNumber: 21, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fulham', morale: 90, caps: 25, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_cb2', name: 'Emmanuel Fernandez', position: 'CB', assignedSlot: 'CB2', ovr: 76, potential: 79, age: 23, jerseyNumber: 5, dualNations: 'Nigeria', club: 'Rangers', morale: 82, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_rb', name: 'Ola Aina', position: 'RB', assignedSlot: 'RB', ovr: 81, potential: 81, age: 27, jerseyNumber: 2, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Nottingham Forest', morale: 88, caps: 40, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_cdm', name: 'Wilfred Ndidi', position: 'CDM', assignedSlot: 'CDM', ovr: 77, potential: 77, age: 27, jerseyNumber: 4, dualNations: 'Nigeria', club: 'BeÅŸiktaÅŸ', morale: 85, caps: 58, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cdm', name: 'Wilfred Ndidi', position: 'CDM', assignedSlot: 'CDM', ovr: 77, potential: 77, age: 27, jerseyNumber: 4, dualNations: 'Nigeria', club: 'Beşiktaş', morale: 85, caps: 58, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_cm1', name: 'Alex Iwobi', position: 'CM', assignedSlot: 'CM1', ovr: 80, potential: 80, age: 28, jerseyNumber: 10, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fulham', morale: 89, caps: 80, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_cm2', name: 'Frank Onyeka', position: 'CM', assignedSlot: 'CM2', ovr: 76, potential: 77, age: 26, jerseyNumber: 8, dualNations: 'Nigeria', club: 'Coventry City', morale: 80, caps: 24, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'p_lw', name: 'Ademola Lookman', position: 'LW', assignedSlot: 'LW', ovr: 84, potential: 85, age: 26, jerseyNumber: 11, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Atalanta', morale: 92, caps: 26, isCapLocked: true, fitness: 100, injuryWeeks: 0},
@@ -2081,7 +2081,7 @@ const INITIAL_BENCH_PLAYERS: PlayerData[] = [
   {id: 'b2', name: 'Moses Simon', position: 'LW', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 28, jerseyNumber: 15, dualNations: 'Nigeria', club: 'Nantes', morale: 75, caps: 72, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'b4', name: 'Joe Aribo', position: 'CM', assignedSlot: 'BENCH', ovr: 75, potential: 77, age: 27, jerseyNumber: 18, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Southampton', morale: 74, caps: 34, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'b5', name: 'Raphael Onyedika', position: 'CDM', assignedSlot: 'BENCH', ovr: 78, potential: 84, age: 23, jerseyNumber: 16, dualNations: 'Nigeria', club: 'Club Brugge', morale: 82, caps: 9, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b6', name: 'Bright Osayi-Samuel', position: 'RB', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 26, jerseyNumber: 12, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'FenerbahÃ§e', morale: 79, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b6', name: 'Bright Osayi-Samuel', position: 'RB', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 26, jerseyNumber: 12, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fenerbahçe', morale: 79, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   // 6 Tournament Reserves (Completes 26-Man Squad)
   {id: 'sb_uzoho', name: 'Francis Uzoho', position: 'GK', assignedSlot: 'RESERVE', ovr: 72, potential: 75, age: 25, jerseyNumber: 23, dualNations: 'Nigeria', club: 'Omonia', morale: 74, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
   {id: 'b7', name: 'Semi Ajayi', position: 'CB', assignedSlot: 'RESERVE', ovr: 74, potential: 77, age: 30, jerseyNumber: 6, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'West Brom', morale: 81, caps: 39, isCapLocked: true, fitness: 100, injuryWeeks: 0},
@@ -2095,7 +2095,7 @@ const INITIAL_BENCH_PLAYERS: PlayerData[] = [
 const INITIAL_STANDBY_PLAYERS: PlayerData[] = [
   {id: 'b3', name: 'Kelechi Iheanacho', position: 'ST', assignedSlot: 'STANDBY', ovr: 74, potential: 76, age: 27, jerseyNumber: 14, dualNations: 'Nigeria', club: 'Sevilla', morale: 68, caps: 55, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
   {id: 'r4', name: 'Umar Sadiq', position: 'ST', assignedSlot: 'STANDBY', ovr: 75, potential: 77, age: 27, jerseyNumber: 22, dualNations: 'Nigeria', club: 'Real Sociedad', morale: 70, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
-  {id: 'sb_abubakar', name: 'Umar Abubakar', position: 'ST', assignedSlot: 'STANDBY', ovr: 70, potential: 80, age: 20, jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC FamalicÃ£o', morale: 88, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'sb_abubakar', name: 'Umar Abubakar', position: 'ST', assignedSlot: 'STANDBY', ovr: 70, potential: 80, age: 20, jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Famalicão', morale: 88, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
   {id: 'sb_zadok', name: 'Zadok Yohanna', position: 'RW', assignedSlot: 'STANDBY', ovr: 70, potential: 84, age: 19, jerseyNumber: 31, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Brighton & Hove Albion', morale: 90, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
 ];
 
@@ -2210,7 +2210,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     assetKey: 'avatar_ruffin',
     venue: 'dinner',
     preferredJersey: 5,
-    demands: 'Tri-national eligible! Born in Calgary (Canada ðŸ‡¨ðŸ‡¦), raised in England ðŸ´, heritage Nigeria ðŸ‡³ðŸ‡¬. Canada Soccer and England FA are actively pursuing him. Demands backline cornerstone status.',
+    demands: 'Tri-national eligible! Born in Calgary (Canada 🇨🇦), raised in England 🏴, heritage Nigeria 🇳🇬. Canada Soccer and England FA are actively pursuing him. Demands backline cornerstone status.',
     personality: 'Speedy, disciplined Serie A champion defender eligible for England, Canada, and Nigeria. Bidding war heating up!',
     interest: 38,
     status: 'AVAILABLE',
@@ -2342,7 +2342,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     assetKey: 'avatar_emenalo',
     venue: 'pitch',
     preferredJersey: 8,
-    demands: 'TRI-NATIONAL PHENOM! Eligible for Nigeria ðŸ‡³ðŸ‡¬, England ðŸ´, and Austria ðŸ‡¦ðŸ‡¹ (born in Eisenstadt). The Austrian Ã–FB and English FA are knocking on his door with direct call-up guarantees.',
+    demands: 'TRI-NATIONAL PHENOM! Eligible for Nigeria 🇳🇬, England 🏴, and Austria 🇦🇹 (born in Eisenstadt). The Austrian ÖFB and English FA are knocking on his door with direct call-up guarantees.',
     personality: 'Silky tri-national midfield conductor at Borussia Dortmund with great balance, dribbling range, and vision. Courting intense international interest.',
     interest: 40,
     status: 'AVAILABLE',
@@ -2562,7 +2562,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     assetKey: 'avatar_koleosho',
     venue: 'dinner',
     preferredJersey: 11,
-    demands: 'TRI-NATIONAL STAR: Eligible for Italy ðŸ‡®ðŸ‡¹, Nigeria ðŸ‡³ðŸ‡¬, and USA ðŸ‡ºðŸ‡¸! Demands starting winger role and World Cup showcase.',
+    demands: 'TRI-NATIONAL STAR: Eligible for Italy 🇮🇹, Nigeria 🇳🇬, and USA 🇺🇸! Demands starting winger role and World Cup showcase.',
     personality: 'Explosive winger with blistering acceleration and devastating 1v1 dribbling taking on fullbacks.',
     interest: 38,
     status: 'AVAILABLE',
@@ -2584,7 +2584,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     assetKey: 'avatar_emenalo',
     venue: 'pitch',
     preferredJersey: 3,
-    demands: 'TRI-NATIONAL PHENOM: Eligible for England ðŸ´, USA ðŸ‡ºðŸ‡¸, and Nigeria ðŸ‡³ðŸ‡¬! Dynamic modern left-back pursuing regular senior international minutes.',
+    demands: 'TRI-NATIONAL PHENOM: Eligible for England 🏴, USA 🇺🇸, and Nigeria 🇳🇬! Dynamic modern left-back pursuing regular senior international minutes.',
     personality: 'Silky left-back with exceptional overlapping pace, defensive recovery, and vision. Son of Michael Emenalo.',
     interest: 36,
     status: 'AVAILABLE',
@@ -2606,7 +2606,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     assetKey: 'avatar_ruffin',
     venue: 'pitch',
     preferredJersey: 19,
-    demands: 'Eligible for Nigeria ðŸ‡³ðŸ‡¬ and USA ðŸ‡ºðŸ‡¸. Age 28 physical striker with clear international pathway.',
+    demands: 'Eligible for Nigeria 🇳🇬 and USA 🇺🇸. Age 28 physical striker with clear international pathway.',
     personality: 'Physical Austrian Bundesliga striker boasting sharp instincts in the box and relentless pressing.',
     interest: 42,
     status: 'AVAILABLE',
@@ -2628,7 +2628,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     assetKey: 'avatar_ruffin',
     venue: 'pitch',
     preferredJersey: 2,
-    demands: 'TRI-NATIONAL PHENOM: Eligible for England ðŸ´, USA ðŸ‡ºðŸ‡¸, and Nigeria ðŸ‡³ðŸ‡¬! Demands pathway to senior caps.',
+    demands: 'TRI-NATIONAL PHENOM: Eligible for England 🏴, USA 🇺🇸, and Nigeria 🇳🇬! Demands pathway to senior caps.',
     personality: 'Fastest young fullback in the Premier League system, son of former Nigeria international Emmanuel Okoduwa.',
     interest: 40,
     status: 'AVAILABLE',
@@ -2647,7 +2647,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
     flag: 'Morocco',
     baseOvr: 83,
     style: 'High Press & Technical Control',
-    keyStars: 'Hakimi, Brahim DÃ­az, Bounou',
+    keyStars: 'Hakimi, Brahim Díaz, Bounou',
     difficulty: 'Medium',
     description: 'Disciplined North African powerhouse renowned for resolute defense and fast technical wide overloads.',
     eligibleProspectIds: [],
@@ -2699,7 +2699,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
     flag: 'Italy',
     baseOvr: 86,
     style: 'Catenaccio & Quick Wing Transitions',
-    keyStars: 'NicolÃ² Barella, Alessandro Bastoni, Federico Chiesa',
+    keyStars: 'Nicolò Barella, Alessandro Bastoni, Federico Chiesa',
     difficulty: 'Hard',
     description: 'Four-time world champions with iron-clad defense. Udogie, Kayode, Ahanor & Ekhator bolster their lineup if not signed!',
     eligibleProspectIds: ['pr_udogie', 'pr_michael_kayode', 'pr_honest_ahanor', 'pr_jeff_ekhator'],
@@ -2710,7 +2710,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
     flag: 'France',
     baseOvr: 88,
     style: 'Electrifying Pace & Physical Firepower',
-    keyStars: 'Kylian MbappÃ©, AurÃ©lien TchouamÃ©ni, Saliba',
+    keyStars: 'Kylian Mbappé, Aurélien Tchouaméni, Saliba',
     difficulty: 'Legendary',
     description: 'Lethal world-class transitions and raw physical power. Fields Peter, Ugochukwu & Ilenikhena against Nigeria!',
     eligibleProspectIds: ['pr_prosper_peter', 'pr_lesley_ugochukwu', 'pr_george_ilenikhena'],
@@ -2721,7 +2721,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
     flag: 'Germany',
     baseOvr: 86,
     style: 'Gegenpressing & Vertical Precision',
-    keyStars: 'Noah Atubolu (GK), Jamal Musiala, Florian Wirtz, Antonio RÃ¼diger',
+    keyStars: 'Noah Atubolu (GK), Jamal Musiala, Florian Wirtz, Antonio Rüdiger',
     difficulty: 'Hard',
     description: 'Relentless gegenpress and vertical precision. Fields elite keeper Noah Atubolu in goal, Wisdom Mike, Francis Onyeka & Nnamdi Collins!',
     eligibleProspectIds: ['pr_noah_atubolu', 'pr_wisdom_mike', 'pr_francis_onyeka', 'pr_nnamdi_collins'],
@@ -2790,7 +2790,7 @@ const INITIAL_STANDBY_PLAYERS_USA: PlayerData[] = [
   {id: 'ussb_aaronson', name: 'Paxten Aaronson', position: 'CM', assignedSlot: 'STANDBY', ovr: 73, potential: 81, age: 24, isOverage: true, jerseyNumber: 36, dualNations: 'USA', club: 'Colorado Rapids', morale: 78, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'ussb_arobinson', name: 'Antonee Robinson', position: 'LB', assignedSlot: 'STANDBY', ovr: 82, potential: 82, age: 27, isOverage: true, jerseyNumber: 33, dualNations: 'England / USA', club: 'Fulham', morale: 82, caps: 48, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'ussb_adams', name: 'Tyler Adams', position: 'CDM', assignedSlot: 'STANDBY', ovr: 80, potential: 81, age: 25, isOverage: true, jerseyNumber: 44, dualNations: 'USA', club: 'Bournemouth', morale: 80, caps: 42, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_dest', name: 'SergiÃ±o Dest', position: 'RB', assignedSlot: 'STANDBY', ovr: 79, potential: 80, age: 24, isOverage: true, jerseyNumber: 37, dualNations: 'Netherlands / USA', club: 'PSV Eindhoven', morale: 80, caps: 33, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_dest', name: 'Sergiño Dest', position: 'RB', assignedSlot: 'STANDBY', ovr: 79, potential: 80, age: 24, isOverage: true, jerseyNumber: 37, dualNations: 'Netherlands / USA', club: 'PSV Eindhoven', morale: 80, caps: 33, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'ussb_richards', name: 'Chris Richards', position: 'CB', assignedSlot: 'STANDBY', ovr: 78, potential: 82, age: 24, isOverage: true, jerseyNumber: 29, dualNations: 'USA', club: 'Crystal Palace', morale: 80, caps: 23, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'ussb_akinmboni', name: 'Matai Akinmboni', position: 'CB', assignedSlot: 'STANDBY', ovr: 59, potential: 80, age: 18, jerseyNumber: 34, dualNations: 'USA / Nigeria', club: 'Dundee United (on loan from Bournemouth)', morale: 65, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
 ];
@@ -2818,7 +2818,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_staff',
     venue: 'pitch',
     preferredJersey: 1,
-    demands: 'Eligible for USA ðŸ‡ºðŸ‡¸ and Japan ðŸ‡¯ðŸ‡µ (NOT Belgium). Demands undisputed starting #1 GK spot. Heavily pursued by Japan Samurai Blue. Highly difficult to convince!',
+    demands: 'Eligible for USA 🇺🇸 and Japan 🇯🇵 (NOT Belgium). Demands undisputed starting #1 GK spot. Heavily pursued by Japan Samurai Blue. Highly difficult to convince!',
     personality: 'Colossal 75 OVR goalkeeper commanding the box in Belgium with rapid reflexes and distribution. High resistance to switching away from Japan!',
     interest: 16,
     status: 'AVAILABLE',
@@ -2840,7 +2840,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_demarzi',
     venue: 'pitch',
     preferredJersey: 1,
-    demands: 'Already recruited to USA Olympic squad on Standby! 0 caps played â€” not locked yet. Retains active country-switch defection eligibility to Italy ðŸ‡®ðŸ‡¹ until capped in friendlies!',
+    demands: 'Already recruited to USA Olympic squad on Standby! 0 caps played — not locked yet. Retains active country-switch defection eligibility to Italy 🇮🇹 until capped in friendlies!',
     personality: 'Agile 19-year-old AS Roma goalkeeper with lightning reflexes and dual Italian-American heritage. Unlocked defection eligibility to Italy until capped.',
     interest: 85,
     status: 'SIGNED',
@@ -2884,7 +2884,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_koleosho',
     venue: 'dinner',
     preferredJersey: 11,
-    demands: 'TRI-NATIONAL PHENOM: Eligible for Italy ðŸ‡®ðŸ‡¹, Nigeria ðŸ‡³ðŸ‡¬, and USA ðŸ‡ºðŸ‡¸! Closely integrated with Italian junior squads. Demands undisputed starting winger status.',
+    demands: 'TRI-NATIONAL PHENOM: Eligible for Italy 🇮🇹, Nigeria 🇳🇬, and USA 🇺🇸! Closely integrated with Italian junior squads. Demands undisputed starting winger status.',
     personality: 'Explosive winger with blistering acceleration and premier 1v1 dribbling. Extremely difficult target with immense European interest!',
     interest: 18,
     status: 'AVAILABLE',
@@ -2906,7 +2906,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_lightskin_short',
     venue: 'pitch',
     preferredJersey: 9,
-    demands: 'Eligible for Spain ðŸ‡ªðŸ‡¸ & USA ðŸ‡ºðŸ‡¸. Age 25 (overage player). Demands starting striker competition and clear Olympic role.',
+    demands: 'Eligible for Spain 🇪🇸 & USA 🇺🇸. Age 25 (overage player). Demands starting striker competition and clear Olympic role.',
     personality: 'Dynamic center-forward playing in Portugal Primeira Liga with lethal finishing, physical box presence, and smart positioning.',
     interest: 40,
     status: 'AVAILABLE',
@@ -2928,7 +2928,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_ruffin',
     venue: 'pitch',
     preferredJersey: 19,
-    demands: 'Eligible for Nigeria ðŸ‡³ðŸ‡¬ & USA ðŸ‡ºðŸ‡¸. Age 28 (overage player). Wants senior Olympic striking minutes and clear international pathway.',
+    demands: 'Eligible for Nigeria 🇳🇬 & USA 🇺🇸. Age 28 (overage player). Wants senior Olympic striking minutes and clear international pathway.',
     personality: 'Powerful striker at LASK in the Austrian Bundesliga with imposing hold-up play, speed, and clinical box finishing.',
     interest: 40,
     status: 'AVAILABLE',
@@ -2972,7 +2972,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_emenalo',
     venue: 'pitch',
     preferredJersey: 3,
-    demands: 'TRI-NATIONAL PHENOM: Eligible for USA ðŸ‡ºðŸ‡¸, England ðŸ´, and Nigeria ðŸ‡³ðŸ‡¬! Celtic star on loan from Chelsea. Demands starting Olympic left-back competition.',
+    demands: 'TRI-NATIONAL PHENOM: Eligible for USA 🇺🇸, England 🏴, and Nigeria 🇳🇬! Celtic star on loan from Chelsea. Demands starting Olympic left-back competition.',
     personality: 'Dynamic modern left-back with exceptional overlapping pace, defensive agility, and tactical intelligence. Son of Michael Emenalo.',
     interest: 35,
     status: 'AVAILABLE',
@@ -3016,7 +3016,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_ojea',
     venue: 'dinner',
     preferredJersey: 11,
-    demands: 'ELITE TARGET: Eligible for USA ðŸ‡ºðŸ‡¸, Belgium ðŸ‡§ðŸ‡ª, and Spain ðŸ‡ªðŸ‡¸! Royal Spanish FA and Belgian FA in constant pursuit. Requires airtight tactical blueprint and medal ambition.',
+    demands: 'ELITE TARGET: Eligible for USA 🇺🇸, Belgium 🇧🇪, and Spain 🇪🇸! Royal Spanish FA and Belgian FA in constant pursuit. Requires airtight tactical blueprint and medal ambition.',
     personality: 'Sensational 18-year-old winger tearing up flanks with breathtaking 1v1 flair, pace, and elite European ceiling. High difficulty recruit!',
     interest: 18,
     status: 'AVAILABLE',
@@ -3104,7 +3104,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_lightskin_short',
     venue: 'pitch',
     preferredJersey: 16,
-    demands: 'Eligible for Belgium ðŸ‡§ðŸ‡ª & USA ðŸ‡ºðŸ‡¸. Plays for Brentford senior squad. Needs convincing and guaranteed international development.',
+    demands: 'Eligible for Belgium 🇧🇪 & USA 🇺🇸. Plays for Brentford senior squad. Needs convincing and guaranteed international development.',
     personality: 'Clever central midfielder with smooth composure under pressure, distribution, and Premier League pedigree.',
     interest: 34,
     status: 'AVAILABLE',
@@ -3170,7 +3170,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_ruffin',
     venue: 'pitch',
     preferredJersey: 2,
-    demands: 'TRI-NATIONAL PHENOM: Eligible for USA ðŸ‡ºðŸ‡¸, England ðŸ´, and Nigeria ðŸ‡³ðŸ‡¬! Demands pathway to senior Olympic minutes.',
+    demands: 'TRI-NATIONAL PHENOM: Eligible for USA 🇺🇸, England 🏴, and Nigeria 🇳🇬! Demands pathway to senior Olympic minutes.',
     personality: 'Electric Premier League debutant fullback endowed with top-tier recovery speed and dynamic overlapping.',
     interest: 40,
     status: 'AVAILABLE',
@@ -3231,7 +3231,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
     flag: 'Mexico',
     baseOvr: 69.5,
     style: 'High-Intensity Press & Fierce Rivalry',
-    keyStars: 'Mateo ChÃ¡vez, Fidel AmbrÃ­z, Bryan GonzÃ¡lez',
+    keyStars: 'Mateo Chávez, Fidel Ambríz, Bryan González',
     difficulty: 'Normal',
     description: 'Concacaf arch-rivals! Electric El Tri Olympic squad with ferocious physical pressing. Pursuing Paxon Ruffin!',
     eligibleProspectIds: ['pr_us_ruffin'],
@@ -3297,7 +3297,7 @@ const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
     flag: 'Spain',
     baseOvr: 74.0,
     style: 'Tiki-Taka & High-Octane Wingers',
-    keyStars: 'FermÃ­n LÃ³pez, Samu Omorodion, Pablo Barrios',
+    keyStars: 'Fermín López, Samu Omorodion, Pablo Barrios',
     difficulty: 'Hard',
     description: 'Olympic gold medal contenders! Suffocating ball retention and rapid wide attacks. Pursuing Noa Ojea & Jalen Blesa!',
     eligibleProspectIds: ['pr_us_ojea', 'pr_us_blesa'],
@@ -3468,10 +3468,10 @@ export default function App() {
       friendlyMatchesPlayed: 0,
       meetingHistory: {},
       newsFeed: [
-        'ðŸ‡³ðŸ‡¬ NFF confirms Abuja Camp readiness: "The Eagle Scout (2026) era begins!"',
-        'ðŸ§¤ Stanley Nwabali commands the posts with Emmanuel Fernandez in central defense.',
-        'âš¡ New wonderkids identified across Europe: Noah Atubolu, Samu Aghehowa and Honest Ahanor scouted!',
-        'ðŸ“‹ Coach issues 4-3-3 tactical blueprint: Target is 88.0+ world-class squad rating.',
+        '🇳🇬 NFF confirms Abuja Camp readiness: "The Eagle Scout (2027) era begins!"',
+        '🧤 Stanley Nwabali commands the posts with Emmanuel Fernandez in central defense.',
+        '⚡ New wonderkids identified across Europe: Noah Atubolu, Samu Aghehowa and Honest Ahanor scouted!',
+        '📋 Coach issues 4-3-3 tactical blueprint: Target is 88.0+ world-class squad rating.',
       ],
       managerName: '',
       managerAvatarKey: 'coach_ng_1',
@@ -3492,10 +3492,10 @@ export default function App() {
       friendlyMatchesPlayed: 0,
       meetingHistory: {},
       newsFeed: [
-        'ðŸ‡ºðŸ‡¸ US Soccer confirms Olympic Camp readiness: "Road to Olympic Gold begins!"',
-        'â­ Target: Elevate squad to Olympic Gold Medal caliber (81.0+ OVR)!',
-        'ðŸ… Olympic Rule Compliant: Exactly 3 overage stars (Pulisic, McKennie, Turner) in active 26; other veterans start in Standby.',
-        'ðŸ§¤ Giorgio De Marzi (19, 59/82 GK, AS Roma) recruited on Standby with 0 caps â€” eligible to defect to Italy ðŸ‡®ðŸ‡¹ until capped in friendlies!',
+        '🇺🇸 US Soccer confirms Olympic Camp readiness: "Road to Olympic Gold begins!"',
+        '⭐ Target: Elevate squad to Olympic Gold Medal caliber (81.0+ OVR)!',
+        '🏅 Olympic Rule Compliant: Exactly 3 overage stars (Pulisic, McKennie, Turner) in active 26; other veterans start in Standby.',
+        '🧤 Giorgio De Marzi (19, 59/82 GK, AS Roma) recruited on Standby with 0 caps — eligible to defect to Italy 🇮🇹 until capped in friendlies!',
       ],
       managerName: '',
       managerAvatarKey: 'coach_us_1',
@@ -3704,10 +3704,10 @@ export default function App() {
 
   // News Wire Ticker Feed
   const [newsFeed, setNewsFeed] = useState<string[]>([
-    'ðŸ‡³ðŸ‡¬ NFF confirms Abuja Camp readiness: "The Eagle Scout (2026) era begins!"',
-    'ðŸ§¤ Stanley Nwabali commands the posts with Emmanuel Fernandez in central defense.',
-    'âš¡ New wonderkids identified across Europe: Noah Atubolu, Samu Aghehowa and Honest Ahanor scouted!',
-    'ðŸ“‹ Coach issues 4-3-3 tactical blueprint: Target is 88.0+ world-class squad rating.',
+    '🇳🇬 NFF confirms Abuja Camp readiness: "The Eagle Scout (2027) era begins!"',
+    '🧤 Stanley Nwabali commands the posts with Emmanuel Fernandez in central defense.',
+    '⚡ New wonderkids identified across Europe: Noah Atubolu, Samu Aghehowa and Honest Ahanor scouted!',
+    '📋 Coach issues 4-3-3 tactical blueprint: Target is 88.0+ world-class squad rating.',
   ]);
   const [headlineIndex, setHeadlineIndex] = useState(0);
 
@@ -4815,7 +4815,7 @@ export default function App() {
         );
         if (prospect) {
           setNewsFeed((previous) => [
-            `âš½ ${prospect.name} wants to see the next friendly before deciding.`,
+            `⚽ ${prospect.name} wants to see the next friendly before deciding.`,
             ...previous.slice(0, 3),
           ]);
         }
@@ -4900,10 +4900,10 @@ export default function App() {
       setProspects(INITIAL_PROSPECTS_USA);
       setSelectedOpponent(FRIENDLY_OPPONENTS_USA[0]);
       setNewsFeed([
-        'ðŸ‡ºðŸ‡¸ US Soccer confirms Olympic Camp readiness: "Road to Olympic Gold begins!"',
-        'â­ Cavan Sullivan, Neil Pierre, Peyton Miller, Mathis Albert & Justin Ellis anchor the cap-locked U-23 Olympic core.',
-        'ðŸ§¤ Giorgio De Marzi (19, 59/82 GK, AS Roma) recruited on Standby with 0 caps â€” active defection risk to Italy ðŸ‡®ðŸ‡¹ until capped!',
-        'âš¡ Liam West (RW, FC Copenhagen) & light-skinned short hair prospect core scouted!',
+        '🇺🇸 US Soccer confirms Olympic Camp readiness: "Road to Olympic Gold begins!"',
+        '⭐ Cavan Sullivan, Neil Pierre, Peyton Miller, Mathis Albert & Justin Ellis anchor the cap-locked U-23 Olympic core.',
+        '🧤 Giorgio De Marzi (19, 59/82 GK, AS Roma) recruited on Standby with 0 caps — active defection risk to Italy 🇮🇹 until capped!',
+        '⚡ Liam West (RW, FC Copenhagen) & light-skinned short hair prospect core scouted!',
       ]);
     } else {
       setStartingSquad(INITIAL_STARTING_XI);
@@ -4912,10 +4912,10 @@ export default function App() {
       setProspects(INITIAL_PROSPECTS);
       setSelectedOpponent(FRIENDLY_OPPONENTS[0]);
       setNewsFeed([
-        'ðŸ‡³ðŸ‡¬ NFF confirms Abuja Camp readiness: "The Eagle Scout (2026) era begins!"',
-        'ðŸ§¤ Technical Command sets camp in Abuja: All 26 registered Super Eagles report for duty!',
-        'âš¡ Akor Adams, Benjamin Fredrick and Bright Orban join national camp in fine form!',
-        'ðŸ“‹ Target: 88.0+ Squad Rating to conquer the world stage.',
+        '🇳🇬 NFF confirms Abuja Camp readiness: "The Eagle Scout (2027) era begins!"',
+        '🧤 Technical Command sets camp in Abuja: All 26 registered Super Eagles report for duty!',
+        '⚡ Akor Adams, Benjamin Fredrick and Bright Orban join national camp in fine form!',
+        '📋 Target: 88.0+ Squad Rating to conquer the world stage.',
       ]);
     }
 
@@ -5397,7 +5397,7 @@ export default function App() {
       setSquadHarmony((h) => Math.max(30, h - 15));
       const birth = player.birthCountry || player.dualNations || 'birth country';
       const fedName = currentFederation === 'USA' ? 'USA' : 'Nigeria';
-      const defectionAlert = `ðŸš¨ FIFA ONE-TIME SWITCH: ${player.name} (${player.caps}/3 Caps) departed ${fedName} camp and defected to ${birth}! Unlocked prospect lost!`;
+      const defectionAlert = `🚨 FIFA ONE-TIME SWITCH: ${player.name} (${player.caps}/3 Caps) departed ${fedName} camp and defected to ${birth}! Unlocked prospect lost!`;
       setNewsFeed((prev) => [defectionAlert, ...prev.slice(0, 4)]);
     },
     [benchSquad, currentFederation],
@@ -5473,7 +5473,7 @@ export default function App() {
             title: 'Unleash All-Out Afro-Attack High Press',
             subtitle: 'Boost Forwards rating (+1 OVR) & Attack threat. High risk, high reward.',
             tone: 'tactical',
-            consequenceText: `âš¡ Front three energized (+1 OVR)! Attack firepower boosted for friendlies.`,
+            consequenceText: `⚡ Front three energized (+1 OVR)! Attack firepower boosted for friendlies.`,
             coachReply: `\"Let's take the game to the world. We press them from the first whistle and drown them in tempo!\"`,
             playerReaction: `\"That is what I love to hear! We will score goals for fun!\"`,
             action: () => {
@@ -5485,7 +5485,7 @@ export default function App() {
                 ),
               );
               setNewsFeed((prev) => [
-                `âš¡ ATTACKING BLUEPRINT: Coach unlocks front three for devastating high-tempo assault!`,
+                `⚡ ATTACKING BLUEPRINT: Coach unlocks front three for devastating high-tempo assault!`,
                 ...prev.slice(0, 4),
               ]);
             },
@@ -5495,7 +5495,7 @@ export default function App() {
             title: 'Prioritize Defensive Solidity First',
             subtitle: 'Keep tactical discipline. Defenders get +1 OVR, prevent opponent breaks.',
             tone: 'authoritative',
-            consequenceText: `ðŸ›¡ï¸ Defense bolstered (+1 OVR to backline). Resilient against counter-attacks.`,
+            consequenceText: `🛡️ Defense bolstered (+1 OVR to backline). Resilient against counter-attacks.`,
             coachReply: `\"Goals win games, but clean sheets win tournaments. We remain compact at the back before we break.\"`,
             playerReaction: `\"Understood, Gaffer. If the backline is solid, we'll finish the chances we get.\"`,
             action: () => {
@@ -5507,7 +5507,7 @@ export default function App() {
                 ),
               );
               setNewsFeed((prev) => [
-                `ðŸ›¡ï¸ DEFENSIVE FORTRESS: Nigeria tactical shape reinforced ahead of big matchups.`,
+                `🛡️ DEFENSIVE FORTRESS: Nigeria tactical shape reinforced ahead of big matchups.`,
                 ...prev.slice(0, 4),
               ]);
             },
@@ -5532,7 +5532,7 @@ export default function App() {
           type: 'BROKEN_PROMISE',
           title: `26-Man Squad Cut-List Outrage: ${player.name} (${player.ovr} OVR)`,
           playerName: player.name,
-          playerRole: `Standby Cut-List (${player.club}) â€¢ ${player.caps}/3 Caps`,
+          playerRole: `Standby Cut-List (${player.club}) • ${player.caps}/3 Caps`,
           assetKey:
             player.assetKey ||
             (player.position === 'ST' || player.position === 'LW' || player.position === 'RW'
@@ -5546,15 +5546,15 @@ export default function App() {
               ? player.name.includes('Bombino')
                 ? `"Coach, I came from Stoke City ready to claim the Olympic left-back spot! I have 0 caps with USA. The Italian FIGC has contacted my agent offering a spot in Italy's Azzurri Olympic setup! If you keep me stranded on Standby, I will file my switch to Italy immediately!"`
                 : player.name.includes('De Marzi')
-                ? `"Coach, I came from AS Roma ready to fight for an Olympic goalkeeper spot. I have 0 caps with USA. The Italian FIGC is closely monitoring my situation in Rome! If I remain stranded on the Standby cut-list, my agent will execute my FIFA switch to Italy ðŸ‡®ðŸ‡¹ immediately!"`
+                ? `"Coach, I came from AS Roma ready to fight for an Olympic goalkeeper spot. I have 0 caps with USA. The Italian FIGC is closely monitoring my situation in Rome! If I remain stranded on the Standby cut-list, my agent will execute my FIFA switch to Italy 🇮🇹 immediately!"`
                 : !player.isCapLocked && player.caps === 0
-                ? `"Coach, this is the Olympic Gamesâ€”the greatest showcase of our young careers! Leaving me on the Standby cut-list is crushing. I have 0 caps with USA! If I don't get Olympic minutes, my agent is filing my one-time switch to ${birth}!"`
+                ? `"Coach, this is the Olympic Games—the greatest showcase of our young careers! Leaving me on the Standby cut-list is crushing. I have 0 caps with USA! If I don't get Olympic minutes, my agent is filing my one-time switch to ${birth}!"`
                 : player.age <= 23
                 ? `"Coach, every young player in America dreams of representing our country at the Olympic Games. Being relegated to Standby breaks my heart and hurts my career. I need to be on that 26-man tournament roster!"`
                 : `"Coach, I am a seasoned senior professional at ${player.club}. If I am on Standby, I expect a clear plan for tournament duty."`
               : `"Coach, you promised me a tournament spot! Leaving me off the 26-man roster ruffles my feathers and embarrasses me before the whole football world. At ${player.club} I am a key starter. If I am not registered in the 26, why am I here? ${
                   !player.isCapLocked && player.caps < 3
-                    ? `I only have ${player.caps}/3 capsâ€”my agent will file a FIFA one-time switch to ${birth} by tomorrow morning!`
+                    ? `I only have ${player.caps}/3 caps—my agent will file a FIFA one-time switch to ${birth} by tomorrow morning!`
                     : 'My agent is booking my flight out of camp!'
                 }"`,
           choices: [
@@ -5563,7 +5563,7 @@ export default function App() {
               title: 'Reinstate to 26-Man Tournament Squad',
               subtitle: 'Demote lowest reserve to Standby to make room. Player morale surges to 95. Feathers smoothed.',
               tone: 'tactical',
-              consequenceText: `âœ… ${player.name} registered into 26-man squad! Lowest reserve moved to Standby. Morale restored to 95!`,
+              consequenceText: `✅ ${player.name} registered into 26-man squad! Lowest reserve moved to Standby. Morale restored to 95!`,
               coachReply: `"You have proven your class and fire. I am registering you into the active 26-man squad immediately. Pack your bags for matchday."`,
               playerReaction: `"That is the respect I deserve, Coach! I will run myself into the ground for ${currentFederation === 'USA' ? 'the United States' : 'Nigeria'}."`,
               action: () => {
@@ -5580,7 +5580,7 @@ export default function App() {
                       ...sb,
                     ]);
                     setNewsFeed((n) => [
-                      `ðŸ“‹ 26-MAN ADJUSTMENT: ${player.name} promoted to 26; ${demoted.name} moved to Standby.`,
+                      `📋 26-MAN ADJUSTMENT: ${player.name} promoted to 26; ${demoted.name} moved to Standby.`,
                       ...n.slice(0, 4),
                     ]);
                     return [...remaining, {...player, assignedSlot: 'BENCH', morale: 95}];
@@ -5595,8 +5595,8 @@ export default function App() {
               title: 'Offer Official Standby Vice-Leader Bonus',
               subtitle: 'Guarantee top priority injury call-up & leadership honor. Harmony +6, player stays on Standby.',
               tone: 'diplomatic',
-              consequenceText: `ðŸ¤ Player pacified! ${player.name} accepts priority emergency standby status without defection.`,
-              coachReply: `"The tournament is intense. You are our first-choice emergency standby. Keep your boots lacedâ€”your country will call on you."`,
+              consequenceText: `🤝 Player pacified! ${player.name} accepts priority emergency standby status without defection.`,
+              coachReply: `"The tournament is intense. You are our first-choice emergency standby. Keep your boots laced—your country will call on you."`,
               playerReaction: `"I appreciate the honesty and respect, Coach. I'll remain ready on Standby."`,
               action: () => {
                 setStandbySquad((prev) =>
@@ -5604,7 +5604,7 @@ export default function App() {
                 );
                 setSquadHarmony((h) => Math.min(100, h + 6));
                 setNewsFeed((prev) => [
-                  `ðŸ“œ STANDBY PLEDGE: ${player.name} agrees to remain on tournament standby alert.`,
+                  `📜 STANDBY PLEDGE: ${player.name} agrees to remain on tournament standby alert.`,
                   ...prev.slice(0, 4),
                 ]);
               },
@@ -5615,12 +5615,12 @@ export default function App() {
                 ? 'Stand Firm (Triggers Immediate Defection!)'
                 : 'Assert Squad Hierarchy (Severe Discontent)',
               subtitle: !player.isCapLocked && player.caps < 3
-                ? `âš ï¸ CRITICAL: Player defects to ${birth} permanently under FIFA Article 9!`
+                ? `⚠️ CRITICAL: Player defects to ${birth} permanently under FIFA Article 9!`
                 : 'Player morale drops to 30. Locker room friction increases.',
               tone: 'authoritative',
               consequenceText: !player.isCapLocked && player.caps < 3
-                ? `ðŸš¨ DEFECTION! ${player.name} defected to ${birth} after being left out of the 26!`
-                : `âš ï¸ ${player.name} is deeply resentful on the cut-list. Morale collapsed.`,
+                ? `🚨 DEFECTION! ${player.name} defected to ${birth} after being left out of the 26!`
+                : `⚠️ ${player.name} is deeply resentful on the cut-list. Morale collapsed.`,
               coachReply: `"Tournament rules allow strictly 26 men. No player is bigger than the national team badge. Accept your role or move aside."`,
               playerReaction: !player.isCapLocked && player.caps < 3
                 ? `"Then consider my time with ${currentFederation === 'USA' ? 'USA' : 'Nigeria'} over. My agent is filing the FIFA switch to ${birth} right now."`
@@ -5652,7 +5652,7 @@ export default function App() {
           type: 'PLAYING_TIME',
           title: `FIFA Cap-Lock Threat: ${recruit.name} (${recruit.caps}/3 Caps)`,
           playerName: recruit.name,
-          playerRole: `Dual-National (${recruit.club}) â€¢ ${recruit.caps}/3 Caps`,
+          playerRole: `Dual-National (${recruit.club}) • ${recruit.caps}/3 Caps`,
           assetKey:
             recruit.assetKey ||
             (recruit.position === 'ST' || recruit.position === 'LW' || recruit.position === 'RW'
@@ -5668,7 +5668,7 @@ export default function App() {
               title: 'Promote to Starting XI & Expedite 3-Cap Lock',
               subtitle: `Guarantee start in next match. Adds caps toward 3/3 lock. Morale +25, Harmony +5.`,
               tone: 'tactical',
-              consequenceText: `ðŸ”’ ${recruit.name} promised next start! Agent agrees to stay. On track for 3-cap lock!`,
+              consequenceText: `🔒 ${recruit.name} promised next start! Agent agrees to stay. On track for 3-cap lock!`,
               coachReply: `"You are a future cornerstone of this country. You start the next match, and we will get you permanently cap-locked to ${homeFed}."`,
               playerReaction: `"Thank you, Coach! That gives me the respect and certainty I needed."`,
               action: () => {
@@ -5684,7 +5684,7 @@ export default function App() {
                 );
                 setSquadHarmony((h) => Math.min(100, h + 5));
                 setNewsFeed((prev) => [
-                  `ðŸ¤ LOYALTY SECURED: Coach guarantees starting minutes for ${recruit.name} to seal 3-cap lock!`,
+                  `🤝 LOYALTY SECURED: Coach guarantees starting minutes for ${recruit.name} to seal 3-cap lock!`,
                   ...prev.slice(0, 4),
                 ]);
               },
@@ -5694,13 +5694,13 @@ export default function App() {
               title: 'Negotiate Heritage Bonus & Calm the Agent',
               subtitle: `Offer financial & cultural assurances. Harmony +8, player agrees to wait.`,
               tone: 'diplomatic',
-              consequenceText: `ðŸ¤ Agent pacified! ${recruit.name} remains committed without immediate lineup reshuffle.`,
+              consequenceText: `🤝 Agent pacified! ${recruit.name} remains committed without immediate lineup reshuffle.`,
               coachReply: `"${homeFed} has given you love that no foreign federation can match. Trust the project and your third cap will come organically."`,
               playerReaction: `"I appreciate the conversation, Coach. I will stay patient for now."`,
               action: () => {
                 setSquadHarmony((h) => Math.min(100, h + 8));
                 setNewsFeed((prev) => [
-                  `ðŸ“œ TALKS CONCLUDED: ${recruit.name} commits patience to ${homeFed} national camp.`,
+                  `📜 TALKS CONCLUDED: ${recruit.name} commits patience to ${homeFed} national camp.`,
                   ...prev.slice(0, 4),
                 ]);
               },
@@ -5708,9 +5708,9 @@ export default function App() {
             {
               id: 'c3',
               title: 'Refuse Ultimatum (Agent Executes Defection!)',
-              subtitle: `âš ï¸ DANGER: Player files one-time switch to ${birth} and permanently leaves camp!`,
+              subtitle: `⚠️ DANGER: Player files one-time switch to ${birth} and permanently leaves camp!`,
               tone: 'authoritative',
-              consequenceText: `ðŸš¨ DEFECTION! ${recruit.name} leaves camp and defects to ${birth}! Rival nation strengthened!`,
+              consequenceText: `🚨 DEFECTION! ${recruit.name} leaves camp and defects to ${birth}! Rival nation strengthened!`,
               coachReply: `"We don't negotiate with ultimatums. If your heart is not with ${homeFed}, submit your FIFA papers today."`,
               playerReaction: `"So be it. My agent is filing the switch to ${birth} right now. Goodbye."`,
               action: () => {
@@ -5756,7 +5756,7 @@ export default function App() {
               title: 'Promote to Starting XI Next Match',
               subtitle: 'Give him his chance. Morale +20, form boost (+1 OVR). Benched starter may lose morale.',
               tone: 'tactical',
-              consequenceText: `ðŸ”¥ ${player.name} gains +1 OVR (Form Boost) and 95 Morale! Team depth is motivated.`,
+              consequenceText: `🔥 ${player.name} gains +1 OVR (Form Boost) and 95 Morale! Team depth is motivated.`,
               coachReply: `"You have the hunger I want to see, ${player.name.split(' ')[0]}. You start the next match. Show Nigeria what you're made of."`,
               playerReaction: `"Say no more, Gaffer! I'll run through brick walls for this badge."`,
               action: () => {
@@ -5767,7 +5767,7 @@ export default function App() {
                 );
                 setSquadHarmony((h) => Math.min(100, h + 5));
                 setNewsFeed((prev) => [
-                  `ðŸ—£ï¸ OFFICE DECISION: Coach backs ${player.name} with starting minutes after passionate meeting!`,
+                  `🗣️ OFFICE DECISION: Coach backs ${player.name} with starting minutes after passionate meeting!`,
                   ...prev.slice(0, 4),
                 ]);
               },
@@ -5777,7 +5777,7 @@ export default function App() {
               title: 'Demand Patience & Emphasize Team Unity',
               subtitle: 'Maintain tactical structure. Harmony +10, slight player morale dip (-5), no rating loss.',
               tone: 'diplomatic',
-              consequenceText: `ðŸ¤ Squad Harmony rises to +10%. ${player.name} accepts his role for the greater good.`,
+              consequenceText: `🤝 Squad Harmony rises to +10%. ${player.name} accepts his role for the greater good.`,
               coachReply: `"The Super Eagles come before any single ego. Your moment will arrive when we need impact off the bench. Stay ready."`,
               playerReaction: `"I respect the honesty, Coach. When you call my name, I'll be lethal."`,
               action: () => {
@@ -5788,7 +5788,7 @@ export default function App() {
                 );
                 setSquadHarmony((h) => Math.min(100, h + 10));
                 setNewsFeed((prev) => [
-                  `ðŸ›¡ï¸ LEADERSHIP: Coach establishes strict discipline in camp; squad unity intact.`,
+                  `🛡️ LEADERSHIP: Coach establishes strict discipline in camp; squad unity intact.`,
                   ...prev.slice(0, 4),
                 ]);
               },
@@ -5798,7 +5798,7 @@ export default function App() {
               title: 'Assert Managerial Authority',
               subtitle: 'Shut down complaints firmly. Player morale drops (-20, risk of transfer/leave request).',
               tone: 'authoritative',
-              consequenceText: `âš ï¸ ${player.name} is visibly disgruntled (-1 OVR dip). Camp tensions rise.`,
+              consequenceText: `⚠️ ${player.name} is visibly disgruntled (-1 OVR dip). Camp tensions rise.`,
               coachReply: `"I pick the XI based on tactics and merit, not entitlement. If you can't accept team decisions, you can book a flight back to Europe."`,
               playerReaction: `"Unbelievable. Don't be surprised if my agent re-evaluates my international commitments."`,
               action: () => {
@@ -5809,7 +5809,7 @@ export default function App() {
                 );
                 setSquadHarmony((h) => Math.max(40, h - 15));
                 setNewsFeed((prev) => [
-                  `âš¡ RIFT: Tension boils over as ${player.name} expresses frustration over benched status!`,
+                  `⚡ RIFT: Tension boils over as ${player.name} expresses frustration over benched status!`,
                   ...prev.slice(0, 4),
                 ]);
               },
@@ -5839,7 +5839,7 @@ export default function App() {
               title: 'Reaffirm Absolute Tactical Freedom',
               subtitle: 'Designate him as core playmaker. Player +2 Potential Growth, Harmony +5%.',
               tone: 'tactical',
-              consequenceText: `â­ ${recruit.name} unlocked! Potential ceiling surges (+2 POT).`,
+              consequenceText: `⭐ ${recruit.name} unlocked! Potential ceiling surges (+2 POT).`,
               coachReply: `"You are the centerpiece of our 4-3-3 revolution. Starting today, we give you unrestricted license to drive our offensive transitions."`,
               playerReaction: `"That is exactly the ambition I signed up for! Let's go dominate."`,
               action: () => {
@@ -5852,7 +5852,7 @@ export default function App() {
                 );
                 setSquadHarmony((h) => Math.min(100, h + 5));
                 setNewsFeed((prev) => [
-                  `ðŸŒŸ TACTICAL REVOLUTION: Coach grants ${recruit.name} full creative freedom in 4-3-3 system!`,
+                  `🌟 TACTICAL REVOLUTION: Coach grants ${recruit.name} full creative freedom in 4-3-3 system!`,
                   ...prev.slice(0, 4),
                 ]);
               },
@@ -5862,7 +5862,7 @@ export default function App() {
               title: 'Offer Official Vice-Captaincy & Heritage Bonus',
               subtitle: 'Award formal leadership honors. Morale 100%, +1 OVR leadership aura.',
               tone: 'diplomatic',
-              consequenceText: `ðŸ… ${recruit.name} promoted to Vice-Captain! Morale maxed out.`,
+              consequenceText: `🏅 ${recruit.name} promoted to Vice-Captain! Morale maxed out.`,
               coachReply: `"Wearing the green-white-green isn't just about individual freedom; it's leadership. I am naming you vice-captain. Lead this young core."`,
               playerReaction: `"To carry the armband for Nigeria is the highest honor. I will lead by example."`,
               action: () => {
@@ -5871,7 +5871,7 @@ export default function App() {
                 );
                 setSquadHarmony((h) => Math.min(100, h + 10));
                 setNewsFeed((prev) => [
-                  `ðŸŽ–ï¸ LEADERSHIP: ${recruit.name} appointed to Super Eagles leadership committee!`,
+                  `🎖️ LEADERSHIP: ${recruit.name} appointed to Super Eagles leadership committee!`,
                   ...prev.slice(0, 4),
                 ]);
               },
@@ -5881,7 +5881,7 @@ export default function App() {
               title: 'Remind Him That Greatness Takes Patience',
               subtitle: 'Call for mutual commitment. Stable outcome, no major shifts.',
               tone: 'authoritative',
-              consequenceText: `ðŸ¤ Professional understanding reached without making reckless promises.`,
+              consequenceText: `🤝 Professional understanding reached without making reckless promises.`,
               coachReply: `"International football is won with patience and grind. Trust the blueprint and the results will vindicate us all."`,
               playerReaction: `"Understood. I will keep my head down and let my football speak on the pitch."`,
               action: () => {
@@ -5900,9 +5900,9 @@ export default function App() {
             type: 'EGO_CLASH',
             title: `Olympic Leadership & Youth Hierarchy: ${leader.name}`,
             playerName: leader.name,
-            playerRole: `Senior Veteran Leader (${leader.club}) â€¢ Age ${leader.age}`,
+            playerRole: `Senior Veteran Leader (${leader.club}) • Age ${leader.age}`,
             assetKey: leader.assetKey || 'coach_usa',
-            situation: `${leader.name} drops by your Chicago office to discuss the Olympic selection hierarchy. As an overage star, he understands his role isn't about personal minutesâ€”it's about mentoring the U-23 kids to Olympic Gold.`,
+            situation: `${leader.name} drops by your Chicago office to discuss the Olympic selection hierarchy. As an overage star, he understands his role isn't about personal minutes—it's about mentoring the U-23 kids to Olympic Gold.`,
             speech: `"Coach, us older guys have already played in the Premier League, Serie A, and the World Cup. Missing a friendly or rotation doesn't faze us at all. But these young U-23 prospects are under huge pressure fighting for Olympic spots. How do you want us senior players to guide the locker room hierarchy?"`,
             choices: [
               {
@@ -5910,7 +5910,7 @@ export default function App() {
                 title: 'Empower Veteran Mentorship & Shield U-23 Prospects',
                 subtitle: 'Veterans guide young players. All U-23 players gain +12 Morale and +1 OVR focus! Harmony +15%.',
                 tone: 'diplomatic',
-                consequenceText: `â­ Olympic Mentorship active! All U-23 players motivated (+12 Morale, +1 OVR focus). Squad Harmony surges!`,
+                consequenceText: `⭐ Olympic Mentorship active! All U-23 players motivated (+12 Morale, +1 OVR focus). Squad Harmony surges!`,
                 coachReply: `"Your experience is our greatest weapon. Take Sullivan, Pierre, and the young recruits under your wing."`,
                 playerReaction: `"Say no more, Coach. We'll build a winning culture that carries this team all the way to the podium."`,
                 action: () => {
@@ -5922,7 +5922,7 @@ export default function App() {
                   );
                   setSquadHarmony((h) => Math.min(100, h + 15));
                   setNewsFeed((prev) => [
-                    `ðŸ‡ºðŸ‡¸ OLYMPIC MENTORSHIP: Senior leaders unite camp behind U-23 core! Harmony surges.`,
+                    `🇺🇸 OLYMPIC MENTORSHIP: Senior leaders unite camp behind U-23 core! Harmony surges.`,
                     ...prev.slice(0, 4),
                   ]);
                 },
@@ -5932,7 +5932,7 @@ export default function App() {
                 title: 'Demand Elite Match Intensity from Starters',
                 subtitle: 'Hold everyone to senior standards. Starting XI gains +1 OVR match sharpness.',
                 tone: 'authoritative',
-                consequenceText: `ðŸ”¥ High standard set! Starting XI sharpened (+1 OVR).`,
+                consequenceText: `🔥 High standard set! Starting XI sharpened (+1 OVR).`,
                 coachReply: `"We're here to win gold, not just participate. Set the highest possible standard every training session."`,
                 playerReaction: `"Understood, Gaffer. We'll push the tempo from the opening whistle."`,
                 action: () => {
@@ -5941,7 +5941,7 @@ export default function App() {
                   );
                   setSquadHarmony((h) => Math.min(100, h + 10));
                   setNewsFeed((prev) => [
-                    `âš¡ INTENSITY BOOST: Coach and senior leaders raise training standards ahead of friendlies!`,
+                    `⚡ INTENSITY BOOST: Coach and senior leaders raise training standards ahead of friendlies!`,
                     ...prev.slice(0, 4),
                   ]);
                 },
@@ -5964,7 +5964,7 @@ export default function App() {
                 title: 'Back the Senior AFCON Veterans',
                 subtitle: 'Solidify locker room spine. Veterans gain +1 OVR, harmony surges, new recruits must earn stripes.',
                 tone: 'authoritative',
-                consequenceText: `ðŸ›¡ï¸ Defensive discipline fortified! Veterans gain +1 OVR. Squad Harmony +15%.`,
+                consequenceText: `🛡️ Defensive discipline fortified! Veterans gain +1 OVR. Squad Harmony +15%.`,
                 coachReply: `"The veterans are the heartbeat of this nation. No recruit walks into my starting XI without earning the respect of those who bled for the shirt first."`,
                 playerReaction: `"Respect, Coach. That's the leadership that wins championships."`,
                 action: () => {
@@ -5973,7 +5973,7 @@ export default function App() {
                   );
                   setSquadHarmony((h) => Math.min(100, h + 15));
                   setNewsFeed((prev) => [
-                    `ðŸ‡³ðŸ‡¬ VETERAN AUTHORITY: Coach solidifies camp discipline, backing AFCON stalwarts!`,
+                    `🇳🇬 VETERAN AUTHORITY: Coach solidifies camp discipline, backing AFCON stalwarts!`,
                     ...prev.slice(0, 4),
                   ]);
                 },
@@ -5983,7 +5983,7 @@ export default function App() {
                 title: 'Host a Traditional Camp Braai & Mentorship Pairing',
                 subtitle: 'Unite the squad. Pair veterans with youngsters (Both gain development boosts!).',
                 tone: 'diplomatic',
-                consequenceText: `ðŸ”¥ Perfect Harmony! Mentorship bonds accelerate squad growth (+1 OVR all round).`,
+                consequenceText: `🔥 Perfect Harmony! Mentorship bonds accelerate squad growth (+1 OVR all round).`,
                 coachReply: `"We don't do division in this camp. The veterans will mentor the wonderkids, and the youngsters will bring the European modern tactical sharpness. Tonight we feast together as one Super Eagles family."`,
                 playerReaction: `"That Afro-spirit is what made the 1996 Golden Generation legendary. Let's do it, Coach."`,
                 action: () => {
@@ -5992,7 +5992,7 @@ export default function App() {
                   );
                   setSquadHarmony(98);
                   setNewsFeed((prev) => [
-                    `ðŸ— UNITY DINNER: Super Eagles host viral bonding gala; squad chemistry at all-time high!`,
+                    `🍗 UNITY DINNER: Super Eagles host viral bonding gala; squad chemistry at all-time high!`,
                     ...prev.slice(0, 4),
                   ]);
                 },
@@ -6083,12 +6083,12 @@ export default function App() {
 
     if (roll < rivalRisk) {
       newStatus = 'COMMITTED_RIVAL';
-      newsUpdate = `ðŸš¨ BREAKING: ${prospect.name} accepts senior call-up for ${prospect.rivalNation}! Nigeria recruitment permanently closed.`;
+      newsUpdate = `🚨 BREAKING: ${prospect.name} accepts senior call-up for ${prospect.rivalNation}! Nigeria recruitment permanently closed.`;
       gameAudio.playErrorBuzz();
     } else {
       ovrGain = Math.random() < 0.6 ? 1 : 2;
       newStatus = 'STALLED';
-      newsUpdate = `âš½ RECONVENING: ${prospect.name} scores on club duty (+${ovrGain} OVR form)! Now rated ${
+      newsUpdate = `⚽ RECONVENING: ${prospect.name} scores on club duty (+${ovrGain} OVR form)! Now rated ${
         prospect.ovr + ovrGain
       }. Talks pushed by 1 week.`;
       gameAudio.playPowerupChime();
@@ -6163,7 +6163,7 @@ export default function App() {
     );
     if (newlyWithdrawn.length > 0) {
       setNewsFeed((prev) => [
-        `ðŸš« NATIONAL TEAM WITHDRAWAL: ${newlyWithdrawn
+        `🚫 NATIONAL TEAM WITHDRAWAL: ${newlyWithdrawn
           .map((p) => p.name)
           .join(', ')} has grown unhappy for too long and is now unselectable.`,
         ...prev.slice(0, 5),
@@ -6329,9 +6329,9 @@ export default function App() {
         };
       case 'pr_us_demarzi':
         return {
-          role: 'AS Roma Goalkeeper (Standby Recruit â€¢ 0 Caps)',
+          role: 'AS Roma Goalkeeper (Standby Recruit • 0 Caps)',
           filmAnalysis: 'Agile 19-year-old Italian-American goalkeeper at AS Roma with razor-sharp reaction saves, solid command of the box, and reliable distribution.',
-          tacticalPitch: 'Recruited to squad on Standby with 0 caps. Active country-switch defection eligibility to Italy ðŸ‡®ðŸ‡¹ until capped in friendlies!',
+          tacticalPitch: 'Recruited to squad on Standby with 0 caps. Active country-switch defection eligibility to Italy 🇮🇹 until capped in friendlies!',
           preferredRole: 'Emerging Olympic Goalkeeper',
         };
       case 'pr_us_prescott':
@@ -6481,7 +6481,7 @@ export default function App() {
     if (currentDate >= RECRUITMENT_CUTOFF_DATE) {
       gameAudio.playErrorBuzz();
       setNewsFeed((previous) => [
-        `ðŸ“… The recruitment window closed on June 30. ${prospect.name} can no longer be recruited this campaign.`,
+        `📅 The recruitment window closed on June 30. ${prospect.name} can no longer be recruited this campaign.`,
         ...previous.slice(0, 3),
       ]);
       setActiveTab('OFFICE');
@@ -6521,7 +6521,7 @@ export default function App() {
     if (isRapidRepeat) {
       biddingWarIntro = `\"Coach, you just spoke with us earlier this week! Unless ${fedName} has shown new results on the pitch or you have an updated proposal, repeating yourself won't change our minds.\"`;
     } else if (prospect.id === 'pr_chukwuemeka') {
-      biddingWarIntro = `\"Coach, what are you willing to offer me? I have other federations knocking on my door. The Austrian Ã–FB wants me for EURO qualifiers, and England FA is actively pushing my senior debut!\"`;
+      biddingWarIntro = `\"Coach, what are you willing to offer me? I have other federations knocking on my door. The Austrian ÖFB wants me for EURO qualifiers, and England FA is actively pushing my senior debut!\"`;
     } else if (prospect.id === 'pr_tomori') {
       biddingWarIntro = `\"Coach, Canada Soccer has presented a starting talisman role for the 2026 World Cup, and England remains in regular contact. What are you willing to put on the table for Nigeria?\"`;
     } else if (prospect.id === 'pr_us_nozawa') {
@@ -6604,7 +6604,7 @@ export default function App() {
     if (executionDate >= RECRUITMENT_CUTOFF_DATE) {
       gameAudio.playErrorBuzz();
       setNewsFeed((previous) => [
-        `ðŸ“… ${prospect.name} could not be signed because the recruitment window closed on June 30.`,
+        `📅 ${prospect.name} could not be signed because the recruitment window closed on June 30.`,
         ...previous.slice(0, 3),
       ]);
       setActiveProspect(null);
@@ -6659,7 +6659,7 @@ export default function App() {
       ...previous,
     ]);
 
-    const celebrationNews = `ðŸŒŸ HISTORIC SIGNING: ${signedProspect.name} commits to ${currentFederation === 'USA' ? 'the United States' : 'Nigeria'} (0/3 Caps)! Needs 3 international appearances to achieve permanent FIFA Cap-Lock!`;
+    const celebrationNews = `🌟 HISTORIC SIGNING: ${signedProspect.name} commits to ${currentFederation === 'USA' ? 'the United States' : 'Nigeria'} (0/3 Caps)! Needs 3 international appearances to achieve permanent FIFA Cap-Lock!`;
     setNewsFeed((prev) => [celebrationNews, ...prev.slice(0, 4)]);
 
     // Update meeting history
@@ -6750,7 +6750,7 @@ export default function App() {
           ),
         );
         setNewsFeed((prev) => [
-          `âŒ NEGOTIATIONS COLLAPSED: Talks with ${activeProspect.name} broke down! Agent cited lack of tactical seriousness.`,
+          `❌ NEGOTIATIONS COLLAPSED: Talks with ${activeProspect.name} broke down! Agent cited lack of tactical seriousness.`,
           ...prev.slice(0, 4),
         ]);
         setTimeout(() => {
@@ -6881,7 +6881,7 @@ export default function App() {
       if (p1.injuryWeeks && p1.injuryWeeks > 0 && !startingSquad.some((p) => p.id === p1.id)) {
         gameAudio.playErrorBuzz();
         setNewsFeed((prev) => [
-          `ðŸš‘ MEDICAL RESTRICTION: ${p1.name} cannot start! Sidelined with ${p1.injuryName || 'injury'} for ${p1.injuryWeeks} match(es). Rotate squad!`,
+          `🚑 MEDICAL RESTRICTION: ${p1.name} cannot start! Sidelined with ${p1.injuryName || 'injury'} for ${p1.injuryWeeks} match(es). Rotate squad!`,
           ...prev.slice(0, 4),
         ]);
         setSelectedSquadPlayerId(null);
@@ -6890,7 +6890,7 @@ export default function App() {
       if (p2.injuryWeeks && p2.injuryWeeks > 0 && !startingSquad.some((p) => p.id === p2.id)) {
         gameAudio.playErrorBuzz();
         setNewsFeed((prev) => [
-          `ðŸš‘ MEDICAL RESTRICTION: ${p2.name} cannot start! Sidelined with ${p2.injuryName || 'injury'} for ${p2.injuryWeeks} match(es). Rotate squad!`,
+          `🚑 MEDICAL RESTRICTION: ${p2.name} cannot start! Sidelined with ${p2.injuryName || 'injury'} for ${p2.injuryWeeks} match(es). Rotate squad!`,
           ...prev.slice(0, 4),
         ]);
         setSelectedSquadPlayerId(null);
@@ -6946,9 +6946,9 @@ export default function App() {
       const defectionAlert = !activePlayer.isCapLocked && activePlayer.caps < 3;
 
       setNewsFeed((prev) => [
-        `âš ï¸ 26-MAN ADJUSTMENT: ${standbyPlayer.name} promoted to 26; ${activePlayer.name} moved to Standby Cut-List!${
+        `⚠️ 26-MAN ADJUSTMENT: ${standbyPlayer.name} promoted to 26; ${activePlayer.name} moved to Standby Cut-List!${
           feathersRuffled ? ' Feathers ruffled (-15 Morale)!' : ''
-        }${defectionAlert ? ' ðŸš¨ Acute defection risk (<3 Caps)!' : ''}`,
+        }${defectionAlert ? ' 🚨 Acute defection risk (<3 Caps)!' : ''}`,
         ...prev.slice(0, 4),
       ]);
 
@@ -7109,9 +7109,9 @@ export default function App() {
     const defectionAlert = !player.isCapLocked && player.caps < 3;
 
     setNewsFeed((prev) => [
-      `âš ï¸ 26-MAN CUT: ${player.name} moved to Standby Cut-List!${
+      `⚠️ 26-MAN CUT: ${player.name} moved to Standby Cut-List!${
         feathersRuffled ? ' Feathers ruffled (-15 Morale)!' : ''
-      }${defectionAlert ? ' ðŸš¨ Defection risk surged (<3 Caps)!' : ''}`,
+      }${defectionAlert ? ' 🚨 Defection risk surged (<3 Caps)!' : ''}`,
       ...prev.slice(0, 4),
     ]);
 
@@ -7143,7 +7143,7 @@ export default function App() {
         {...player, assignedSlot: 'RESERVE', morale: 90},
       ]);
       setNewsFeed((prev) => [
-        `âœ… 26-MAN SQUAD PROMOTION: ${player.name} registered into tournament roster!`,
+        `✅ 26-MAN SQUAD PROMOTION: ${player.name} registered into tournament roster!`,
         ...prev.slice(0, 4),
       ]);
       return;
@@ -7174,7 +7174,7 @@ export default function App() {
     );
 
     setNewsFeed((prev) => [
-      `ðŸ“‹ 26-MAN ADJUSTMENT: ${player.name} promoted to tournament squad; ${demoted.name} moved to Standby Cut-List (26/26 limit maintained).`,
+      `📋 26-MAN ADJUSTMENT: ${player.name} promoted to tournament squad; ${demoted.name} moved to Standby Cut-List (26/26 limit maintained).`,
       ...prev.slice(0, 4),
     ]);
   };
@@ -7257,7 +7257,7 @@ export default function App() {
           events.push({
             minute: Math.floor(Math.random() * 45 + 30),
             type: 'CARD',
-            description: `ðŸš‘ INJURY: ${p.name} pulls up clutching his leg! Sidelined with ${type}.`,
+            description: `🚑 INJURY: ${p.name} pulls up clutching his leg! Sidelined with ${type}.`,
           });
         }
       }
@@ -7276,7 +7276,7 @@ export default function App() {
         events.push({
           minute,
           type: 'GOAL',
-          description: `âš½ GOAL ${currentFederation === 'USA' ? 'USA' : 'NIGERIA'}! ${scorer.name} strikes with authority!${
+          description: `⚽ GOAL ${currentFederation === 'USA' ? 'USA' : 'NIGERIA'}! ${scorer.name} strikes with authority!${
             assister ? ` Assisted by ${assister.name}.` : ''
           }`,
           scorer: scorer.name,
@@ -7299,8 +7299,8 @@ export default function App() {
           minute,
           type: 'OPP_GOAL',
           description: isDualScorer
-            ? `ðŸš¨ GOAL ${opponent.name}! ${oppScorer} (unrecruited dual-national suiting up against ${currentFederation === 'USA' ? 'USA' : 'Nigeria'}) fires past ${gk.name}!`
-            : `ðŸš¨ GOAL ${opponent.name}! ${oppScorer} breaks through the defense to beat ${gk.name}!`,
+            ? `🚨 GOAL ${opponent.name}! ${oppScorer} (unrecruited dual-national suiting up against ${currentFederation === 'USA' ? 'USA' : 'Nigeria'}) fires past ${gk.name}!`
+            : `🚨 GOAL ${opponent.name}! ${oppScorer} breaks through the defense to beat ${gk.name}!`,
           scorer: oppScorer,
         });
       }
@@ -7314,7 +7314,7 @@ export default function App() {
         events.push({
           minute: 41,
           type: 'SAVE',
-          description: `ðŸ§¤ WORLD-CLASS SAVE: Noah Atubolu (starting in goal for Germany) leaps across the woodwork to tip a vicious curling strike over the crossbar!`,
+          description: `🧤 WORLD-CLASS SAVE: Noah Atubolu (starting in goal for Germany) leaps across the woodwork to tip a vicious curling strike over the crossbar!`,
         });
       }
 
@@ -7323,7 +7323,7 @@ export default function App() {
         events.push({
           minute: 34,
           type: 'SAVE',
-          description: `ðŸ§¤ SPECTACULAR SAVE: ${gk.name} dives acrobatically to tip a fierce blast away!`,
+          description: `🧤 SPECTACULAR SAVE: ${gk.name} dives acrobatically to tip a fierce blast away!`,
         });
       }
       if (defenders.length > 0) {
@@ -7331,7 +7331,7 @@ export default function App() {
         events.push({
           minute: 68,
           type: 'TACKLE',
-          description: `ðŸ›¡ï¸ CRUNCHING TACKLE: ${def.name} wins a decisive tackle inside the 18-yard box!`,
+          description: `🛡️ CRUNCHING TACKLE: ${def.name} wins a decisive tackle inside the 18-yard box!`,
         });
       }
       if (midfielders.length > 0) {
@@ -7339,7 +7339,7 @@ export default function App() {
         events.push({
           minute: 55,
           type: 'CHANCE',
-          description: `âš¡ THREAT: ${mid.name} dictates play from deep and unleashes a curling rocket!`,
+          description: `⚡ THREAT: ${mid.name} dictates play from deep and unleashes a curling rocket!`,
         });
       }
 
@@ -7759,30 +7759,30 @@ export default function App() {
     setPlayedFixtureIds(nextPlayedFixtureIds);
     setPlayedFixtureResults((previous) => ({
       ...previous,
-      [completedFixtureId]: `${fullMatchResult.homeGoals}â€“${fullMatchResult.awayGoals}`,
+      [completedFixtureId]: `${fullMatchResult.homeGoals}–${fullMatchResult.awayGoals}`,
     }));
 
     const fedLabel = currentFederation === 'USA' ? 'USA' : 'Nigeria';
     const fedTeamName = currentFederation === 'USA' ? 'Team USA' : 'Super Eagles';
-    const summaryNews = `ðŸŸï¸ FRIENDLY RESULT: ${fedLabel} ${fullMatchResult.homeGoals} - ${
+    const summaryNews = `🏟️ FRIENDLY RESULT: ${fedLabel} ${fullMatchResult.homeGoals} - ${
       fullMatchResult.awayGoals
     } ${fullMatchResult.opponent.name}! ${
       isWin
-        ? `ðŸ† CREDIBILITY SURGE: ${fedTeamName} triumph against ${fullMatchResult.opponent.name}! Elite dual-nationals take note of our rising international pedigree! `
+        ? `🏆 CREDIBILITY SURGE: ${fedTeamName} triumph against ${fullMatchResult.opponent.name}! Elite dual-nationals take note of our rising international pedigree! `
         : ''
     }${
       newlyCapLocked.length > 0
-        ? `ðŸ”’ 3-CAP LOCK: ${newlyCapLocked.join(', ')} officially CAP-LOCKED to ${fedLabel} forever! `
+        ? `🔒 3-CAP LOCK: ${newlyCapLocked.join(', ')} officially CAP-LOCKED to ${fedLabel} forever! `
         : ''
     }${
       developedPlayers.length > 0
-        ? `ðŸ”¥ ${developedPlayers
+        ? `🔥 ${developedPlayers
             .map((p) => `${p.name} (+${p.growth} OVR)`)
             .join(', ')} gained development ratings!`
         : 'Solid international tactical experience banked.'
     }${
       matchInjuries.length > 0
-        ? ` ðŸš‘ INJURIES: ${matchInjuries
+        ? ` 🚑 INJURIES: ${matchInjuries
             .map((inj) => `${inj.name} (${inj.type})`)
             .join(', ')}.`
         : ''
@@ -7794,7 +7794,7 @@ export default function App() {
         federation: currentFederation,
         sender: 'Technical Analyst',
         subject: `Match Report: ${fullMatchResult.opponent.name}`,
-        body: `${fedTeamName} ${fullMatchResult.homeGoals}â€“${fullMatchResult.awayGoals} ${fullMatchResult.opponent.name}. ${
+        body: `${fedTeamName} ${fullMatchResult.homeGoals}–${fullMatchResult.awayGoals} ${fullMatchResult.opponent.name}. ${
           development.length
             ? `Improved players: ${development.map((player) => `${player.name} (${player.position}, ${player.ovr} OVR)`).join(', ')}.`
             : 'No player OVR increases were recorded.'
@@ -7830,7 +7830,7 @@ export default function App() {
     );
     if (newlyWithdrawnPlayers.length > 0) {
       setNewsFeed((prev) => [
-        `ðŸš« NATIONAL TEAM WITHDRAWAL: ${newlyWithdrawnPlayers
+        `🚫 NATIONAL TEAM WITHDRAWAL: ${newlyWithdrawnPlayers
           .map((p) => p.name)
           .join(', ')} has ended their international interest after prolonged unhappiness and is now unselectable.`,
         ...prev.slice(0, 5),
@@ -8068,7 +8068,7 @@ export default function App() {
                       <Calendar size={18} className="text-yellow-300" />
                       <div>
                         <h2 className="text-sm font-black uppercase tracking-wide text-white">Campaign Calendar</h2>
-                        <p className="text-[10px] text-slate-400">Today: {formatCalendarDate(currentDate, true)} â€¢ Replies arrive after one day</p>
+                        <p className="text-[10px] text-slate-400">Today: {formatCalendarDate(currentDate, true)} • Replies arrive after one day</p>
                       </div>
                     </div>
                     <button
@@ -8083,7 +8083,7 @@ export default function App() {
                       }}
                       disabled={isCalendarSimulating}
                       className="min-h-[48px] min-w-36 rounded-xl border border-yellow-200 bg-yellow-400 px-4 py-2 text-xs font-black uppercase tracking-wide text-slate-950 shadow-lg transition-all hover:bg-yellow-300 disabled:opacity-70">
-                      {todayFixture ? 'Play Match' : isCalendarSimulating ? 'Simulatingâ€¦' : 'Advance'}
+                      {todayFixture ? 'Play Match' : isCalendarSimulating ? 'Simulating…' : 'Advance'}
                     </button>
                   </div>
                   <div className="overflow-hidden">
@@ -8402,7 +8402,7 @@ export default function App() {
                       {developmentHighlights.map((player) => (
                         <div key={player.id} className="flex items-center justify-between rounded-lg bg-black/30 px-3 py-2">
                           <span className="truncate text-[11px] font-bold text-white">{player.name}</span>
-                          <span className="ml-3 shrink-0 text-[10px] font-black text-yellow-300">{player.position} Â· {player.ovr} OVR</span>
+                          <span className="ml-3 shrink-0 text-[10px] font-black text-yellow-300">{player.position} · {player.ovr} OVR</span>
                         </div>
                       ))}
                     </div>
@@ -8418,7 +8418,7 @@ export default function App() {
                   <h2 className="text-xs font-black uppercase tracking-wide text-white">Federation Expectation</h2>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] leading-relaxed text-slate-300">
-                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Campaign objective:</strong> Build the {currentFederation === 'USA' ? 'Olympic U-23' : 'Super Eagles'} squad to {targetRating}+ OVR and meet the federationâ€™s tournament standard.</div>
+                  <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Campaign objective:</strong> Build the {currentFederation === 'USA' ? 'Olympic U-23' : 'Super Eagles'} squad to {targetRating}+ OVR and meet the federation’s tournament standard.</div>
                   <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Recruitment:</strong> Scout and recruit dual nationals through June. Recruitment closes on July 1; players may still leave afterward.</div>
                   <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Correspondence:</strong> Choose a prepared email reply. The other side responds after one calendar day, and open emails must be addressed before advancing or playing.</div>
                   <div className="rounded-lg bg-black/30 p-3"><strong className="text-white">Fixtures:</strong> Play every scheduled opponent from July. Match days are three or four days apart; use the Calendar to advance between them.</div>
@@ -8516,7 +8516,7 @@ export default function App() {
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-300">
                         <span>
                           {isPoolLocked
-                            ? 'Registration closed July 1 Â· View only'
+                            ? 'Registration closed July 1 · View only'
                             : 'Select one squad player and one pool player to make a swap'}
                         </span>
                         <span className={`font-black uppercase ${standbyPoolDirty ? 'text-amber-300' : isPoolLocked ? 'text-slate-400' : 'text-red-300'}`}>
@@ -8568,7 +8568,7 @@ export default function App() {
                             </div>
                             <div className="pool-player-identity">
                               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-600">
-                                {formatPositionName(poolPreviewPlayer.position)} Â· Age {poolPreviewPlayer.age}
+                                {formatPositionName(poolPreviewPlayer.position)} · Age {poolPreviewPlayer.age}
                               </div>
                               <h3 className="mt-1 truncate text-base font-bold leading-tight">
                                 {poolPreviewPlayer.name}
@@ -8703,7 +8703,7 @@ export default function App() {
                                     <span className="truncate text-[10px] font-black text-white">{player?.name || thread.subject}</span>
                                     <span className="shrink-0 text-[8px] font-black uppercase text-yellow-300">{thread.status === 'OPEN' ? 'Reply needed' : thread.status === 'WAITING' ? `Reply ${formatCalendarDate(thread.replyDueDate || currentDate)}` : 'Archived'}</span>
                                   </div>
-                                  <div className="mt-1 truncate text-[9px] text-slate-400">{thread.subject} Â· {latest?.body}</div>
+                                  <div className="mt-1 truncate text-[9px] text-slate-400">{thread.subject} · {latest?.body}</div>
                                 </button>
                               );
                             })}
@@ -8758,7 +8758,7 @@ export default function App() {
                         <div>
                           <h3 className="text-xs font-black uppercase tracking-wide text-white">Standby Pool</h3>
                           <p className="mt-1 text-[10px] text-slate-400">
-                            {isPoolLocked ? `${standbySquad.length} players Â· view only after July 1` : `${standbySquad.length} players Â· swap before July 1`}
+                            {isPoolLocked ? `${standbySquad.length} players · view only after July 1` : `${standbySquad.length} players · swap before July 1`}
                           </p>
                         </div>
                         <button
@@ -8916,7 +8916,7 @@ export default function App() {
                               category: 'CLUB_TEAMMATE_LEVERAGE',
                               coachSpeech: `Your club teammate ${clubTeammate.name} is already in our camp and has spoken warmly about this project. You would have a familiar face here.`,
                               prospectReaction: `${clubTeammate.name} has told me about the camp. That makes joining feel much more natural.`,
-                              agentReaction: 'A trusted teammateâ€™s recommendation makes a real difference.',
+                              agentReaction: 'A trusted teammate’s recommendation makes a real difference.',
                               interestDelta: isElite ? 22 : 26,
                               patienceDelta: 20,
                             },
@@ -9002,7 +9002,7 @@ export default function App() {
                     <div className="flex-1 overflow-y-auto">
                       {campaignThreads.length === 0 && campaignSystemEmails.length === 0 ? (
                         <div className="p-5 text-xs text-slate-400 leading-relaxed">
-                          Your inbox is quiet. Start a conversation from Scouting to receive an agentâ€™s proposal here.
+                          Your inbox is quiet. Start a conversation from Scouting to receive an agent’s proposal here.
                           <button
                             onClick={() => setActiveTab('SCOUTING')}
                             className={`mt-3 min-h-[40px] w-full rounded-lg border px-3 text-xs font-black ${currentFederation === 'USA' ? 'border-blue-700 bg-blue-950 text-blue-200' : 'border-emerald-700 bg-emerald-950 text-emerald-200'}`}>
@@ -9108,7 +9108,7 @@ export default function App() {
                         {selectedCampEmail.dilemma && selectedCampEmail.dilemmaResolved && selectedCampEmail.resolution && (
                           <div className="mt-5 space-y-3 border-t border-white/10 pt-4">
                             <div className="rounded-lg border border-emerald-600/70 bg-emerald-950/60 p-3">
-                              <div className="text-[9px] font-black uppercase tracking-wide text-emerald-300">Your reply Â· {selectedCampEmail.resolution.choiceTitle}</div>
+                              <div className="text-[9px] font-black uppercase tracking-wide text-emerald-300">Your reply · {selectedCampEmail.resolution.choiceTitle}</div>
                               <p className="mt-2 text-xs leading-relaxed text-white">{selectedCampEmail.resolution.coachReply}</p>
                             </div>
                             {selectedCampEmail.resolutionPending ? (
@@ -9117,7 +9117,7 @@ export default function App() {
                               </div>
                             ) : (
                               <div className="rounded-lg border border-blue-700/70 bg-blue-950/50 p-3">
-                                <div className="text-[9px] font-black uppercase tracking-wide text-blue-300">Player response Â· {selectedCampEmail.sender}</div>
+                                <div className="text-[9px] font-black uppercase tracking-wide text-blue-300">Player response · {selectedCampEmail.sender}</div>
                                 <p className="mt-2 text-xs leading-relaxed text-slate-100">{selectedCampEmail.resolution.playerReaction}</p>
                               </div>
                             )}
@@ -9150,7 +9150,7 @@ export default function App() {
                               />
                             </div>
                             <div className="mt-1 text-[10px] text-slate-300">
-                              Age {threadProspect.age} <span className="text-slate-500">â€¢</span> {threadProspect.position} <span className="text-slate-500">â€¢</span> {threadProspect.club}
+                              Age {threadProspect.age} <span className="text-slate-500">•</span> {threadProspect.position} <span className="text-slate-500">•</span> {threadProspect.club}
                             </div>
                             <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] font-mono">
                               <span className="text-yellow-300">Interest {thread.interest}%</span>
@@ -9199,7 +9199,7 @@ export default function App() {
                           <div className={`p-3 border-t ${currentFederation === 'USA' ? 'border-blue-900/70' : 'border-emerald-900/70'}`}>
                             <div className="flex items-center justify-between gap-2 mb-2">
                               <div className="text-[10px] font-black uppercase tracking-wide text-white">
-                                Choose a reply <span className="text-slate-500">â€¢ Round {negotiationPhase} of 3</span>
+                                Choose a reply <span className="text-slate-500">• Round {negotiationPhase} of 3</span>
                               </div>
                               <span className="text-[9px] font-mono text-slate-400">Select a draft, then send</span>
                             </div>
@@ -9234,7 +9234,7 @@ export default function App() {
                         {thread.status === 'OPEN' && negotiationPhase === 3 && (
                           <div className={`p-3 border-t ${currentFederation === 'USA' ? 'border-blue-900/70' : 'border-emerald-900/70'}`}>
                             <div className="mb-2 flex items-center justify-between gap-2">
-                              <div className="text-[10px] font-black uppercase tracking-wide text-white">Final email â€¢ Confirm the decision</div>
+                              <div className="text-[10px] font-black uppercase tracking-wide text-white">Final email • Confirm the decision</div>
                               <span className="text-[9px] font-mono text-yellow-300">Interest threshold {signingThreshold}%</span>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -9243,13 +9243,13 @@ export default function App() {
                                   if (isSigningReady) {
                                     appendFinalEmail(
                                       `We are ready to make this official. Commit to ${currentFederation === 'USA' ? 'Team USA' : 'Nigeria'} and the role we discussed.`,
-                                      `Iâ€™m ready. Letâ€™s make it official.`,
+                                      `I’m ready. Let’s make it official.`,
                                       'SIGN',
                                     );
                                   } else {
                                     const resistance = isElite
                                       ? `We need to see results against strong opposition before I commit. Win a friendly and we can talk again.`
-                                      : `Weâ€™re close, but my family and I arenâ€™t ready to commit today. Letâ€™s revisit after the next match.`;
+                                      : `We’re close, but my family and I aren’t ready to commit today. Let’s revisit after the next match.`;
                                     appendFinalEmail(
                                       `We would like you to commit to ${currentFederation === 'USA' ? 'Team USA' : 'Nigeria'} today.`,
                                       resistance,
@@ -9260,7 +9260,7 @@ export default function App() {
                                 className={`min-h-[44px] rounded-lg border px-3 text-left text-xs font-black ${isSigningReady ? currentFederation === 'USA' ? 'bg-blue-600 border-blue-300 text-white' : 'bg-emerald-600 border-yellow-300 text-white' : 'bg-black/30 border-white/15 text-white hover:bg-white/10'}`}>
                                 {isSigningReady ? 'Confirm commitment' : 'Ask for commitment'}
                                 <span className="block mt-1 text-[9px] font-normal opacity-80">
-                                  {isSigningReady ? 'All requirements met â€” sign now.' : 'They may defer until after a friendly.'}
+                                  {isSigningReady ? 'All requirements met — sign now.' : 'They may defer until after a friendly.'}
                                 </span>
                               </button>
                               {prospectInterest >= 55 && (
@@ -9268,7 +9268,7 @@ export default function App() {
                                   onClick={() => {
                                     appendFinalEmail(
                                       `Join our next camp on a probationary call-up. We can build trust before you make a permanent commitment.`,
-                                      `That feels like a fair next step. Iâ€™m ready to join camp.`,
+                                      `That feels like a fair next step. I’m ready to join camp.`,
                                       'SIGN',
                                     );
                                   }}
@@ -9280,8 +9280,8 @@ export default function App() {
                               <button
                                 onClick={() => {
                                   appendFinalEmail(
-                                    `Thank you for considering the project. Weâ€™ll leave the door open and stay in touch.`,
-                                    `Thank you, Coach. Weâ€™ll keep the conversation open for another time.`,
+                                    `Thank you for considering the project. We’ll leave the door open and stay in touch.`,
+                                    `Thank you, Coach. We’ll keep the conversation open for another time.`,
                                     'CLOSE',
                                   );
                                 }}
@@ -9337,7 +9337,7 @@ export default function App() {
                               ? 'bg-blue-900/90 text-blue-200 border-blue-400'
                               : 'bg-red-600 text-white border-red-300 animate-pulse'
                           }`}>
-                          ðŸ… Overage Count: {overageCount} / 3 {overageCount > 3 ? '(Exceeds Limit!)' : ''}
+                          🏅 Overage Count: {overageCount} / 3 {overageCount > 3 ? '(Exceeds Limit!)' : ''}
                         </span>
                       )}
                       {currentDate < RECRUITMENT_CUTOFF_DATE && (
@@ -9580,7 +9580,7 @@ export default function App() {
                             className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${
                               hasBenchGK ? (currentFederation === 'USA' ? 'bg-blue-950 text-blue-300' : 'bg-emerald-950 text-emerald-300') : 'bg-red-700 text-white animate-pulse'
                             }`}>
-                            {hasBenchGK ? 'ðŸ§¤ GK Ready' : 'âš ï¸ No Backup GK!'}
+                            {hasBenchGK ? '🧤 GK Ready' : '⚠️ No Backup GK!'}
                           </span>
                         );
                       })()}
@@ -9777,7 +9777,7 @@ export default function App() {
                                   {defectionRisk && (
                                     <div className="mt-1 bg-red-900/90 border border-yellow-400/80 p-1.5 rounded text-[10px] text-yellow-200 font-bold flex items-center gap-1 animate-pulse">
                                       <AlertTriangle size={12} className="text-yellow-400 shrink-0" />
-                                      <span>ðŸš¨ Defection Threat ({p.caps}/3 Caps)! Left off 26!</span>
+                                      <span>🚨 Defection Threat ({p.caps}/3 Caps)! Left off 26!</span>
                                     </div>
                                   )}
                                 </>
@@ -9969,7 +9969,7 @@ export default function App() {
                             </span>
                             {isElite && (
                               <span className="text-[9px] font-black bg-yellow-400 text-black px-1.5 py-0.5 rounded uppercase">
-                                â­ Elite Target
+                                ⭐ Elite Target
                               </span>
                             )}
                           </div>
@@ -10155,11 +10155,11 @@ export default function App() {
                         <Calendar size={17} className="text-yellow-300" />
                         <div>
                           <div className="text-xs font-black uppercase tracking-wide text-white">
-                            {todayFixture ? `Match day â€¢ ${todayFixture.opponent.name}` : 'No fixture today'}
+                            {todayFixture ? `Match day • ${todayFixture.opponent.name}` : 'No fixture today'}
                           </div>
                           <div className="text-[10px] text-slate-400">
                             {todayFixture
-                              ? `${formatCalendarDate(currentDate, true)} â€¢ opponent locked by the campaign schedule`
+                              ? `${formatCalendarDate(currentDate, true)} • opponent locked by the campaign schedule`
                               : nextFixture
                                 ? `Advance from Central for ${formatCalendarDate(nextFixture.date)} vs ${nextFixture.opponent.name}`
                                 : 'Every scheduled fixture has been completed.'}
@@ -10179,7 +10179,7 @@ export default function App() {
                             </div>
                             <div className="mt-1 text-[8px] font-mono text-slate-400">
                               {formatCalendarDate(fixture.date)}
-                              {played ? ` Â· FT ${playedFixtureResults[fixture.id] || 'Played'}` : ''}
+                              {played ? ` · FT ${playedFixtureResults[fixture.id] || 'Played'}` : ''}
                             </div>
                           </div>
                         );
@@ -10251,7 +10251,7 @@ export default function App() {
                               {hasPoached && (
                                 <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-200 bg-blue-950/80 border-blue-700/60' : 'text-emerald-300 bg-emerald-950/70 border-emerald-700/60'} p-1.5 rounded-lg border mt-1.5 leading-tight`}>
                                   <span className="font-bold text-white block mb-1">
-                                    ðŸŸ¢ Poached by {currentFederation === 'USA' ? 'USA' : 'Nigeria'} (-OVR):
+                                    🟢 Poached by {currentFederation === 'USA' ? 'USA' : 'Nigeria'} (-OVR):
                                   </span>
                                   <div className="flex flex-wrap gap-1">
                                     {profile.poached.map((p) => {
@@ -10273,7 +10273,7 @@ export default function App() {
                               {hasRivalDuals && (
                                 <div className="text-[9px] text-amber-200 bg-red-950/60 p-1.5 rounded-lg border border-red-700/50 mt-1.5 leading-tight">
                                   <span className="font-bold text-red-300 block mb-1">
-                                    âš”ï¸ Suiting Up vs {currentFederation === 'USA' ? 'USA' : 'Nigeria'}:
+                                    ⚔️ Suiting Up vs {currentFederation === 'USA' ? 'USA' : 'Nigeria'}:
                                   </span>
                                   <div className="flex flex-wrap gap-1">
                                     {profile.activeForRival.map((p) => (
@@ -10476,7 +10476,7 @@ export default function App() {
                           Math.min(90, 50 + Math.sin(liveMinute * 0.4) * 35),
                         )}%`,
                       }}>
-                      âš½
+                      ⚽
                     </div>
 
                     <div className="z-10 flex flex-col items-center">
@@ -10493,7 +10493,7 @@ export default function App() {
                         {startingSquad
                           .filter((p) => ['CM', 'CDM'].includes(p.position))
                           .map((p) => p.name.split(' ').slice(-1)[0])
-                          .join(' â€¢ ') || 'Midfield'}
+                          .join(' • ') || 'Midfield'}
                       </span>
                     </div>
                     <div className="z-10 flex flex-col items-center">
@@ -10502,7 +10502,7 @@ export default function App() {
                         {startingSquad
                           .filter((p) => ['ST', 'LW', 'RW'].includes(p.position))
                           .map((p) => p.name.split(' ').slice(-1)[0])
-                          .join(' â€¢ ') || 'Attackers'}
+                          .join(' • ') || 'Attackers'}
                       </span>
                     </div>
                   </div>
@@ -10720,7 +10720,7 @@ export default function App() {
                                   {p.name}
                                 </div>
                                 <div className="text-[10px] text-emerald-300">
-                                  {p.position} â€¢ Rating {p.rating.toFixed(1)}
+                                  {p.position} • Rating {p.rating.toFixed(1)}
                                 </div>
                               </div>
                               <div className="flex items-center gap-1.5">
@@ -10787,7 +10787,7 @@ export default function App() {
                             )}
                             {p.isMOTM && (
                               <span className="bg-yellow-500 text-black font-black px-1 rounded">
-                                â­ MOTM
+                                ⭐ MOTM
                               </span>
                             )}
                           </div>
@@ -10853,7 +10853,7 @@ export default function App() {
                 <div className="relative z-10 flex items-start justify-between gap-3 bg-black/70 text-white px-4 py-3 border-b border-white/15">
                   <div>
                     <div className="text-[10px] font-black uppercase tracking-[0.2em] text-yellow-300">
-                      Player Bio Â· {formatPositionName(bioPlayer.position)}
+                      Player Bio · {formatPositionName(bioPlayer.position)}
                     </div>
                     <div className="text-lg md:text-xl font-black leading-tight">
                       {bioPlayer.name}
@@ -10895,7 +10895,7 @@ export default function App() {
                         ['Position', formatPositionName(bioPlayer.position)],
                         ['Age', `${bioPlayer.age}`],
                         ['Club', bioPlayer.club],
-                        ['Squad Role', bioPlayer.assignedSlot || 'â€”'],
+                        ['Squad Role', bioPlayer.assignedSlot || '—'],
                         ['Jersey', `#${bioPlayer.jerseyNumber}`],
                         [
                           'Other Positions',
@@ -10905,12 +10905,12 @@ export default function App() {
                                 .join(', ')
                             : 'None listed',
                         ],
-                        ['Caps', `${bioPlayer.caps}${bioPlayer.isCapLocked ? ' Â· Locked' : ''}`],
+                        ['Caps', `${bioPlayer.caps}${bioPlayer.isCapLocked ? ' · Locked' : ''}`],
                         [
                           'Connected Countries',
                           connectedCountries.length
                             ? connectedCountries.join(' / ')
-                            : bioPlayer.dualNations || 'â€”',
+                            : bioPlayer.dualNations || '—',
                         ],
                       ].map(([label, value]) => (
                         <div
@@ -10941,7 +10941,7 @@ export default function App() {
                     )}
                     {bioPlayer.isNationalityWithdrawn && (
                       <span className="text-[10px] font-black text-red-200 bg-red-950/80 border border-red-500/70 px-2 py-0.5 rounded-full">
-                        National Team Withdrawn Â· Unselectable
+                        National Team Withdrawn · Unselectable
                       </span>
                     )}
                   </div>
@@ -10989,10 +10989,10 @@ export default function App() {
 
                   <div className="mt-3 flex items-center justify-between gap-3">
                     <div className="text-[10px] text-slate-300">
-                      OVR {bioPlayer.ovr} Â· POT {bioPlayer.potential} Â· Fitness{' '}
+                      OVR {bioPlayer.ovr} · POT {bioPlayer.potential} · Fitness{' '}
                       {bioPlayer.fitness}%
                       {bioPlayer.injuryWeeks
-                        ? ` Â· Out ${bioPlayer.injuryWeeks} week(s)`
+                        ? ` · Out ${bioPlayer.injuryWeeks} week(s)`
                         : ''}
                     </div>
                     <button
@@ -11251,7 +11251,7 @@ export default function App() {
                   <span className={`text-xs ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono`}>({activeProspect.club})</span>
                   {isElite && (
                     <span className="text-[10px] font-black bg-red-600 text-white px-2 py-0.5 rounded flex items-center gap-1">
-                      â­ Elite Resistance
+                      ⭐ Elite Resistance
                     </span>
                   )}
                 </div>
@@ -11394,7 +11394,7 @@ export default function App() {
                     </span>
                     <span className="text-[10px] font-mono text-slate-300">
                       {prospectPatience < 35
-                        ? 'âš ï¸ Critical Breakdown Risk!'
+                        ? '⚠️ Critical Breakdown Risk!'
                         : 'Engaged & Listening'}
                     </span>
                   </div>
@@ -11425,8 +11425,8 @@ export default function App() {
                   </div>
                   <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>
                     {friendlyWins >= 1 || squadRating >= (currentFederation === 'USA' ? 76.0 : 81.0)
-                      ? 'âœ… High Credibility: Elite prospect open to signing'
-                      : 'âš ï¸ Elite Skeptic: Demands friendly victory to seal deal'}
+                      ? '✅ High Credibility: Elite prospect open to signing'
+                      : '⚠️ Elite Skeptic: Demands friendly victory to seal deal'}
                   </span>
                 </div>
               )}
@@ -11454,7 +11454,7 @@ export default function App() {
               {negotiationPhase === 1 && (
                 <div className="flex flex-col gap-2">
                   <div className={`text-[11px] font-black uppercase ${currentFederation === 'USA' ? 'text-blue-300' : 'text-yellow-400'} tracking-wider flex items-center justify-between`}>
-                    <span>Select Your Strategic Pitch (Choose carefully â€” no mindless button spam!):</span>
+                    <span>Select Your Strategic Pitch (Choose carefully — no mindless button spam!):</span>
                     {hasClubTeammate && (
                       <span className="text-yellow-300 text-[10px] font-bold bg-amber-950/80 border border-yellow-400/80 px-2 py-0.5 rounded-full flex items-center gap-1 animate-pulse">
                         <Sparkles size={11} className="text-yellow-400" />
@@ -11481,10 +11481,10 @@ export default function App() {
                         <div className="text-xs font-black text-yellow-300 flex items-center justify-between">
                           <span className="flex items-center gap-1.5">
                             <Sparkles size={14} className="text-yellow-400" />
-                            â­ Club Teammate Leverage: {clubTeammates[0].name} ({activeProspect.club})
+                            ⭐ Club Teammate Leverage: {clubTeammates[0].name} ({activeProspect.club})
                           </span>
                           <span className="text-[10px] text-emerald-300 font-mono font-bold bg-black/60 px-2 py-0.5 rounded border border-emerald-500">
-                            +{isElite ? 22 : 26}% INT â€¢ +20% PAT (Bypasses Skepticism!)
+                            +{isElite ? 22 : 26}% INT • +20% PAT (Bypasses Skepticism!)
                           </span>
                         </div>
                         <div className="text-[11px] text-white/95 mt-1 leading-snug font-medium">
@@ -11492,7 +11492,7 @@ export default function App() {
                         </div>
                       </div>
                       <div className="text-[9px] text-yellow-200 font-mono mt-1 flex items-center gap-1">
-                        <span>ðŸ¤ Shared Locker Room Chemistry ({activeProspect.club}) â€¢ Eases Negotiations &amp; Bypasses Skepticism</span>
+                        <span>🤝 Shared Locker Room Chemistry ({activeProspect.club}) • Eases Negotiations &amp; Bypasses Skepticism</span>
                       </div>
                     </button>
                   )}
@@ -11515,7 +11515,7 @@ export default function App() {
                         <div className="text-xs font-black text-white flex items-center justify-between">
                           <span>Tactical Homework: {profile.role}</span>
                           <span className="text-[10px] text-emerald-400 font-mono font-bold">
-                            +{isElite ? 14 : 18}% INT â€¢ +10% PAT
+                            +{isElite ? 14 : 18}% INT • +10% PAT
                           </span>
                         </div>
                         <div className="text-[11px] text-emerald-200/90 mt-1 leading-snug">
@@ -11523,7 +11523,7 @@ export default function App() {
                         </div>
                       </div>
                       <div className="text-[9px] text-yellow-300 font-mono mt-1">
-                        Tailored Position Fit â€¢ High Credibility
+                        Tailored Position Fit • High Credibility
                       </div>
                     </button>
 
@@ -11550,7 +11550,7 @@ export default function App() {
                         <div className="text-xs font-black text-white flex items-center justify-between">
                           <span>{currentFederation === 'USA' ? 'American Calling & Olympic Pride' : 'Cultural Calling & 200M Fans'}</span>
                           <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
-                            +{isElite ? 10 : 14}% INT â€¢ +5% PAT
+                            +{isElite ? 10 : 14}% INT • +5% PAT
                           </span>
                         </div>
                         <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
@@ -11568,8 +11568,8 @@ export default function App() {
                         handleSelectNegotiationChoice({
                           category: 'GLOBAL_STAGE',
                           coachSpeech: currentFederation === 'USA'
-                            ? `We are assembling a squad to bring home Olympic Gold. You won't be on the fringesâ€”you'll be our headline attacker in the tournament.`
-                            : `We are assembling a squad to conquer the 2026 World Cup. With Nigeria, you won't be on the fringesâ€”you'll be our global headline act.`,
+                            ? `We are assembling a squad to bring home Olympic Gold. You won't be on the fringes—you'll be our headline attacker in the tournament.`
+                            : `We are assembling a squad to conquer the 2026 World Cup. With Nigeria, you won't be on the fringes—you'll be our global headline act.`,
                           prospectReaction: `A guaranteed starting platform at the tournament is what every ambitious young player dreams of.`,
                           agentReaction: `A headline international tournament role dramatically enhances global transfer valuation.`,
                           interestDelta: isElite ? 9 : 13,
@@ -11581,7 +11581,7 @@ export default function App() {
                         <div className="text-xs font-black text-white flex items-center justify-between">
                           <span>{currentFederation === 'USA' ? 'Olympic Gold Showcase Headline' : '2026 World Cup Talisman Showcase'}</span>
                           <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
-                            +{isElite ? 9 : 13}% INT â€¢ 0% PAT
+                            +{isElite ? 9 : 13}% INT • 0% PAT
                           </span>
                         </div>
                         <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
@@ -11613,7 +11613,7 @@ export default function App() {
                         <div className="text-xs font-black text-white flex items-center justify-between">
                           <span>National Platform &amp; Global Visibility</span>
                           <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
-                            +{isElite ? 11 : 15}% INT â€¢ +5% PAT
+                            +{isElite ? 11 : 15}% INT • +5% PAT
                           </span>
                         </div>
                         <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
@@ -11658,10 +11658,10 @@ export default function App() {
                         <div className="text-xs font-black text-yellow-300 flex items-center justify-between">
                           <span className="flex items-center gap-1.5">
                             <Sparkles size={14} className="text-yellow-400" />
-                            â­ Club Partner Chemistry: {clubTeammates[0].name} ({activeProspect.club})
+                            ⭐ Club Partner Chemistry: {clubTeammates[0].name} ({activeProspect.club})
                           </span>
                           <span className="text-[10px] text-emerald-300 font-mono font-bold bg-black/60 px-2 py-0.5 rounded border border-emerald-500">
-                            +{isElite ? 20 : 25}% INT â€¢ +15% PAT
+                            +{isElite ? 20 : 25}% INT • +15% PAT
                           </span>
                         </div>
                         <div className="text-[11px] text-white/95 mt-1 leading-snug font-medium">
@@ -11669,7 +11669,7 @@ export default function App() {
                         </div>
                       </div>
                       <div className="text-[9px] text-yellow-200 font-mono mt-1">
-                        ðŸ¤ Seamless Club Adaptation â€¢ High Trust Boost
+                        🤝 Seamless Club Adaptation • High Trust Boost
                       </div>
                     </button>
                   )}
@@ -11684,7 +11684,7 @@ export default function App() {
                             handleSelectNegotiationChoice({
                               category: 'HONEST_ROSTER',
                               coachSpeech: comp.speech,
-                              prospectReaction: `I respect a manager who tells the truth. I don't want false promises or handoutsâ€”I'll earn my starting shirt on the pitch.`,
+                              prospectReaction: `I respect a manager who tells the truth. I don't want false promises or handouts—I'll earn my starting shirt on the pitch.`,
                               agentReaction: `Honesty is rare in modern football. We respect that you refuse to make cheap false promises.`,
                               interestDelta: isElite ? 12 : 16,
                               patienceDelta: 15,
@@ -11695,7 +11695,7 @@ export default function App() {
                             <div className="text-xs font-black text-white flex items-center justify-between">
                               <span>Honest Squad Hierarchy &amp; Merit</span>
                               <span className="text-[10px] text-emerald-400 font-mono font-bold">
-                                +{isElite ? 12 : 16}% INT â€¢ +15% PAT
+                                +{isElite ? 12 : 16}% INT • +15% PAT
                               </span>
                             </div>
                             <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
@@ -11703,7 +11703,7 @@ export default function App() {
                             </div>
                           </div>
                           <div className="text-[9px] text-yellow-300 font-mono mt-1">
-                            High Integrity â€¢ Boosts Player Respect
+                            High Integrity • Boosts Player Respect
                           </div>
                         </button>
                       );
@@ -11725,9 +11725,9 @@ export default function App() {
                         className="min-h-[48px] p-3 rounded-xl border text-left bg-red-950/60 hover:bg-red-900/80 border-red-700/80 hover:border-red-400 transition-all flex flex-col justify-between active:scale-95">
                         <div>
                           <div className="text-xs font-black text-red-200 flex items-center justify-between">
-                            <span>âš ï¸ Strip Kit #{activeProspect.preferredJersey} from {kitOwner}!</span>
+                            <span>⚠️ Strip Kit #{activeProspect.preferredJersey} from {kitOwner}!</span>
                             <span className="text-[10px] text-red-400 font-mono font-bold">
-                              -8% INT â€¢ -25% PAT âš ï¸
+                              -8% INT • -25% PAT ⚠️
                             </span>
                           </div>
                           <div className="text-[11px] text-red-300/80 mt-1 leading-snug">
@@ -11755,7 +11755,7 @@ export default function App() {
                           <div className="text-xs font-black text-white flex items-center justify-between">
                             <span>Award Prestige Kit #{activeProspect.preferredJersey}</span>
                             <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
-                              +{isElite ? 15 : 20}% INT â€¢ +5% PAT
+                              +{isElite ? 15 : 20}% INT • +5% PAT
                             </span>
                           </div>
                           <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
@@ -11763,7 +11763,7 @@ export default function App() {
                           </div>
                         </div>
                         <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-yellow-300'} font-mono mt-1`}>
-                          Prestige Lever â€¢ Unlocks High Appeal
+                          Prestige Lever • Unlocks High Appeal
                         </div>
                       </button>
                     )}
@@ -11785,7 +11785,7 @@ export default function App() {
                         <div className="text-xs font-black text-white flex items-center justify-between">
                           <span>Contractual 26-Man Roster Guarantee</span>
                           <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
-                            +{isElite ? 12 : 17}% INT â€¢ 0% PAT
+                            +{isElite ? 12 : 17}% INT • 0% PAT
                           </span>
                         </div>
                         <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
@@ -11814,7 +11814,7 @@ export default function App() {
                         <div className="text-xs font-black text-white flex items-center justify-between">
                           <span>VIP Logistics &amp; Sports Science</span>
                           <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono font-bold`}>
-                            +14% INT â€¢ +10% PAT
+                            +14% INT • +10% PAT
                           </span>
                         </div>
                         <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-emerald-200/90'} mt-1 leading-snug`}>
@@ -11822,7 +11822,7 @@ export default function App() {
                         </div>
                       </div>
                       <div className="text-[9px] text-blue-300 font-mono mt-1">
-                        Agent Conciliation â€¢ Removes Fatigue Fears
+                        Agent Conciliation • Removes Fatigue Fears
                       </div>
                     </button>
                   </div>
@@ -11887,7 +11887,7 @@ export default function App() {
                           );
 
                           setNewsFeed((prev) => [
-                            `âš½ ELITE RESISTANCE: ${activeProspect.name} delays decision to watch ${currentFederation === 'USA' ? 'USA' : 'Nigeria'}'s friendly results! Manager must prove team quality on the pitch.`,
+                            `⚽ ELITE RESISTANCE: ${activeProspect.name} delays decision to watch ${currentFederation === 'USA' ? 'USA' : 'Nigeria'}'s friendly results! Manager must prove team quality on the pitch.`,
                             ...prev.slice(0, 4),
                           ]);
 
@@ -11909,7 +11909,7 @@ export default function App() {
                         <div className="text-xs font-black flex items-center justify-between">
                           <span>Push for Formal National Commitment</span>
                           <span className="text-[10px] font-mono font-bold">
-                            {isSigningReady ? 'âœ… READY TO SIGN!' : 'âš ï¸ Resistance Risk'}
+                            {isSigningReady ? '✅ READY TO SIGN!' : '⚠️ Resistance Risk'}
                           </span>
                         </div>
                         <div className="text-[11px] opacity-90 mt-1 leading-snug">
@@ -11935,7 +11935,7 @@ export default function App() {
                         <div className="text-xs font-black text-amber-200 flex items-center justify-between">
                           <span>Mutual Strategic Stall (Watch Next Friendly)</span>
                           <span className="text-[10px] text-amber-300 font-mono font-bold">
-                            +5% INT Banked â€¢ Advances 1 Wk
+                            +5% INT Banked • Advances 1 Wk
                           </span>
                         </div>
                         <div className="text-[11px] text-amber-200/90 mt-1 leading-snug">
@@ -11943,7 +11943,7 @@ export default function App() {
                         </div>
                       </div>
                       <div className="text-[9px] text-amber-300 font-mono mt-1">
-                        Buys Time â€¢ Preserves Harmony
+                        Buys Time • Preserves Harmony
                       </div>
                     </button>
 
@@ -11959,7 +11959,7 @@ export default function App() {
                           <div className={`text-xs font-black ${currentFederation === 'USA' ? 'text-blue-200' : 'text-teal-200'} flex items-center justify-between`}>
                             <span>Probationary Camp Call-Up (Test-Drive)</span>
                             <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-teal-300'} font-mono font-bold`}>
-                              Unlocked 0/3 Caps â€¢ In Squad
+                              Unlocked 0/3 Caps • In Squad
                             </span>
                           </div>
                           <div className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/90' : 'text-teal-200/90'} mt-1 leading-snug`}>
@@ -11998,7 +11998,7 @@ export default function App() {
                         </div>
                       </div>
                       <div className="text-[9px] text-slate-400 font-mono mt-1">
-                        Professional Exit â€¢ Zero Relationship Damage
+                        Professional Exit • Zero Relationship Damage
                       </div>
                     </button>
                   </div>
@@ -12238,7 +12238,12 @@ export default function App() {
 
           {/* Layer 6: title / branding */}
           <div className="relative z-[6] h-full w-full">
-            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[60%] max-w-[34vw] md:max-w-[30vw]">
+            <div className="absolute left-[5vw] md:left-[7vw] top-1/2 -translate-y-[68%] max-w-[34vw] md:max-w-[30vw]">
+              <img
+                src="./eagle_scout_logo.png"
+                alt="Eagle Scout official badge"
+                className="mb-4 h-[clamp(4rem,10vw,9rem)] w-auto max-w-full object-contain object-left drop-shadow-[0_10px_26px_rgba(0,0,0,0.6)]"
+              />
               <div
                 className="uppercase font-black leading-[0.84] tracking-[-0.035em] text-white drop-shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
                 style={{fontFamily: '"Rajdhani", "Arial Black", Impact, sans-serif'}}>
@@ -12691,10 +12696,19 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="mt-2 flex items-center justify-center gap-1.5 text-[28px] sm:text-[32px] leading-none text-yellow-400 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-label={`${selectedTeam.stars} out of five stars`}>
-                  {[0,1,2,3,4].map((i) => (
-                    <span key={i} className={i < selectedTeam.stars ? 'text-yellow-400' : 'text-[#53636a]'}>★</span>
-                  ))}
+                <div className="mt-2 flex items-center justify-center gap-1.5 text-[28px] sm:text-[32px] leading-none drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-label={`${selectedTeam.stars} out of five stars`}>
+                  {[0,1,2,3,4].map((i) => {
+                    const fill = Math.max(0, Math.min(1, selectedTeam.stars - i));
+                    const pct = `${fill * 100}%`;
+                    return (
+                      <span key={i} className="relative inline-block">
+                        <span className="text-[#53636a]">★</span>
+                        {fill > 0 && (
+                          <span className="absolute inset-0 overflow-hidden text-yellow-400" style={{width: pct}}>★</span>
+                        )}
+                      </span>
+                    );
+                  })}
                 </div>
 
                 <div className="mt-4 mx-auto w-full max-w-[340px] grid grid-cols-3 border border-white/15 bg-black/10">
@@ -12969,7 +12983,7 @@ export default function App() {
           </div>
           <div>
             <div className="text-xs font-black text-white flex items-center gap-1.5">
-              <span>ðŸŽ® GameSir / Xbox Controller Connected</span>
+              <span>🎮 GameSir / Xbox Controller Connected</span>
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             </div>
             <div className="text-[10px] text-emerald-300 font-mono truncate max-w-xs">

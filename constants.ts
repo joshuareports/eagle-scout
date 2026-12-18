@@ -1,9 +1,9 @@
 /**
- * Configuration for Eagle Scout (2026)
+ * Configuration for Eagle Scout (2027)
  */
 export const CONFIG = {
   title: {
-    value: 'Eagle Scout (2026)',
+    value: 'Eagle Scout (2027)',
     type: 'string',
     label: 'Game Title',
     group: 'GAME',
