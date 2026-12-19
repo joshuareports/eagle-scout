@@ -104,6 +104,33 @@ const BACKGROUND_MUSIC_PLAYLIST = Object.values(
   }),
 );
 
+function getTrackMeta(trackUrl: string): {artist: string; title: string} {
+  const raw = decodeURIComponent((trackUrl.split('/').pop() || '').replace(/\?.*$/, ''))
+    .replace(/\.(mp3|wav|ogg)$/i, '')
+    .trim();
+  // strip Vite build hash like "Name-abc123" or "Name.abc123"
+  const noHash = raw.replace(/[-_.][A-Za-z0-9_-]{6,10}$/, '').trim();
+  const file = noHash.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const byFile: Record<string, {artist: string; title: string}> = {
+    'After - Deep Diving (Official Music Video)': {artist: 'After', title: 'Deep Diving'},
+    'COWARD': {artist: 'COWARD', title: 'COWARD'},
+    'Dua Saleh - Anemic (feat. Gaidaa) [Official Visualizer]': {artist: 'Dua Saleh feat. Gaidaa', title: 'Anemic'},
+    'Grands Fonds': {artist: 'Grands Fonds', title: 'Grands Fonds'},
+    'WILLOW - The Thread (Official Visualizer)': {artist: 'WILLOW', title: 'The Thread'},
+    'WAITING ON A MIRACLE': {artist: 'Soundtrack', title: 'Waiting On A Miracle'},
+  };
+  // try exact, then case-insensitive contains
+  if (byFile[file]) return byFile[file];
+  const lower = file.toLowerCase();
+  for (const [k,v] of Object.entries(byFile)) {
+    const kk = k.toLowerCase();
+    if (lower === kk || lower.includes(kk) || kk.includes(lower)) return v;
+  }
+  const parts = file.split(' - ');
+  if (parts.length >= 2) return {artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim()};
+  return {artist: 'Soundtrack', title: file || 'Unknown Track'};
+}
+
 const COUNTRY_FLAG_IMAGE_FILES: Record<string, string> = {
   Morocco: 'morocco.png',
   Nigeria: 'nigeria.png',
@@ -1443,13 +1470,107 @@ export type FormationPosition =
   | 'LB'
   | 'CB1'
   | 'CB2'
+  | 'CB3'
   | 'RB'
+  | 'LWB'
+  | 'RWB'
   | 'CDM'
   | 'CM1'
   | 'CM2'
+  | 'LM'
+  | 'RM'
   | 'LW'
+  | 'RW'
   | 'ST'
-  | 'RW';
+  | 'ST1'
+  | 'ST2';
+
+export type FormationId = '4-3-3' | '4-4-2' | '3-5-2';
+
+export interface FormationConfig {
+  id: FormationId;
+  label: string;
+  slots: FormationPosition[];
+  rows: FormationPosition[][];
+  coords: Record<string, {x: number; y: number}>;
+  pairs: [string, string][];
+}
+
+export const FORMATIONS: Record<FormationId, FormationConfig> = {
+  '4-3-3': {
+    id: '4-3-3',
+    label: '4-3-3',
+    slots: ['GK','LB','CB1','CB2','RB','CDM','CM1','CM2','LW','ST','RW'],
+    rows: [['LW','ST','RW'], ['CM1','CDM','CM2'], ['LB','CB1','CB2','RB'], ['GK']],
+    coords: {
+      LW: {x: 24, y: 16}, ST: {x: 50, y: 12}, RW: {x: 76, y: 16},
+      CM1: {x: 24, y: 39}, CDM: {x: 50, y: 43}, CM2: {x: 76, y: 39},
+      LB: {x: 11, y: 67}, CB1: {x: 37, y: 71}, CB2: {x: 63, y: 71}, RB: {x: 89, y: 67},
+      GK: {x: 50, y: 91},
+    },
+    pairs: [
+      ['LW','ST'],['ST','RW'],['LW','CM1'],['ST','CDM'],['RW','CM2'],
+      ['CM1','CDM'],['CDM','CM2'],['CM1','LB'],['CM1','CB1'],['CDM','CB1'],
+      ['CDM','CB2'],['CM2','CB2'],['CM2','RB'],['LB','CB1'],['CB1','CB2'],
+      ['CB2','RB'],['CB1','GK'],['CB2','GK'],
+    ],
+  },
+  '4-4-2': {
+    id: '4-4-2',
+    label: '4-4-2',
+    slots: ['GK','LB','CB1','CB2','RB','LM','CM1','CM2','RM','ST1','ST2'],
+    rows: [['ST1','ST2'], ['LM','CM1','CM2','RM'], ['LB','CB1','CB2','RB'], ['GK']],
+    coords: {
+      ST1: {x: 38, y: 14}, ST2: {x: 62, y: 14},
+      LM: {x: 14, y: 40}, CM1: {x: 38, y: 42}, CM2: {x: 62, y: 42}, RM: {x: 86, y: 40},
+      LB: {x: 11, y: 67}, CB1: {x: 37, y: 71}, CB2: {x: 63, y: 71}, RB: {x: 89, y: 67},
+      GK: {x: 50, y: 91},
+    },
+    pairs: [
+      ['ST1','ST2'],['LM','ST1'],['RM','ST2'],['LM','CM1'],['RM','CM2'],
+      ['CM1','CM2'],['CM1','ST1'],['CM2','ST2'],['LM','LB'],['RM','RB'],
+      ['CM1','CB1'],['CM2','CB2'],['LB','CB1'],['CB1','CB2'],['CB2','RB'],
+      ['CB1','GK'],['CB2','GK'],
+    ],
+  },
+  '3-5-2': {
+    id: '3-5-2',
+    label: '3-5-2',
+    slots: ['GK','CB1','CB2','CB3','LWB','CDM','CM1','CM2','RWB','ST1','ST2'],
+    rows: [['ST1','ST2'], ['LWB','CM1','CDM','CM2','RWB'], ['CB1','CB2','CB3'], ['GK']],
+    coords: {
+      ST1: {x: 38, y: 14}, ST2: {x: 62, y: 14},
+      LWB: {x: 10, y: 38}, CM1: {x: 33, y: 40}, CDM: {x: 50, y: 46}, CM2: {x: 67, y: 40}, RWB: {x: 90, y: 38},
+      CB1: {x: 25, y: 70}, CB2: {x: 50, y: 73}, CB3: {x: 75, y: 70},
+      GK: {x: 50, y: 91},
+    },
+    pairs: [
+      ['ST1','ST2'],['LWB','ST1'],['RWB','ST2'],['CM1','ST1'],['CM2','ST2'],
+      ['LWB','CM1'],['RWB','CM2'],['CM1','CDM'],['CDM','CM2'],['CM1','CB1'],
+      ['CDM','CB2'],['CM2','CB3'],['LWB','CB1'],['RWB','CB3'],['CB1','CB2'],
+      ['CB2','CB3'],['CB1','GK'],['CB2','GK'],['CB3','GK'],
+    ],
+  },
+};
+
+export function getFormationSlotLabel(slot: FormationPosition, formation: FormationId): string {
+  if (formation === '4-4-2') {
+    if (slot === 'LM') return 'LM';
+    if (slot === 'RM') return 'RM';
+    if (slot === 'ST1') return 'ST';
+    if (slot === 'ST2') return 'ST';
+  }
+  if (formation === '3-5-2') {
+    if (slot === 'CB1') return 'CB';
+    if (slot === 'CB2') return 'CB';
+    if (slot === 'CB3') return 'CB';
+    if (slot === 'LWB') return 'LWB';
+    if (slot === 'RWB') return 'RWB';
+    if (slot === 'ST1') return 'ST';
+    if (slot === 'ST2') return 'ST';
+  }
+  return slot;
+}
 
 export interface PlayerData {
   id: string;
@@ -1733,40 +1854,9 @@ export function getChemistryLinkColor(
   return 'yellow';
 }
 
-const PITCH_SLOT_COORDS: Record<string, {x: number; y: number}> = {
-  LW: {x: 24, y: 16},
-  ST: {x: 50, y: 12},
-  RW: {x: 76, y: 16},
-  CM1: {x: 24, y: 39},
-  CDM: {x: 50, y: 43},
-  CM2: {x: 76, y: 39},
-  LB: {x: 11, y: 67},
-  CB1: {x: 37, y: 71},
-  CB2: {x: 63, y: 71},
-  RB: {x: 89, y: 67},
-  GK: {x: 50, y: 91},
-};
+const PITCH_SLOT_COORDS: Record<string, {x: number; y: number}> = FORMATIONS['4-3-3'].coords;
 
-const PITCH_CHEMISTRY_PAIRS: [string, string][] = [
-  ['LW', 'ST'],
-  ['ST', 'RW'],
-  ['LW', 'CM1'],
-  ['ST', 'CDM'],
-  ['RW', 'CM2'],
-  ['CM1', 'CDM'],
-  ['CDM', 'CM2'],
-  ['CM1', 'LB'],
-  ['CM1', 'CB1'],
-  ['CDM', 'CB1'],
-  ['CDM', 'CB2'],
-  ['CM2', 'CB2'],
-  ['CM2', 'RB'],
-  ['LB', 'CB1'],
-  ['CB1', 'CB2'],
-  ['CB2', 'RB'],
-  ['CB1', 'GK'],
-  ['CB2', 'GK'],
-];
+const PITCH_CHEMISTRY_PAIRS: [string, string][] = FORMATIONS['4-3-3'].pairs;
 
 export interface PitchChemistryLink {
   id: string;
@@ -1780,19 +1870,21 @@ export interface PitchChemistryLink {
 export function getPitchChemistryLinks(
   startingSquad: PlayerData[],
   currentFederation: 'Nigeria' | 'USA',
+  formation: FormationId = '4-3-3',
 ): PitchChemistryLink[] {
   const bySlot = new Map(
     startingSquad
       .filter((player) => player.assignedSlot)
       .map((player) => [player.assignedSlot!, player]),
   );
+  const config = FORMATIONS[formation] || FORMATIONS['4-3-3'];
 
-  return PITCH_CHEMISTRY_PAIRS.flatMap(([slotA, slotB]) => {
+  return config.pairs.flatMap(([slotA, slotB]) => {
     const a = bySlot.get(slotA);
     const b = bySlot.get(slotB);
     const color = getChemistryLinkColor(a, b, currentFederation);
-    const start = PITCH_SLOT_COORDS[slotA];
-    const end = PITCH_SLOT_COORDS[slotB];
+    const start = config.coords[slotA];
+    const end = config.coords[slotB];
     if (!color || !start || !end) return [];
 
     return [
@@ -3467,6 +3559,76 @@ export default function App() {
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState(false);
   const [isMusicMuted, setIsMusicMuted] = useState(false);
   const [musicSkipRequest, setMusicSkipRequest] = useState(0);
+  const [nowPlaying, setNowPlaying] = useState<{artist: string; title: string} | null>(null);
+  const [showNowPlaying, setShowNowPlaying] = useState(false);
+  const nowPlayingTimerRef = useRef<number | null>(null);
+  const [squadView, setSquadView] = useState<'OVERVIEW' | 'MANAGEMENT' | 'FORMATION' | 'KITS'>('OVERVIEW');
+  const [activeFormation, setActiveFormation] = useState<FormationId>('4-3-3');
+
+  const applyFormation = (nextFormation: FormationId) => {
+    if (nextFormation === activeFormation) return;
+    const nextSlots = FORMATIONS[nextFormation].slots;
+    const slotPriority: Record<string, FormationPosition[]> = {
+      GK: ['GK'],
+      LB: ['LB','LWB'],
+      RB: ['RB','RWB'],
+      CB: ['CB1','CB2','CB3'],
+      CDM: ['CDM','CM1','CM2'],
+      CM: ['CM1','CM2','CDM','LM','RM'],
+      LW: ['LW','LM','ST1','ST'],
+      RW: ['RW','RM','ST2','ST'],
+      ST: ['ST','ST1','ST2','LW','RW'],
+    };
+    const used = new Set<string>();
+    const assignments = new Map<string, FormationPosition>(); // playerId -> slot
+    const starters = [...startingSquad];
+    const pickForSlot = (slot: FormationPosition) => {
+      // 1) player already in this exact slot
+      const exact = starters.find(p => p.assignedSlot === slot && !used.has(p.id));
+      if (exact) { used.add(exact.id); assignments.set(exact.id, slot); return; }
+      // 2) by natural position affinity
+      const compatible = starters.filter(p => !used.has(p.id)).sort((a,b) => {
+        const score = (p: PlayerData) => {
+          const prefs = slotPriority[p.position] || [];
+          const idx = prefs.indexOf(slot);
+          const exactPos = (slot.startsWith('CB') && p.position==='CB') || (slot==='GK'&&p.position==='GK') ||
+            (slot==='LB'&&p.position==='LB') || (slot==='RB'&&p.position==='RB') ||
+            (slot==='CDM'&&p.position==='CDM') || ((slot==='CM1'||slot==='CM2')&&p.position==='CM') ||
+            (slot==='LW'&&p.position==='LW') || (slot==='RW'&&p.position==='RW') ||
+            (slot==='ST'&&p.position==='ST') || ((slot==='ST1'||slot==='ST2')&&p.position==='ST') ||
+            (slot==='LM'&&(p.position==='LW'||p.position==='CM')) || (slot==='RM'&&(p.position==='RW'||p.position==='CM')) ||
+            (slot==='LWB'&&(p.position==='LB'||p.position==='LW')) || (slot==='RWB'&&(p.position==='RB'||p.position==='RW'));
+          return (exactPos ? 100 : 0) + (idx >= 0 ? (20 - idx) : 0) + (p.ovr/100);
+        };
+        return score(b)-score(a);
+      });
+      const pick = compatible[0];
+      if (pick) { used.add(pick.id); assignments.set(pick.id, slot); }
+    };
+    nextSlots.forEach(pickForSlot);
+    const newStarting: PlayerData[] = [];
+    const newBench: PlayerData[] = [...benchSquad];
+    starters.forEach(p => {
+      const slot = assignments.get(p.id);
+      if (slot) newStarting.push({...p, assignedSlot: slot});
+      else newBench.push({...p, assignedSlot: 'BENCH'});
+    });
+    // Keep bench/reserve buckets within expected sizes (9 bench, 6 reserves)
+    const benchOnly = newBench.filter(p => p.assignedSlot === 'BENCH');
+    const reserveOnly = newBench.filter(p => p.assignedSlot !== 'BENCH');
+    const overflowBench = benchOnly.splice(9);
+    const overflowReserve = reserveOnly.splice(6);
+    const rebalanced = [
+      ...benchOnly,
+      ...overflowReserve.map(p => ({...p, assignedSlot: 'BENCH' as const})).slice(0, Math.max(0, 9 - benchOnly.length)),
+      ...reserveOnly,
+      ...overflowBench.map(p => ({...p, assignedSlot: 'RESERVE' as const})),
+    ].slice(0, 15).map((p, idx) => ({...p, assignedSlot: (idx < 9 ? 'BENCH' : 'RESERVE') as 'BENCH' | 'RESERVE'}));
+    setStartingSquad(newStarting);
+    setBenchSquad(rebalanced.length === 15 ? rebalanced : newBench.slice(0,15));
+    setActiveFormation(nextFormation);
+    setSelectedSquadPlayerId(null);
+  };
   const [isSfxMuted, setIsSfxMuted] = useState(false);
   const [hasLeftSplash, setHasLeftSplash] = useState(false);
 
@@ -4628,8 +4790,8 @@ export default function App() {
   }, [startingSquad]);
 
   const chemistryLinks = useMemo(
-    () => getPitchChemistryLinks(startingSquad, currentFederation),
-    [startingSquad, currentFederation],
+    () => getPitchChemistryLinks(startingSquad, currentFederation, activeFormation),
+    [startingSquad, currentFederation, activeFormation],
   );
   const chemistryCounts = useMemo(
     () => ({
@@ -8079,7 +8241,21 @@ export default function App() {
         isPlaying={gameState.status === 'PLAYING' || (gameState.status === 'START' && hasLeftSplash)}
         isMuted={isMusicMuted}
         skipRequest={musicSkipRequest}
+        onTrackChange={(trackUrl) => {
+          const meta = getTrackMeta(trackUrl);
+          setNowPlaying(meta);
+          setShowNowPlaying(true);
+          if (nowPlayingTimerRef.current) window.clearTimeout(nowPlayingTimerRef.current);
+          nowPlayingTimerRef.current = window.setTimeout(() => setShowNowPlaying(false), 4200);
+        }}
       />
+      {nowPlaying && showNowPlaying && (
+        <div className="fixed bottom-4 right-4 z-[80] max-w-[320px] rounded-xl border border-white/15 bg-slate-950/90 backdrop-blur-md px-4 py-3 shadow-2xl">
+          <div className="text-[9px] font-black uppercase tracking-[0.18em] text-emerald-300 mb-1">Now Playing</div>
+          <div className="text-sm font-black text-white leading-tight">{nowPlaying.title}</div>
+          <div className="text-[11px] text-slate-300 mt-0.5">{nowPlaying.artist}</div>
+        </div>
+      )}
 
       {/* Asset Preloader Shield */}
       {!assetsReady && (
@@ -9481,10 +9657,9 @@ export default function App() {
             );
           })()}
 
-          {/* TAB 2: 4-3-3 SQUAD ROSTER (Strict 26-Man Tournament Cap & Standby Cut-List) */}
+          {/* TAB 2: SQUAD */}
           {activeTab === 'SQUAD' && (
             <div className="flex flex-col gap-4 py-2">
-              {/* 26-Man Roster Header Banner */}
               <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between ${currentFederation === 'USA' ? 'bg-gradient-to-r from-blue-950 via-slate-900 to-black border-2 border-blue-500/80' : 'bg-gradient-to-r from-emerald-950 via-slate-900 to-black border-2 border-emerald-500/80'} p-3.5 rounded-2xl gap-3 shadow-xl`}>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-xl ${currentFederation === 'USA' ? 'bg-blue-600/30 border-blue-400 text-blue-400' : 'bg-emerald-600/30 border-emerald-400 text-emerald-400'} border flex items-center justify-center shrink-0`}>
@@ -9493,490 +9668,226 @@ export default function App() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`text-xs font-black uppercase tracking-wider ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>
-                        {currentFederation === 'USA' ? 'USA Olympic U-23 Roster' : 'Official Super Eagles Roster'}
+                        {currentFederation === 'USA' ? 'USA Olympic U-23 Squad' : 'Super Eagles Squad'}
                       </span>
-                      <span
-                        className={`text-xs font-black px-2 py-0.5 rounded font-mono shadow ${
-                          startingSquad.length + benchSquad.length === 26
-                            ? currentFederation === 'USA' ? 'bg-blue-500 text-white' : 'bg-emerald-500 text-black'
-                            : 'bg-yellow-400 text-black'
-                        }`}>
+                      <span className={`text-xs font-black px-2 py-0.5 rounded font-mono shadow ${startingSquad.length + benchSquad.length === 26 ? (currentFederation === 'USA' ? 'bg-blue-500 text-white' : 'bg-emerald-500 text-black') : 'bg-yellow-400 text-black'}`}>
                         {startingSquad.length + benchSquad.length} / 26 Registered
                       </span>
-                      {currentFederation === 'USA' && (
-                        <span
-                          className={`text-xs font-black px-2 py-0.5 rounded font-mono shadow border flex items-center gap-1 ${
-                            overageCount <= 3
-                              ? 'bg-blue-900/90 text-blue-200 border-blue-400'
-                              : 'bg-red-600 text-white border-red-300 animate-pulse'
-                          }`}>
-                          🏅 Overage Count: {overageCount} / 3 {overageCount > 3 ? '(Exceeds Limit!)' : ''}
-                        </span>
-                      )}
-                      {currentDate < RECRUITMENT_CUTOFF_DATE && (
-                        <span className="text-[10px] bg-red-950 text-red-300 border border-red-800 px-2 py-0.5 rounded font-mono">
-                          {standbySquad.length} Standby Cut-List
-                        </span>
-                      )}
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded border ${currentFederation === 'USA' ? 'bg-blue-950/70 text-blue-200 border-blue-500/60' : 'bg-emerald-950/70 text-emerald-200 border-emerald-500/60'}`}>Formation: {activeFormation}</span>
                     </div>
-                    <div className="text-[11px] text-slate-300 mt-0.5">
-                      11 Starters + 9 Bench + 6 Reserves = Exactly 26 Registered. {currentFederation === 'USA' ? 'Olympic rule: Maximum 3 overage players allowed!' : 'Click any two players to swap positions!'}
-                    </div>
+                    <div className="text-[11px] text-slate-300 mt-0.5">Manage your roster, formation, tactical blueprint, and kit numbers.</div>
                   </div>
                 </div>
-
                 <div className="flex items-center gap-4 self-end sm:self-center">
                   <div className="text-right">
-                    <span className="text-[10px] text-slate-400 block font-mono uppercase tracking-wide">
-                      Starting XI Rating
-                    </span>
+                    <span className="text-[10px] text-slate-400 block font-mono uppercase tracking-wide">Starting XI Rating</span>
                     <div className="flex items-center justify-end gap-2 mt-0.5">
                       <StarRating rating={squadStars} size={14} />
-                      <span className="text-2xl font-black text-yellow-400 font-mono leading-none">
-                        {squadRating.toFixed(0)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="hidden sm:block w-px h-10 bg-white/15" />
-                  <div className="text-right hidden sm:block">
-                    <span className="text-[10px] text-slate-400 block font-mono uppercase tracking-wide">
-                      Squad Harmony
-                    </span>
-                    <div className="flex items-center justify-end gap-2 mt-0.5">
-                      <span className="harmony-green-value text-sm font-black text-emerald-300 font-mono leading-none">
-                        {squadHarmony}%
-                      </span>
-                      <span className="text-[9px] font-bold text-slate-300 font-mono">
-                        <span className="harmony-green-value text-green-400">{chemistryCounts.green}</span>
-                        <span className="text-slate-500"> / </span>
-                        <span className="text-yellow-300">{chemistryCounts.yellow}</span>
-                        <span className="text-slate-500"> / </span>
-                        <span className="text-red-400">{chemistryCounts.red}</span>
-                      </span>
-                    </div>
-                    <div className="w-28 h-1.5 mt-1 rounded-full overflow-hidden flex bg-black/60 border border-white/10">
-                      <div
-                        className="harmony-green-fill h-full bg-green-500"
-                        style={{
-                          width: `${
-                            chemistryLinks.length
-                              ? (chemistryCounts.green / chemistryLinks.length) * 100
-                              : 0
-                          }%`,
-                        }}
-                      />
-                      <div
-                        className="h-full bg-yellow-400"
-                        style={{
-                          width: `${
-                            chemistryLinks.length
-                              ? (chemistryCounts.yellow / chemistryLinks.length) * 100
-                              : 0
-                          }%`,
-                        }}
-                      />
-                      <div
-                        className="h-full bg-red-500"
-                        style={{
-                          width: `${
-                            chemistryLinks.length
-                              ? (chemistryCounts.red / chemistryLinks.length) * 100
-                              : 0
-                          }%`,
-                        }}
-                      />
+                      <span className="text-2xl font-black text-yellow-400 font-mono leading-none">{squadRating.toFixed(0)}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Ruffled Feathers Warning Ribbon */}
-              <div className="bg-amber-950/70 border border-amber-600/60 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs text-amber-200 shadow-md">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle size={16} className="text-amber-400 shrink-0" />
-                  <span>
-                    <strong>Tournament Roster Limit (Strict 26 Players):</strong>{' '}
-                    {currentDate < RECRUITMENT_CUTOFF_DATE
-                      ? 'Omitting committed players to Standby ruffles feathers (Morale drops). Unlocked players (<3 caps) on Standby face acute defection risk!'
-                      : 'The 26-player tournament roster is registered. Selection changes are limited to players already in the squad.'}
-                  </span>
-                </div>
-                {selectedSquadPlayerId && (
-                  <span className="text-[10px] font-black bg-yellow-400 text-black px-2 py-0.5 rounded shrink-0 animate-pulse">
-                    Player Selected (Tap another to swap!)
-                  </span>
-                )}
+              <div className={`flex flex-wrap gap-2 p-2 rounded-xl border ${currentFederation === 'USA' ? 'bg-black/40 border-blue-900/70' : 'bg-black/30 border-emerald-900/70'}`}>
+                {([
+                  {id:'OVERVIEW', label:'Squad Overview'},
+                  {id:'MANAGEMENT', label:'Team Management'},
+                  {id:'FORMATION', label:'Formation'},
+                  {id:'KITS', label:'Kit Numbers'},
+                ] as const).map(item => (
+                  <button key={item.id} onClick={() => { gameAudio.playCrispClick(); setSquadView(item.id); }} className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-black border transition-all ${squadView === item.id ? (currentFederation === 'USA' ? 'bg-blue-600 text-white border-blue-300' : 'bg-emerald-600 text-black border-emerald-300') : 'bg-black/40 text-slate-200 border-white/10 hover:bg-white/10'}`}>{item.label}</button>
+                ))}
               </div>
 
-              {/* 4-3-3 Tactical Pitch Board */}
-              <div
-                className={`relative w-full rounded-2xl border-2 ${
-                  currentFederation === 'USA' ? 'border-blue-500/80' : 'border-emerald-500/80'
-                } overflow-hidden shadow-2xl p-3 sm:p-4 min-h-[470px] flex flex-col justify-between gap-2`}
-                style={{
-                  background:
-                    'repeating-linear-gradient(180deg, #1b5e20 0px, #1b5e20 44px, #164e1b 44px, #164e1b 88px)',
-                }}>
-                {/* Subtle Stadium Vignette */}
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse at center, transparent 45%, rgba(2, 6, 23, 0.55) 100%)',
-                  }}
-                />
-                {/* Football Pitch Markings (SVG Vector Overlay - Vertical 4-3-3 Pitch) */}
-                <div className="absolute inset-0 pointer-events-none opacity-35">
-                  <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="3" y="3" width="94" height="94" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <line x1="3" y1="50" x2="97" y2="50" stroke="#ffffff" strokeWidth="0.6" />
-                    <circle cx="50" cy="50" r="10" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <circle cx="50" cy="50" r="0.9" fill="#ffffff" />
-                    <rect x="24" y="3" width="52" height="15" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <rect x="36" y="3" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <rect x="24" y="82" width="52" height="15" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <rect x="36" y="91" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                  </svg>
+              {(squadView === 'OVERVIEW' || squadView === 'MANAGEMENT' || squadView === 'FORMATION') && (
+                <div className={`relative w-full rounded-2xl border-2 ${currentFederation === 'USA' ? 'border-blue-500/80' : 'border-emerald-500/80'} overflow-hidden shadow-2xl p-3 sm:p-4 min-h-[470px] flex flex-col justify-between gap-2`} style={{background:'repeating-linear-gradient(180deg, #1b5e20 0px, #1b5e20 44px, #164e1b 44px, #164e1b 88px)'}}>
+                  <div className="absolute inset-0 pointer-events-none" style={{background:'radial-gradient(ellipse at center, transparent 45%, rgba(2, 6, 23, 0.55) 100%)'}} />
+                  <div className="absolute inset-0 pointer-events-none opacity-35">
+                    <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="3" y="3" width="94" height="94" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                      <line x1="3" y1="50" x2="97" y2="50" stroke="#ffffff" strokeWidth="0.6" />
+                      <circle cx="50" cy="50" r="10" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                      <circle cx="50" cy="50" r="0.9" fill="#ffffff" />
+                      <rect x="24" y="3" width="52" height="15" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                      <rect x="36" y="3" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                      <rect x="24" y="82" width="52" height="15" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                      <rect x="36" y="91" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                    </svg>
+                  </div>
+                  <PitchChemistryLinks links={chemistryLinks} />
+                  <div className="relative z-10 flex items-center justify-between gap-2 mb-1">
+                    <span className={`text-[10px] font-black uppercase tracking-wider ${currentFederation === 'USA' ? 'text-blue-200' : 'text-emerald-200'}`}>{activeFormation} Shape {squadView === 'MANAGEMENT' ? '• Click two players to swap' : ''}</span>
+                    {squadView === 'MANAGEMENT' && selectedSquadPlayerId && <span className="text-[10px] font-black bg-yellow-400 text-black px-2 py-0.5 rounded animate-pulse">Player selected (tap another to swap)</span>}
+                  </div>
+                  {FORMATIONS[activeFormation].rows.map((row, rowIdx) => (
+                    <div key={rowIdx} className={`relative z-10 flex justify-around items-center gap-1.5 ${rowIdx === 0 ? 'pt-1' : rowIdx === FORMATIONS[activeFormation].rows.length - 1 ? 'pb-1' : 'py-1'} ${row.length > 4 ? 'flex-wrap sm:flex-nowrap' : ''}`}>
+                      {row.map((slot) => {
+                        const p = startingSquad.find((x) => x.assignedSlot === slot);
+                        if (!p) return <div key={slot} className="w-[92px] sm:w-[106px] md:w-[116px] h-[150px] rounded-xl border border-dashed border-white/20 bg-black/10" />;
+                        return (
+                          <FifaPitchCard
+                            key={p.id}
+                            player={p}
+                            slot={getFormationSlotLabel(slot as FormationPosition, activeFormation)}
+                            assets={assets}
+                            currentFederation={currentFederation}
+                            isSelected={squadView === 'MANAGEMENT' && selectedSquadPlayerId === p.id}
+                            onClick={() => { if (squadView === 'MANAGEMENT') handlePlayerSlotClick(p); else openPlayerBio(p); }}
+                            onBio={() => openPlayerBio(p)}
+                          />
+                        );
+                      })}
+                    </div>
+                  ))}
                 </div>
+              )}
 
-                {/* Retro-FIFA style chemistry links (green/yellow/red) */}
-                <PitchChemistryLinks links={chemistryLinks} />
-
-                {/* Forwards Row: LW - ST - RW */}
-                <div className="relative z-10 flex justify-around items-center pt-1 gap-1.5">
-                  {['LW', 'ST', 'RW'].map((slot) => {
-                    const p = startingSquad.find((x) => x.assignedSlot === slot);
-                    if (!p) return null;
-                    return (
-                      <FifaPitchCard
-                        key={p.id}
-                        player={p}
-                        slot={slot}
-                        assets={assets}
-                        currentFederation={currentFederation}
-                        isSelected={selectedSquadPlayerId === p.id}
-                        onClick={() => handlePlayerSlotClick(p)}
-                        onBio={() => openPlayerBio(p)}
-                      />
-                    );
-                  })}
+              {squadView === 'FORMATION' && (
+                <div className={`rounded-2xl border p-4 ${currentFederation === 'USA' ? 'bg-[#0a192f]/90 border-blue-800/80' : 'bg-emerald-950/85 border-emerald-800/80'} shadow-xl flex flex-col gap-4`}>
+                  <div>
+                    <h3 className={`text-xs font-black tracking-wider uppercase mb-2 ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>Formation</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      {(['4-3-3','4-4-2','3-5-2'] as FormationId[]).map(fid => {
+                        const isSelected = activeFormation === fid;
+                        const labels: Record<FormationId,string> = { '4-3-3':'4-3-3 (Default)', '4-4-2':'4-4-2', '3-5-2':'3-5-2' };
+                        const desc: Record<FormationId,string> = { '4-3-3':'Balanced width with a front three.', '4-4-2':'Two banks of four and two strikers.', '3-5-2':'Wing-backs with midfield control.' };
+                        return (
+                          <button key={fid} onClick={() => { gameAudio.playCrispClick(); applyFormation(fid); }} className={`min-h-[56px] p-3 rounded-xl border text-left transition-all ${isSelected ? (currentFederation === 'USA' ? 'bg-blue-600 text-white border-blue-300 ring-1 ring-blue-300' : 'bg-emerald-700 text-white border-yellow-300 ring-1 ring-yellow-300') : 'bg-black/40 text-slate-200 border-white/10 hover:bg-white/10'}`}>
+                            <div className="font-black text-sm">{labels[fid]}</div>
+                            <div className="text-[10px] opacity-80 mt-1">{desc[fid]}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className={`text-xs font-black tracking-wider uppercase mb-2 ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>Tactical Blueprint</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      {[
+                        {id:'PRESS' as const, label: currentFederation === 'USA' ? 'American High Press' : 'Afro-Beat High Press', boost:'+2.5 Attack / -1.5 Defense', desc: currentFederation === 'USA' ? 'Aggressive front pressing to pin rivals deep.' : 'Aggressive front pressing to pin opponents back.'},
+                        {id:'BALANCED' as const, label: currentFederation === 'USA' ? 'Balanced Tactical Control' : 'Balanced Afro Rhythm', boost:'+1.0 Attack / +0.5 Defense', desc:'Fluid midfield circulation with patient buildup and structure.'},
+                        {id:'COUNTER' as const, label: currentFederation === 'USA' ? 'Direct Vertical Counter' : 'Direct Counter-Strike', boost:'+1.0 Attack / +1.5 Defense', desc: currentFederation === 'USA' ? 'Deep shape with rapid vertical transitions.' : 'Deep shape with rapid vertical balls forward.'},
+                      ].map((tac) => {
+                        const isSelected = selectedTactic === tac.id;
+                        return (
+                          <button key={tac.id} onClick={() => { gameAudio.playCrispClick(); setSelectedTactic(tac.id); }} className={`min-h-[48px] p-3 rounded-xl border text-left transition-all ${isSelected ? (currentFederation === 'USA' ? 'bg-blue-600 text-white border-blue-300 shadow-md ring-1 ring-blue-300' : 'bg-emerald-700 text-white border-yellow-300 shadow-md') : (currentFederation === 'USA' ? 'bg-black/50 text-blue-200 border-blue-900 hover:bg-blue-950' : 'bg-black/50 text-emerald-200 border-emerald-800 hover:bg-emerald-900/40')}`}>
+                            <div className="font-black text-xs">{tac.label}</div>
+                            <div className="text-[10px] text-yellow-300 font-mono mt-0.5">{tac.boost}</div>
+                            <div className="text-[9px] opacity-80 mt-1">{tac.desc}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
+              )}
 
-                {/* Midfield Row: CM1 - CDM - CM2 */}
-                <div className="relative z-10 flex justify-around items-center py-1 gap-1.5">
-                  {['CM1', 'CDM', 'CM2'].map((slot) => {
-                    const p = startingSquad.find((x) => x.assignedSlot === slot);
-                    if (!p) return null;
-                    return (
-                      <FifaPitchCard
-                        key={p.id}
-                        player={p}
-                        slot={slot}
-                        assets={assets}
-                        currentFederation={currentFederation}
-                        isSelected={selectedSquadPlayerId === p.id}
-                        onClick={() => handlePlayerSlotClick(p)}
-                        onBio={() => openPlayerBio(p)}
-                      />
-                    );
-                  })}
-                </div>
-
-                {/* Defense Row: LB - CB1 - CB2 - RB */}
-                <div className="relative z-10 flex justify-around items-center py-1 gap-1 flex-wrap sm:flex-nowrap">
-                  {['LB', 'CB1', 'CB2', 'RB'].map((slot) => {
-                    const p = startingSquad.find((x) => x.assignedSlot === slot);
-                    if (!p) return null;
-                    return (
-                      <FifaPitchCard
-                        key={p.id}
-                        player={p}
-                        slot={slot}
-                        assets={assets}
-                        currentFederation={currentFederation}
-                        isSelected={selectedSquadPlayerId === p.id}
-                        onClick={() => handlePlayerSlotClick(p)}
-                        onBio={() => openPlayerBio(p)}
-                      />
-                    );
-                  })}
-                </div>
-
-                {/* Goalkeeper: GK */}
-                <div className="relative z-10 flex justify-center items-center pb-1">
-                  {['GK'].map((slot) => {
-                    const p = startingSquad.find((x) => x.assignedSlot === slot);
-                    if (!p) return null;
-                    return (
-                      <FifaPitchCard
-                        key={p.id}
-                        player={p}
-                        slot={slot}
-                        assets={assets}
-                        currentFederation={currentFederation}
-                        isSelected={selectedSquadPlayerId === p.id}
-                        onClick={() => handlePlayerSlotClick(p)}
-                        onBio={() => openPlayerBio(p)}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* DISTINCT BENCH, RESERVES & SEPARATE STANDBY NAVIGATION SECTION */}
+              {squadView === 'MANAGEMENT' && (
               <div className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/90 border-blue-700/80' : 'bg-emerald-950/90 border-emerald-700/80'} border rounded-2xl p-4 shadow-xl flex flex-col gap-3`}>
-                {/* Section Navigation Tabs: Active Bench (9) | Reserves (6) | Standby Pool (Dedicated Drawer) */}
                 <div className={`flex flex-wrap items-center justify-between gap-2 border-b ${currentFederation === 'USA' ? 'border-blue-900' : 'border-emerald-800'} pb-3`}>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        gameAudio.playCrispClick();
-                        setSquadSubTab('BENCH');
-                      }}
-                      className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-                        squadSubTab === 'BENCH'
-                          ? currentFederation === 'USA'
-                            ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-300'
-                            : 'bg-emerald-500 text-black shadow-md ring-2 ring-emerald-300'
-                          : currentFederation === 'USA'
-                          ? 'bg-black/50 text-blue-300 border border-blue-900 hover:bg-blue-900/60'
-                          : 'bg-black/50 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60'
-                      }`}>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('BENCH'); }} className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'BENCH' ? (currentFederation === 'USA' ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-300' : 'bg-emerald-500 text-black shadow-md ring-2 ring-emerald-300') : (currentFederation === 'USA' ? 'bg-black/50 text-blue-300 border border-blue-900 hover:bg-blue-900/60' : 'bg-black/50 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60')}`}>
                       <Shield size={14} />
                       <span>Active Bench ({benchSquad.filter((p) => p.assignedSlot === 'BENCH').length}/9)</span>
-                      {(() => {
-                        const hasBenchGK = benchSquad.some(
-                          (p) => p.assignedSlot === 'BENCH' && p.position === 'GK',
-                        );
-                        return (
-                          <span
-                            className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${
-                              hasBenchGK ? (currentFederation === 'USA' ? 'bg-blue-950 text-blue-300' : 'bg-emerald-950 text-emerald-300') : 'bg-red-700 text-white animate-pulse'
-                            }`}>
-                            {hasBenchGK ? '🧤 GK Ready' : '⚠️ No Backup GK!'}
-                          </span>
-                        );
-                      })()}
                     </button>
-
-                    <button
-                      onClick={() => {
-                        gameAudio.playCrispClick();
-                        setSquadSubTab('RESERVES');
-                      }}
-                      className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-                        squadSubTab === 'RESERVES'
-                          ? currentFederation === 'USA'
-                            ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300'
-                            : 'bg-teal-500 text-black shadow-md ring-2 ring-teal-300'
-                          : currentFederation === 'USA'
-                          ? 'bg-black/50 text-indigo-300 border border-indigo-900/80 hover:bg-indigo-900/60'
-                          : 'bg-black/50 text-teal-300 border border-teal-800/80 hover:bg-teal-900/60'
-                      }`}>
+                    <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('RESERVES'); }} className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'RESERVES' ? (currentFederation === 'USA' ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300' : 'bg-teal-500 text-black shadow-md ring-2 ring-teal-300') : (currentFederation === 'USA' ? 'bg-black/50 text-indigo-300 border border-indigo-900/80 hover:bg-indigo-900/60' : 'bg-black/50 text-teal-300 border border-teal-800/80 hover:bg-teal-900/60')}`}>
                       <Users size={14} />
                       <span>Reserves ({benchSquad.filter((p) => p.assignedSlot === 'RESERVE').length}/6)</span>
                     </button>
-
                     {currentDate < RECRUITMENT_CUTOFF_DATE && (
-                      <button
-                        onClick={() => {
-                          gameAudio.playCrispClick();
-                          setSquadSubTab('STANDBY');
-                        }}
-                        className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-                          squadSubTab === 'STANDBY'
-                            ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400'
-                            : 'bg-black/50 text-red-300 border border-red-900/80 hover:bg-red-950/60'
-                        }`}>
+                      <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('STANDBY'); }} className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'STANDBY' ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400' : 'bg-black/50 text-red-300 border border-red-900/80 hover:bg-red-950/60'}`}>
                         <AlertTriangle size={14} />
                         <span>Standby Pool ({standbySquad.length})</span>
                       </button>
                     )}
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    {currentFederation === 'USA' && (
-                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${overageCount <= 3 ? 'bg-blue-900 text-blue-200' : 'bg-red-900 text-red-200 animate-pulse'}`}>
-                        Olympic Rule: Overage Count: {overageCount} / 3 (Age 24+)
-                      </span>
-                    )}
-                    <span className="text-[10px] text-yellow-300 font-mono">
-                      Match Rule: Mandatory GK on Bench!
-                    </span>
-                  </div>
+                  <span className="text-[10px] text-yellow-300 font-mono">Click a card to select, then click another to swap.</span>
                 </div>
 
-                {/* SUB-VIEW 1: ACTIVE BENCH (9 SUBSTITUTES) */}
-                {squadSubTab === 'BENCH' && (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-[11px] text-emerald-200/90 font-medium">
-                      <span>
-                        Matchday Active Substitutes (9 maximum). Ready to enter friendly matches:
-                      </span>
-                      {selectedSquadPlayerId && (
-                        <span className="text-yellow-400 font-bold bg-black/60 px-2 py-0.5 rounded">
-                          Click player to swap!
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                      {benchSquad
-                        .filter((p) => p.assignedSlot === 'BENCH')
-                        .map((p) => (
-                          <FifaRosterCard
-                            key={p.id}
-                            player={p}
-                            roleLabel="BENCH"
-                            assets={assets}
-                            currentFederation={currentFederation}
-                            isSelected={selectedSquadPlayerId === p.id}
-                            onSelect={() => handlePlayerSlotClick(p)}
-                            onBio={() => openPlayerBio(p)}
-                            footer={
-                              <>
-                                <button
-                                  onClick={() => handleToggleBenchReserve(p)}
-                                  title="Move to Tournament Reserves"
-                                  className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[9px] font-bold active:scale-95 transition-all">
-                                  To Reserves
-                                </button>
-                                {currentDate < RECRUITMENT_CUTOFF_DATE && (
-                                  <button
-                                    onClick={() => handleDemoteToStandby(p)}
-                                    title="Cut to Standby Pool"
-                                    className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
-                                    Cut to Standby
-                                  </button>
-                                )}
-                              </>
-                            }
-                          />
-                        ))}
-                    </div>
+                {squadSubTab !== 'STANDBY' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    {benchSquad.filter((p) => p.assignedSlot === (squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE')).map((p) => (
+                      <FifaRosterCard
+                        key={p.id}
+                        player={p}
+                        roleLabel={squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE'}
+                        assets={assets}
+                        currentFederation={currentFederation}
+                        isSelected={selectedSquadPlayerId === p.id}
+                        onSelect={() => handlePlayerSlotClick(p)}
+                        onBio={() => openPlayerBio(p)}
+                        footer={
+                          <>
+                            <button onClick={() => handleToggleBenchReserve(p)} className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[9px] font-bold active:scale-95 transition-all">
+                              {p.assignedSlot === 'BENCH' ? 'To Reserves' : 'To Bench'}
+                            </button>
+                            {currentDate < RECRUITMENT_CUTOFF_DATE && (
+                              <button onClick={() => handleMoveToStandby(p)} className="px-2 py-1 bg-red-950/60 hover:bg-red-900/70 text-red-200 border border-red-800/60 rounded text-[9px] font-bold active:scale-95 transition-all">To Standby</button>
+                            )}
+                          </>
+                        }
+                      />
+                    ))}
                   </div>
                 )}
 
-                {/* SUB-VIEW 2: RESERVES (6 REGISTERED TOURNAMENT BACKUPS) */}
-                {squadSubTab === 'RESERVES' && (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-[11px] text-teal-200/90 font-medium">
-                      <span>
-                        Tournament Reserves (Registered in 26-man roster, not on active 9-sub matchday bench):
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                      {benchSquad
-                        .filter((p) => p.assignedSlot === 'RESERVE')
-                        .map((p) => (
-                          <FifaRosterCard
-                            key={p.id}
-                            player={p}
-                            roleLabel="RESERVE"
-                            assets={assets}
-                            currentFederation={currentFederation}
-                            isSelected={selectedSquadPlayerId === p.id}
-                            onSelect={() => handlePlayerSlotClick(p)}
-                            onBio={() => openPlayerBio(p)}
-                            footer={
-                              <>
-                                <button
-                                  onClick={() => handleToggleBenchReserve(p)}
-                                  title="Promote to Active Match Bench"
-                                  className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-black rounded text-[9px] font-black active:scale-95 transition-all">
-                                  Promote to Bench
-                                </button>
-                                {currentDate < RECRUITMENT_CUTOFF_DATE && (
-                                  <button
-                                    onClick={() => handleDemoteToStandby(p)}
-                                    title="Cut to Standby Pool"
-                                    className="px-2 py-1 bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-800 rounded text-[9px] font-bold active:scale-95 transition-all">
-                                    Cut to Standby
-                                  </button>
-                                )}
-                              </>
-                            }
-                          />
-                        ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* SUB-VIEW 3: DEDICATED STANDBY POOL (CLEANLY SEPARATED AWAY FROM ACTIVE SQUAD) */}
                 {currentDate < RECRUITMENT_CUTOFF_DATE && squadSubTab === 'STANDBY' && (
-                  <div className="flex flex-col gap-3 bg-black/60 border border-red-900/70 p-3.5 rounded-xl">
-                    <div className="flex items-center justify-between border-b border-red-900/60 pb-2">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle size={16} className="text-red-400" />
-                        <span className="text-xs font-black text-white uppercase tracking-wider">
-                          Standby Pool / Unregistered List ({standbySquad.length} Players)
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-red-300">
-                        Outside 26-man tournament quota. Morale decays; defection risk if &lt;3 caps!
-                      </span>
-                    </div>
-
-                    {standbySquad.length === 0 ? (
-                      <div className="text-xs text-slate-400 italic py-4 text-center">
-                        No players currently on Standby. All available players are registered in the 26-man tournament squad!
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                        {standbySquad.map((p) => {
-                          const isSelected = selectedSquadPlayerId === p.id;
-                          const feathersRuffled = p.ovr >= 76 || p.isRecruit;
-                          const defectionRisk = !p.isCapLocked && p.caps < 3;
-
-                          return (
-                            <FifaRosterCard
-                              key={p.id}
-                              player={p}
-                              roleLabel="STANDBY"
-                              assets={assets}
-                              currentFederation={currentFederation}
-                              isSelected={isSelected}
-                              onSelect={() => handlePlayerSlotClick(p)}
-                            onBio={() => openPlayerBio(p)}
-                              extraBadges={
-                                <>
-                                  {feathersRuffled && (
-                                    <div className="mt-1.5 bg-red-950/90 border border-red-600/70 p-1.5 rounded text-[10px] text-red-200 font-bold flex items-center gap-1">
-                                      <Flame size={12} className="text-red-400 shrink-0" />
-                                      <span>Demoted Star! Morale: {p.morale}%</span>
-                                    </div>
-                                  )}
-                                  {defectionRisk && (
-                                    <div className="mt-1 bg-red-900/90 border border-yellow-400/80 p-1.5 rounded text-[10px] text-yellow-200 font-bold flex items-center gap-1 animate-pulse">
-                                      <AlertTriangle size={12} className="text-yellow-400 shrink-0" />
-                                      <span>🚨 Defection Threat ({p.caps}/3 Caps)! Left off 26!</span>
-                                    </div>
-                                  )}
-                                </>
-                              }
-                              footer={
-                                <>
-                                  <button
-                                    onClick={() => handlePlayerSlotClick(p)}
-                                    className="flex-1 min-h-[32px] px-2 py-1 bg-black/60 hover:bg-black/90 border border-amber-600/60 text-amber-300 rounded-lg text-[10px] font-bold active:scale-95 transition-all text-center">
-                                    {isSelected ? 'Selected (Tap Active)' : 'Select for Swap'}
-                                  </button>
-                                  <button
-                                    onClick={() => handlePromoteFromStandby(p)}
-                                    className="flex-1 min-h-[32px] px-2 py-1 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg text-[10px] font-black shadow active:scale-95 transition-all text-center">
-                                    Promote to 26
-                                  </button>
-                                </>
-                              }
-                            />
-                          );
-                        })}
-                      </div>
-                    )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    {standbySquad.map((p) => (
+                      <FifaRosterCard
+                        key={p.id}
+                        player={p}
+                        roleLabel="STANDBY"
+                        assets={assets}
+                        currentFederation={currentFederation}
+                        isSelected={selectedSquadPlayerId === p.id}
+                        onSelect={() => handlePlayerSlotClick(p)}
+                        onBio={() => openPlayerBio(p)}
+                        footer={
+                          <>
+                            <button onClick={() => handlePromoteStandby(p, 'BENCH')} className="px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-200 border border-emerald-800 rounded text-[9px] font-bold active:scale-95 transition-all">To Bench</button>
+                            <button onClick={() => handlePromoteStandby(p, 'RESERVE')} className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[9px] font-bold active:scale-95 transition-all">To Reserves</button>
+                          </>
+                        }
+                      />
+                    ))}
+                    {standbySquad.length === 0 && <div className="text-xs text-slate-400 italic py-4">No players in standby pool.</div>}
                   </div>
                 )}
               </div>
+              )}
+
+              {squadView === 'KITS' && (
+                <div className={`rounded-2xl border p-4 ${currentFederation === 'USA' ? 'bg-[#0a192f]/90 border-blue-800/80' : 'bg-emerald-950/85 border-emerald-800/80'} shadow-xl`}>
+                  <h3 className={`text-xs font-black tracking-wider uppercase mb-3 ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'}`}>Kit Numbers</h3>
+                  <p className="text-[11px] text-slate-300 mb-3">Edit jersey numbers for registered players. Changes apply immediately.</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    {[...startingSquad, ...benchSquad].sort((a,b)=> (a.jerseyNumber||99)-(b.jerseyNumber||99) || a.name.localeCompare(b.name)).map((p) => (
+                      <label key={p.id} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-black/25 px-3 py-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-white truncate">{p.name}</div>
+                          <div className="text-[10px] text-slate-400">{p.position} • {p.assignedSlot || 'SQUAD'}</div>
+                        </div>
+                        <input
+                          type="number"
+                          min={1}
+                          max={99}
+                          value={p.jerseyNumber}
+                          onChange={(e) => {
+                            const val = Math.max(1, Math.min(99, Number(e.target.value) || 1));
+                            const apply = (list: PlayerData[]) => list.map(x => x.id === p.id ? {...x, jerseyNumber: val} : x);
+                            setStartingSquad(prev => apply(prev));
+                            setBenchSquad(prev => apply(prev));
+                          }}
+                          className="w-16 rounded-md border border-white/15 bg-slate-950/70 px-2 py-1 text-sm font-black text-yellow-300 text-center"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
             </div>
           )}
 

@@ -14,6 +14,8 @@ export interface BackgroundMusicProps {
   readonly volume?: number;
   /** Increment to skip to the next track. */
   readonly skipRequest?: number;
+  /** Called whenever the active track changes. */
+  readonly onTrackChange?: (trackUrl: string) => void;
 }
 
 /**
@@ -246,6 +248,7 @@ export function BackgroundMusic({
   isMuted = false,
   volume = DEFAULT_VOLUME,
   skipRequest = 0,
+  onTrackChange,
 }: BackgroundMusicProps): React.ReactElement | null {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const shuffledTrackIndicesRef = useRef<number[]>([]);
@@ -260,6 +263,10 @@ export function BackgroundMusic({
   const [platformMuted, setPlatformMuted] = useState(false);
   const effectiveMuted = isMuted || platformMuted;
   const currentTrack = playlist[currentTrackIndex];
+
+  useEffect(() => {
+    if (currentTrack) onTrackChange?.(currentTrack);
+  }, [currentTrack, onTrackChange]);
 
   useEffect(() => {
     const handlePlatformMute = (e: Event) => {
