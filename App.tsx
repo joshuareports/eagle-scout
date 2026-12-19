@@ -9678,7 +9678,7 @@ export default function App() {
             const isUSA = currentFederation === 'USA';
             const panelBg = isUSA ? 'bg-[#0a192f]/90 border-blue-800/80' : 'bg-emerald-950/85 border-emerald-800/80';
             const tileBase = `relative rounded-xl border p-4 text-left transition-all overflow-hidden`;
-            const tileOff = isUSA ? 'bg-[#081a2f]/80 border-blue-900/50 hover:bg-[#102845]' : 'bg-emerald-950/60 border-emerald-900/50 hover:bg-emerald-900/60';
+            const tileOff = isUSA ? 'bg-[#081a2f]/80 border-red-900/40 hover:bg-[#102845] hover:border-red-400/50' : 'bg-emerald-950/60 border-emerald-900/50 hover:bg-emerald-900/60';
             const formationOptions: FormationId[] = ['4-3-3','4-4-2','3-5-2'];
             const blueprintOptions = [
               {id:'PRESS' as const, label: isUSA ? 'American High Press' : 'Afro-Beat High Press', desc: isUSA ? 'Squeeze high up the pitch and win the ball back fast.' : 'Squeeze opponents high and win the ball back fast.'},
@@ -9706,10 +9706,10 @@ export default function App() {
                   </svg>
                 </div>
                 <PitchChemistryLinks links={chemistryLinks} />
-                <div className="relative z-10 flex items-start justify-between gap-2 mb-1">
-                  <div>
-                    <div className={`text-[20px] sm:text-[28px] font-black tracking-wide ${isUSA ? 'text-blue-100' : 'text-emerald-100'}`}>TEAM MANAGEMENT</div>
-                    <div className={`text-[10px] font-black uppercase tracking-[0.18em] ${isUSA ? 'text-blue-300' : 'text-emerald-300'}`}>{isUSA ? 'USA Olympic U-23' : 'Super Eagles'}</div>
+                <div className="relative z-10 flex items-start justify-between gap-3 mb-2 px-0.5">
+                  <div className="leading-none">
+                    <div className={`text-[20px] sm:text-[28px] font-black tracking-[0.08em] uppercase ${isUSA ? 'text-blue-100' : 'text-emerald-100'}`}>Team Management</div>
+                    <div className={`mt-1 text-[10px] font-black uppercase tracking-[0.22em] ${isUSA ? 'text-blue-300/90' : 'text-emerald-300/90'}`}>{isUSA ? 'USA Olympic U-23' : 'Super Eagles'}</div>
                   </div>
                   {mode === 'manage' && selectedSquadPlayerId && <span className="text-[10px] font-black bg-yellow-400 text-black px-2 py-0.5 rounded animate-pulse">Player selected (tap another to swap)</span>}
                 </div>
@@ -9794,17 +9794,17 @@ export default function App() {
                   <div className="min-w-0"><Pitch mode="preview" /></div>
                   <div className="grid grid-cols-1 gap-3 content-start">
                     <button onClick={() => setView('MANAGEMENT')} className={`${tileBase} ${tileOff}`}>
-                      <div className="text-2xl font-black leading-none text-slate-100">TEAM SQUAD</div>
+                      <div className={`text-2xl font-black leading-none ${isUSA ? 'text-red-100' : 'text-slate-100'}`}>TEAM SQUAD</div>
                       <div className="text-[11px] text-slate-300 mt-2 max-w-[70%]">Open to manage lineup, bench, reserves, and swaps.</div>
-                      <div className={`absolute right-4 top-4 text-[10px] font-black px-2 py-1 rounded ${isUSA?'bg-blue-950/70 text-blue-200 border border-blue-700/60':'bg-emerald-950/70 text-emerald-200 border border-emerald-700/60'}`}>{startingSquad.length + benchSquad.length}/26</div>
+                      <div className={`absolute right-4 top-4 text-[10px] font-black px-2 py-1 rounded ${isUSA?'bg-red-950/50 text-red-100 border border-red-400/50':'bg-emerald-950/70 text-emerald-200 border border-emerald-700/60'}`}>{startingSquad.length + benchSquad.length}/26</div>
                     </button>
                     <button onClick={() => setView('FORMATION')} className={`${tileBase} ${tileOff}`}>
-                      <div className="text-2xl font-black leading-none text-slate-100">FORMATIONS</div>
+                      <div className={`text-2xl font-black leading-none ${isUSA ? 'text-red-100' : 'text-slate-100'}`}>FORMATIONS</div>
                       <div className="text-[11px] text-slate-300 mt-2">Open to change formation and tactical blueprint.</div>
                       <div className="text-[10px] text-slate-400 mt-3 font-mono">Current: {activeFormation} • {currentBlueprint.label.replace('American ','').replace('Afro-Beat ','')}</div>
                     </button>
                     <button onClick={() => setView('KITS')} className={`${tileBase} ${tileOff}`}>
-                      <div className="text-2xl font-black leading-none text-slate-100">KIT NUMBERS</div>
+                      <div className={`text-2xl font-black leading-none ${isUSA ? 'text-red-100' : 'text-slate-100'}`}>KIT NUMBERS</div>
                       <div className="text-[11px] text-slate-300 mt-2">Open to assign player kit numbers.</div>
                     </button>
                   </div>
@@ -9829,7 +9829,7 @@ export default function App() {
                   <div className={`${panelBg} border rounded-2xl p-4 shadow-xl flex flex-col gap-3`}>
                     <div className={`flex flex-wrap items-center justify-between gap-2 border-b ${isUSA ? 'border-blue-900' : 'border-emerald-800'} pb-3`}>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('BENCH'); }} className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'BENCH' ? (isUSA ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-300' : 'bg-emerald-500 text-black shadow-md ring-2 ring-emerald-300') : (isUSA ? 'bg-black/50 text-blue-300 border border-blue-900 hover:bg-blue-900/60' : 'bg-black/50 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60')}`}><Shield size={14} /><span>Active Bench ({benchSquad.filter((p) => p.assignedSlot === 'BENCH').length}/9)</span></button>
+                        <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('BENCH'); }} className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'BENCH' ? (isUSA ? 'bg-[#d86b72] text-white shadow-md ring-2 ring-red-200' : 'bg-emerald-500 text-black shadow-md ring-2 ring-emerald-300') : (isUSA ? 'bg-black/50 text-red-100 border border-red-900/60 hover:bg-red-950/50' : 'bg-black/50 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60')}`}><Shield size={14} /><span>Active Bench ({benchSquad.filter((p) => p.assignedSlot === 'BENCH').length}/9)</span></button>
                         <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('RESERVES'); }} className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'RESERVES' ? (isUSA ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300' : 'bg-teal-500 text-black shadow-md ring-2 ring-teal-300') : (isUSA ? 'bg-black/50 text-indigo-300 border border-indigo-900/80 hover:bg-indigo-900/60' : 'bg-black/50 text-teal-300 border border-teal-800/80 hover:bg-teal-900/60')}`}><Users size={14} /><span>Reserves ({benchSquad.filter((p) => p.assignedSlot === 'RESERVE').length}/6)</span></button>
                         {currentDate < RECRUITMENT_CUTOFF_DATE && <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('STANDBY'); }} className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'STANDBY' ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400' : 'bg-black/50 text-red-300 border border-red-900/80 hover:bg-red-950/60'}`}><AlertTriangle size={14} /><span>Standby Pool ({standbySquad.length})</span></button>}
                       </div>
@@ -9885,7 +9885,7 @@ export default function App() {
                     <p className="mt-4 text-xs text-slate-300 leading-relaxed">{currentBlueprint.desc}</p>
                     <div className="mt-5 flex gap-2 flex-wrap">{formationOptions.map(fid => (<button key={fid} onClick={() => { gameAudio.playCrispClick(); applyFormation(fid); }} className={`px-3 py-1.5 rounded-lg text-[11px] font-black border ${activeFormation===fid ? (isUSA?'bg-blue-600 text-white border-blue-300':'bg-emerald-600 text-black border-emerald-300') : 'bg-black/30 text-slate-300 border-white/10 hover:bg-white/10'}`}>{fid}</button>))}</div>
                     <div className="mt-6 flex gap-2">
-                      <button onClick={() => setView('OVERVIEW')} className={`min-h-[36px] px-4 py-2 rounded-lg text-xs font-black ${isUSA?'bg-blue-600 text-white':'bg-emerald-600 text-black'}`}>Confirm</button>
+                      <button onClick={() => setView('OVERVIEW')} className={`min-h-[36px] px-4 py-2 rounded-lg text-xs font-black ${isUSA?'bg-[#d86b72] text-white':'bg-emerald-600 text-black'}`}>Confirm</button>
                       <button onClick={() => setView('OVERVIEW')} className="min-h-[36px] px-4 py-2 rounded-lg text-xs font-black bg-black/30 text-slate-200 border border-white/10">Back</button>
                     </div>
                   </div>
@@ -9925,10 +9925,10 @@ export default function App() {
                           const owner = numberOwner(n);
                           const isMine = selectedKitPlayer.jerseyNumber === n;
                           const isTaken = !!owner && !isMine;
-                          return (<button key={n} onClick={() => assignKitNumber(selectedKitPlayer.id, n)} title={owner ? (isMine ? 'Current number' : `Taken by ${owner.name} (click to swap)`) : `Assign ${n}`} className={`h-9 rounded text-xs font-black border transition-all ${isMine ? (isUSA?'bg-blue-600 text-white border-blue-300':'bg-yellow-400 text-black border-yellow-200') : isTaken ? 'bg-black/20 text-slate-500 border-white/10 hover:bg-amber-900/30 hover:text-amber-200' : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/15'}`}>{n}</button>);
+                          return (<button key={n} onClick={() => assignKitNumber(selectedKitPlayer.id, n)} title={owner ? (isMine ? 'Current number' : `Taken by ${owner.name} (click to swap)`) : `Assign ${n}`} className={`h-9 rounded text-xs font-black border transition-all ${isMine ? (isUSA?'bg-[#d86b72] text-white border-red-200':'bg-yellow-400 text-black border-yellow-200') : isTaken ? 'bg-black/20 text-slate-500 border-white/10 hover:bg-amber-900/30 hover:text-amber-200' : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/15'}`}>{n}</button>);
                         })}
                       </div>
-                      <div className="mt-4 flex gap-2"><button onClick={() => setView('OVERVIEW')} className={`min-h-[36px] px-4 py-2 rounded-lg text-xs font-black ${isUSA?'bg-blue-600 text-white':'bg-emerald-600 text-black'}`}>Done</button><button onClick={() => setView('OVERVIEW')} className="min-h-[36px] px-4 py-2 rounded-lg text-xs font-black bg-black/30 text-slate-200 border border-white/10">Back</button></div>
+                      <div className="mt-4 flex gap-2"><button onClick={() => setView('OVERVIEW')} className={`min-h-[36px] px-4 py-2 rounded-lg text-xs font-black ${isUSA?'bg-[#d86b72] text-white':'bg-emerald-600 text-black'}`}>Done</button><button onClick={() => setView('OVERVIEW')} className="min-h-[36px] px-4 py-2 rounded-lg text-xs font-black bg-black/30 text-slate-200 border border-white/10">Back</button></div>
                     </div>
                   </div>
                 </div>
@@ -12361,21 +12361,21 @@ export default function App() {
             .es-splash-stage { width: 100vw; height: 100vh; position: relative; overflow: hidden; background: #060b17; }
             .es-splash-ui { --u: min(calc(100vw / 1920), calc(100vh / 1080)); position: absolute; inset: 0; }
             .es-splash-layer { position: absolute; inset: 0; }
-            .es-splash-photo { background: url("./splash_photo.jpg") center 58% / cover no-repeat; filter: saturate(.3) contrast(1.15) brightness(.5); transform: scale(1.03); }
+            .es-splash-photo { position:absolute; inset:0; width:100%; height:100%; background: url("./splash_photo.jpg") center 58% / cover no-repeat; filter: saturate(.3) contrast(1.15) brightness(.5); transform: scale(1.03); }
             .es-splash-tint { background: linear-gradient(100deg, rgba(92,10,30,.94) 0%, rgba(62,8,26,.88) 40%, rgba(12,26,66,.82) 62%, rgba(5,12,36,.94) 100%); }
             .es-splash-shard { clip-path: polygon(0 0, 59% 0, 43.5% 100%, 0 100%); background: linear-gradient(135deg, rgba(170,34,58,.5) 0%, rgba(86,12,32,.18) 70%); }
             .es-splash-edge { clip-path: polygon(59% 0, 59.5% 0, 44% 100%, 43.5% 100%); background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.04)); }
             .es-splash-glow { background: radial-gradient(ellipse 34% 52% at 24% 34%, rgba(255,110,110,.28), transparent 70%), radial-gradient(ellipse 30% 40% at 78% 40%, rgba(40,90,220,.22), transparent 70%); }
             .es-splash-grain { opacity: .09; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
             .es-splash-vignette { background: radial-gradient(ellipse 80% 80% at 50% 45%, transparent 50%, rgba(0,0,0,.6) 100%); }
-            .es-splash-coach { position: absolute; left: calc(var(--u) * -120); bottom: 0; height: min(calc(var(--u) * 900), 92vh); width: auto; filter: drop-shadow(calc(var(--u) * 10) 0 calc(var(--u) * 30) rgba(0,0,0,.55)); animation: esSplashSlide .9s cubic-bezier(.2,.8,.25,1) both; pointer-events: none; }
+            .es-splash-coach { position: absolute; left: min(calc(var(--u) * -90), -2vw); bottom: 0; height: min(calc(var(--u) * 900), 92vh); width: auto; filter: drop-shadow(calc(var(--u) * 10) 0 calc(var(--u) * 30) rgba(0,0,0,.55)); animation: esSplashSlide .9s cubic-bezier(.2,.8,.25,1) both; pointer-events: none; }
             .es-splash-coachfade { position: absolute; left: 0; width: 56%; bottom: 0; height: calc(var(--u) * 150); background: linear-gradient(180deg, transparent, rgba(44,6,20,.75)); pointer-events: none; }
-            .es-splash-copy { position: absolute; left: min(calc(var(--u) * 1080), 52vw); top: 0; bottom: 0; right: max(calc(var(--u) * 70), 4vw); }
-            .es-splash-lockup { position: absolute; top: min(calc(var(--u) * 150), 10vh); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 30); max-width: 100%; }
-            .es-splash-logo { display: block; width: min(calc(var(--u) * 280), 18vw); height: auto; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) rgba(0,0,0,.5)); animation: esSplashRise .8s .15s cubic-bezier(.2,.8,.25,1) both; }
-            .es-splash-title { display: flex; align-items: flex-end; gap: min(calc(var(--u) * 22), 1.2vw); font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; text-transform: uppercase; white-space: nowrap; animation: esSplashRise .8s .3s cubic-bezier(.2,.8,.25,1) both; margin: 0; max-width: 100%; }
-            .es-splash-words { font-size: min(calc(var(--u) * 168), 8.5vw); line-height: .84; letter-spacing: .005em; text-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0,0,0,.45); }
-            .es-splash-num { font-size: min(calc(var(--u) * 320), 16vw); line-height: .8; letter-spacing: -.01em; background: linear-gradient(180deg, #f1d089 0%, #cf9b4c 55%, #a8742f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 18) rgba(0,0,0,.45)); padding-right: .04em; }
+            .es-splash-copy { position: absolute; left: min(calc(var(--u) * 1040), 50vw); top: 0; bottom: 0; right: max(calc(var(--u) * 56), 3vw); overflow: visible; }
+            .es-splash-lockup { position: absolute; top: min(calc(var(--u) * 140), 9vh); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 28); max-width: 100%; padding-right: 2vw; }
+            .es-splash-logo { display: block; width: min(calc(var(--u) * 270), 17vw); height: auto; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) rgba(0,0,0,.5)); animation: esSplashRise .8s .15s cubic-bezier(.2,.8,.25,1) both; }
+            .es-splash-title { display: flex; align-items: flex-end; gap: min(calc(var(--u) * 18), 1vw); font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; text-transform: uppercase; white-space: nowrap; animation: esSplashRise .8s .3s cubic-bezier(.2,.8,.25,1) both; margin: 0; max-width: 100%; overflow: visible; }
+            .es-splash-words { font-size: min(calc(var(--u) * 160), 8.2vw); line-height: .84; letter-spacing: .005em; text-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0,0,0,.45); }
+            .es-splash-num { font-size: min(calc(var(--u) * 300), 14.8vw); line-height: .82; letter-spacing: -.01em; background: linear-gradient(180deg, #f1d089 0%, #cf9b4c 55%, #a8742f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 18) rgba(0,0,0,.45)); padding-right: 0.08em; display: inline-block; overflow: visible; }
             .es-splash-press { position: absolute; top: min(calc(var(--u) * 800), 74vh); left: calc(var(--u) * 6); display: flex; align-items: center; gap: calc(var(--u) * 16); background: none; border: 0; color: #fff; font: 600 min(calc(var(--u) * 30), 2vw) "Barlow", sans-serif; letter-spacing: .14em; cursor: pointer; padding: calc(var(--u) * 8) 0; animation: esSplashBlink 1.8s ease-in-out infinite 1.4s; }
             .es-splash-press i { font-style: normal; width: min(calc(var(--u) * 46), 3vw); aspect-ratio: 1; border-radius: 50%; border: calc(var(--u) * 3) solid #fff; display: grid; place-items: center; font-size: min(calc(var(--u) * 26), 1.7vw); font-weight: 600; letter-spacing: 0; flex: 0 0 auto; }
             .es-splash-press:focus-visible { outline: calc(var(--u) * 3) solid #f1d089; outline-offset: calc(var(--u) * 8); }
