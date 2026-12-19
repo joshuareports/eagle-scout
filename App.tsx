@@ -113,11 +113,11 @@ function getTrackMeta(trackUrl: string): {artist: string; title: string} {
   const file = noHash.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const byFile: Record<string, {artist: string; title: string}> = {
     'After - Deep Diving (Official Music Video)': {artist: 'After', title: 'Deep Diving'},
-    'COWARD': {artist: 'COWARD', title: 'COWARD'},
+    'COWARD': {artist: 'Polem WitDafro', title: 'COWARD'},
     'Dua Saleh - Anemic (feat. Gaidaa) [Official Visualizer]': {artist: 'Dua Saleh feat. Gaidaa', title: 'Anemic'},
-    'Grands Fonds': {artist: 'Grands Fonds', title: 'Grands Fonds'},
+    'Grands Fonds': {artist: 'Binary Sunset', title: 'Grands Fonds'},
     'WILLOW - The Thread (Official Visualizer)': {artist: 'WILLOW', title: 'The Thread'},
-    'WAITING ON A MIRACLE': {artist: 'Soundtrack', title: 'Waiting On A Miracle'},
+    'WAITING ON A MIRACLE': {artist: 'Fred Kingdom', title: 'WAITING ON A MIRACLE'},
   };
   // try exact, then case-insensitive contains
   if (byFile[file]) return byFile[file];
@@ -2209,6 +2209,7 @@ const INITIAL_BENCH_PLAYERS: PlayerData[] = [
   {id: 'r1', name: 'Chidozie Awaziem', position: 'CB', assignedSlot: 'RESERVE', ovr: 73, potential: 75, age: 27, jerseyNumber: 20, dualNations: 'Nigeria', club: 'Cincinnati', morale: 75, caps: 32, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'r2', name: 'Alhassan Yusuf', position: 'CM', assignedSlot: 'RESERVE', ovr: 73, potential: 79, age: 23, jerseyNumber: 24, dualNations: 'Nigeria', club: 'New England', morale: 77, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'r3', name: 'Nathan Tella', position: 'RW', assignedSlot: 'RESERVE', ovr: 78, potential: 82, age: 25, jerseyNumber: 17, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Leverkusen', morale: 80, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0},
+  {id: 'r_akpe_victory', name: 'Victory Akpe', position: 'CB', assignedSlot: 'RESERVE', ovr: 69, potential: 81, age: 20, jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Basel', morale: 76, caps: 0, isCapLocked: false, fitness: 100, injuryWeeks: 0, assetKey: 'avatar_akpe_victory'},
 ];
 
 // Standby / Unregistered Pool (Stored separately away from active 26 squad)
@@ -2896,28 +2897,6 @@ const INITIAL_BENCH_PLAYERS_USA: PlayerData[] = [
   {id: 'usb_bombino', name: 'Luca Bombino', position: 'LB', assignedSlot: 'RESERVE', ovr: 69, potential: 78, age: 19, jerseyNumber: 35, dualNations: 'USA / Italy', club: 'Stoke City', morale: 78, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Italy', fitness: 100, injuryWeeks: 0},
   {id: 'usb_sanchez', name: 'Cooper Sanchez', position: 'CM', assignedSlot: 'RESERVE', ovr: 64, potential: 81, age: 17, jerseyNumber: 31, dualNations: 'USA / Mexico', club: 'Atlanta United', morale: 75, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Mexico', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_sanchez'},
   {id: 'usb_torres', name: 'Ervin Torres', position: 'CM', assignedSlot: 'RESERVE', ovr: 63, potential: 80, age: 17, jerseyNumber: 32, dualNations: 'USA / Mexico', club: 'Austin FC', morale: 75, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Mexico', fitness: 100, injuryWeeks: 0},
-  {
-    id: 'pr_akpe_victory',
-    name: 'Victory Akpe',
-    position: 'CB',
-    preferredSlot: 'CB2',
-    age: 20,
-    ovr: 69,
-    potential: 81,
-    dualNations: 'Nigeria',
-    rivalNation: 'None',
-    club: 'FC Basel',
-    assetKey: 'avatar_akpe_victory',
-    venue: 'pitch',
-    preferredJersey: 5,
-    demands: 'Wants a clear development pathway and regular minutes in the national-team setup. CB only.',
-    personality: 'Young Nigerian center-back at FC Basel with solid defensive instincts and room to grow into a reliable international option.',
-    interest: 62,
-    status: 'AVAILABLE',
-    stalledWeeks: 0,
-    scouted: false,
-    tier: 'standard',
-  },
 ];
 
 const INITIAL_STANDBY_PLAYERS_USA: PlayerData[] = [
@@ -8243,11 +8222,13 @@ export default function App() {
         isMuted={isMusicMuted}
         skipRequest={musicSkipRequest}
         onTrackChange={(trackUrl) => {
+          // Only show once a song actually begins (onPlaying) and not on the splash screen.
+          if (gameState.status === 'START' && !hasLeftSplash) return;
           const meta = getTrackMeta(trackUrl);
           setNowPlaying(meta);
           setShowNowPlaying(true);
           if (nowPlayingTimerRef.current) window.clearTimeout(nowPlayingTimerRef.current);
-          nowPlayingTimerRef.current = window.setTimeout(() => setShowNowPlaying(false), 4200);
+          nowPlayingTimerRef.current = window.setTimeout(() => setShowNowPlaying(false), 2500);
         }}
       />
       {nowPlaying && showNowPlaying && (
@@ -9697,7 +9678,7 @@ export default function App() {
                   {id:'FORMATION', label:'Formation'},
                   {id:'KITS', label:'Kit Numbers'},
                 ] as const).map(item => (
-                  <button key={item.id} onClick={() => { gameAudio.playCrispClick(); setSquadView(item.id); }} className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-black border transition-all ${squadView === item.id ? (currentFederation === 'USA' ? 'bg-blue-600 text-white border-blue-300' : 'bg-emerald-600 text-black border-emerald-300') : 'bg-black/40 text-slate-200 border-white/10 hover:bg-white/10'}`}>{item.label}</button>
+                  <button key={item.id} onClick={() => { gameAudio.playCrispClick(); setSquadView(item.id); }} className={`min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-black border transition-all ${squadView === item.id ? (currentFederation === 'USA' ? 'bg-blue-600 text-white border-blue-300' : 'bg-emerald-600 text-black border-emerald-300') : 'bg-black/40 text-slate-200 border-white/10 hover:bg-white/10'}`}>{item.label}</button>
                 ))}
               </div>
 
@@ -9741,6 +9722,31 @@ export default function App() {
                       })}
                     </div>
                   ))}
+                </div>
+              )}
+
+              {squadView === 'OVERVIEW' && (
+                <div className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/90 border-blue-700/80' : 'bg-emerald-950/90 border-emerald-700/80'} border rounded-2xl p-4 shadow-xl flex flex-col gap-3`}>
+                  <div className={`flex flex-wrap items-center justify-between gap-2 border-b ${currentFederation === 'USA' ? 'border-blue-900' : 'border-emerald-800'} pb-3`}>
+                    <div className="text-xs font-black uppercase tracking-wider text-slate-200">Squad Pool</div>
+                    <div className="text-[10px] text-slate-400 font-mono">Click a player for bio • editing lives in Team Management</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300 mb-2">Bench ({benchSquad.filter(p=>p.assignedSlot==='BENCH').length}/9)</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                      {benchSquad.filter(p=>p.assignedSlot==='BENCH').map((p) => (
+                        <FifaRosterCard key={p.id} player={p} roleLabel="BENCH" assets={assets} currentFederation={currentFederation} isSelected={false} onSelect={() => openPlayerBio(p)} onBio={() => openPlayerBio(p)} />
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-wider text-teal-300 mb-2">Reserves ({benchSquad.filter(p=>p.assignedSlot==='RESERVE').length}/6)</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                      {benchSquad.filter(p=>p.assignedSlot==='RESERVE').map((p) => (
+                        <FifaRosterCard key={p.id} player={p} roleLabel="RESERVE" assets={assets} currentFederation={currentFederation} isSelected={false} onSelect={() => openPlayerBio(p)} onBio={() => openPlayerBio(p)} />
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 

@@ -263,10 +263,8 @@ export function BackgroundMusic({
   const [platformMuted, setPlatformMuted] = useState(false);
   const effectiveMuted = isMuted || platformMuted;
   const currentTrack = playlist[currentTrackIndex];
-
-  useEffect(() => {
-    if (currentTrack) onTrackChange?.(currentTrack);
-  }, [currentTrack, onTrackChange]);
+  const lastNotifiedTrackRef = useRef<string | null>(null);
+  const wasPlayingRef = useRef(false);
 
   useEffect(() => {
     const handlePlatformMute = (e: Event) => {
@@ -323,6 +321,12 @@ export function BackgroundMusic({
       ref={audioRef}
       src={currentTrack}
       onEnded={advanceTrack}
+      onPlaying={() => {
+        if (!currentTrack) return;
+        if (lastNotifiedTrackRef.current === currentTrack) return;
+        lastNotifiedTrackRef.current = currentTrack;
+        onTrackChange?.(currentTrack);
+      }}
       preload="auto"
       style={{display: 'none'}}
     />
