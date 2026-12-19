@@ -846,7 +846,8 @@ export function ImageWithFallback({
     );
   }
 
-  if (allowGeneratedFallback && player.assetKey) {
+  // Fall back to a local asset image when no remote portrait is available (or it failed).
+  if (player.assetKey) {
     const imgObj = assets[player.assetKey];
     if (imgObj && imgObj.src) {
       return (
