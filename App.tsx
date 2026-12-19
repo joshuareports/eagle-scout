@@ -12358,30 +12358,30 @@ export default function App() {
           className="fixed inset-0 z-50 cursor-pointer select-none overflow-hidden bg-[#02050c] text-white"
         >
           <style>{`
-            .es-splash-stage { container-type: inline-size; width: min(100vw, 100vh * 16 / 9); aspect-ratio: 16 / 9; position: relative; overflow: hidden; background: #060b17; }
-            .es-splash-ui { --u: calc(100cqw / 1920); position: absolute; inset: 0; }
+            .es-splash-stage { width: 100vw; height: 100vh; position: relative; overflow: hidden; background: #060b17; }
+            .es-splash-ui { --u: min(calc(100vw / 1920), calc(100vh / 1080)); position: absolute; inset: 0; }
             .es-splash-layer { position: absolute; inset: 0; }
-            .es-splash-photo { background: url("./splash_photo.jpg") center 58% / cover no-repeat; filter: saturate(.3) contrast(1.15) brightness(.5); transform: scale(1.06); }
+            .es-splash-photo { background: url("./splash_photo.jpg") center 58% / cover no-repeat; filter: saturate(.3) contrast(1.15) brightness(.5); transform: scale(1.03); }
             .es-splash-tint { background: linear-gradient(100deg, rgba(92,10,30,.94) 0%, rgba(62,8,26,.88) 40%, rgba(12,26,66,.82) 62%, rgba(5,12,36,.94) 100%); }
             .es-splash-shard { clip-path: polygon(0 0, 59% 0, 43.5% 100%, 0 100%); background: linear-gradient(135deg, rgba(170,34,58,.5) 0%, rgba(86,12,32,.18) 70%); }
             .es-splash-edge { clip-path: polygon(59% 0, 59.5% 0, 44% 100%, 43.5% 100%); background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.04)); }
             .es-splash-glow { background: radial-gradient(ellipse 34% 52% at 24% 34%, rgba(255,110,110,.28), transparent 70%), radial-gradient(ellipse 30% 40% at 78% 40%, rgba(40,90,220,.22), transparent 70%); }
             .es-splash-grain { opacity: .09; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
             .es-splash-vignette { background: radial-gradient(ellipse 80% 80% at 50% 45%, transparent 50%, rgba(0,0,0,.6) 100%); }
-            .es-splash-coach { position: absolute; left: calc(var(--u) * -150); bottom: 0; height: calc(var(--u) * 880); width: auto; filter: drop-shadow(calc(var(--u) * 10) 0 calc(var(--u) * 30) rgba(0,0,0,.55)); animation: esSplashSlide .9s cubic-bezier(.2,.8,.25,1) both; pointer-events: none; }
+            .es-splash-coach { position: absolute; left: calc(var(--u) * -120); bottom: 0; height: min(calc(var(--u) * 900), 92vh); width: auto; filter: drop-shadow(calc(var(--u) * 10) 0 calc(var(--u) * 30) rgba(0,0,0,.55)); animation: esSplashSlide .9s cubic-bezier(.2,.8,.25,1) both; pointer-events: none; }
             .es-splash-coachfade { position: absolute; left: 0; width: 56%; bottom: 0; height: calc(var(--u) * 150); background: linear-gradient(180deg, transparent, rgba(44,6,20,.75)); pointer-events: none; }
-            .es-splash-copy { position: absolute; left: calc(var(--u) * 1120); top: 0; bottom: 0; right: calc(var(--u) * 90); }
-            .es-splash-lockup { position: absolute; top: calc(var(--u) * 150); left: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 34); }
-            .es-splash-logo { display: block; width: calc(var(--u) * 290); height: auto; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) rgba(0,0,0,.5)); animation: esSplashRise .8s .15s cubic-bezier(.2,.8,.25,1) both; }
-            .es-splash-title { display: flex; align-items: center; gap: calc(var(--u) * 26); font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; text-transform: uppercase; white-space: nowrap; animation: esSplashRise .8s .3s cubic-bezier(.2,.8,.25,1) both; margin: 0; }
-            .es-splash-words { font-size: calc(var(--u) * 176); line-height: .84; letter-spacing: .005em; text-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0,0,0,.45); }
-            .es-splash-num { font-size: calc(var(--u) * 352); line-height: .8; letter-spacing: -.01em; background: linear-gradient(180deg, #f1d089 0%, #cf9b4c 55%, #a8742f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 18) rgba(0,0,0,.45)); }
-            .es-splash-press { position: absolute; top: calc(var(--u) * 812); left: calc(var(--u) * 6); display: flex; align-items: center; gap: calc(var(--u) * 16); background: none; border: 0; color: #fff; font: 600 calc(var(--u) * 30) "Barlow", sans-serif; letter-spacing: .14em; cursor: pointer; padding: calc(var(--u) * 8) 0; animation: esSplashBlink 1.8s ease-in-out infinite 1.4s; }
-            .es-splash-press i { font-style: normal; width: calc(var(--u) * 46); aspect-ratio: 1; border-radius: 50%; border: calc(var(--u) * 3) solid #fff; display: grid; place-items: center; font-size: calc(var(--u) * 26); font-weight: 600; letter-spacing: 0; }
+            .es-splash-copy { position: absolute; left: min(calc(var(--u) * 1080), 52vw); top: 0; bottom: 0; right: max(calc(var(--u) * 70), 4vw); }
+            .es-splash-lockup { position: absolute; top: min(calc(var(--u) * 150), 10vh); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 30); max-width: 100%; }
+            .es-splash-logo { display: block; width: min(calc(var(--u) * 280), 18vw); height: auto; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) rgba(0,0,0,.5)); animation: esSplashRise .8s .15s cubic-bezier(.2,.8,.25,1) both; }
+            .es-splash-title { display: flex; align-items: flex-end; gap: min(calc(var(--u) * 22), 1.2vw); font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; text-transform: uppercase; white-space: nowrap; animation: esSplashRise .8s .3s cubic-bezier(.2,.8,.25,1) both; margin: 0; max-width: 100%; }
+            .es-splash-words { font-size: min(calc(var(--u) * 168), 8.5vw); line-height: .84; letter-spacing: .005em; text-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0,0,0,.45); }
+            .es-splash-num { font-size: min(calc(var(--u) * 320), 16vw); line-height: .8; letter-spacing: -.01em; background: linear-gradient(180deg, #f1d089 0%, #cf9b4c 55%, #a8742f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 18) rgba(0,0,0,.45)); padding-right: .04em; }
+            .es-splash-press { position: absolute; top: min(calc(var(--u) * 800), 74vh); left: calc(var(--u) * 6); display: flex; align-items: center; gap: calc(var(--u) * 16); background: none; border: 0; color: #fff; font: 600 min(calc(var(--u) * 30), 2vw) "Barlow", sans-serif; letter-spacing: .14em; cursor: pointer; padding: calc(var(--u) * 8) 0; animation: esSplashBlink 1.8s ease-in-out infinite 1.4s; }
+            .es-splash-press i { font-style: normal; width: min(calc(var(--u) * 46), 3vw); aspect-ratio: 1; border-radius: 50%; border: calc(var(--u) * 3) solid #fff; display: grid; place-items: center; font-size: min(calc(var(--u) * 26), 1.7vw); font-weight: 600; letter-spacing: 0; flex: 0 0 auto; }
             .es-splash-press:focus-visible { outline: calc(var(--u) * 3) solid #f1d089; outline-offset: calc(var(--u) * 8); }
-            .es-splash-legal { position: absolute; left: 0; bottom: calc(var(--u) * 64); width: calc(var(--u) * 620); font-size: calc(var(--u) * 16); line-height: 1.45; color: rgba(255,255,255,.55); font-family: "Barlow", sans-serif; }
-            .es-splash-legal p:first-child { font-size: calc(var(--u) * 22); color: rgba(255,255,255,.8); margin-bottom: calc(var(--u) * 8); }
-            .es-splash-mark { position: absolute; right: 0; bottom: calc(var(--u) * 56); font: 800 calc(var(--u) * 64) "Barlow Condensed", "Arial Narrow", Impact, sans-serif; color: #e0b160; line-height: 1; }
+            .es-splash-legal { position: absolute; left: 0; bottom: calc(var(--u) * 56); width: min(calc(var(--u) * 620), 38vw); font-size: min(calc(var(--u) * 16), 1.1vw); line-height: 1.45; color: rgba(255,255,255,.55); font-family: "Barlow", sans-serif; }
+            .es-splash-legal p:first-child { font-size: min(calc(var(--u) * 22), 1.4vw); color: rgba(255,255,255,.8); margin-bottom: calc(var(--u) * 8); }
+            .es-splash-mark { position: absolute; right: 0; bottom: calc(var(--u) * 48); font: 800 min(calc(var(--u) * 64), 4vw) "Barlow Condensed", "Arial Narrow", Impact, sans-serif; color: #e0b160; line-height: 1; }
             @keyframes esSplashSlide { from { opacity: 0; transform: translateX(calc(var(--u) * -60)); } to { opacity: 1; transform: none; } }
             @keyframes esSplashRise { from { opacity: 0; transform: translateY(calc(var(--u) * 24)); } to { opacity: 1; transform: none; } }
             @keyframes esSplashBlink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
