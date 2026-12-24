@@ -12345,13 +12345,15 @@ export default function App() {
           role="button"
           tabIndex={0}
           data-testid="start-game-btn"
-          onPointerDown={(e) => {
-            if (e.button === 0) handleSplashAdvance();
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleSplashAdvance();
           }}
-          onClick={handleSplashAdvance}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
+              e.stopPropagation();
               handleSplashAdvance();
             }
           }}
@@ -12370,12 +12372,12 @@ export default function App() {
             .es-splash-vignette { background: radial-gradient(ellipse 80% 80% at 50% 45%, transparent 50%, rgba(0,0,0,.6) 100%); }
             .es-splash-coach { position: absolute; left: min(calc(var(--u) * -90), -2vw); bottom: 0; height: min(calc(var(--u) * 900), 92vh); width: auto; filter: drop-shadow(calc(var(--u) * 10) 0 calc(var(--u) * 30) rgba(0,0,0,.55)); animation: esSplashSlide .9s cubic-bezier(.2,.8,.25,1) both; pointer-events: none; }
             .es-splash-coachfade { position: absolute; left: 0; width: 56%; bottom: 0; height: calc(var(--u) * 150); background: linear-gradient(180deg, transparent, rgba(44,6,20,.75)); pointer-events: none; }
-            .es-splash-copy { position: absolute; left: min(calc(var(--u) * 1040), 50vw); top: 0; bottom: 0; right: max(calc(var(--u) * 56), 3vw); overflow: visible; }
-            .es-splash-lockup { position: absolute; top: min(calc(var(--u) * 140), 9vh); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 28); max-width: 100%; padding-right: 2vw; }
-            .es-splash-logo { display: block; width: min(calc(var(--u) * 270), 17vw); height: auto; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) rgba(0,0,0,.5)); animation: esSplashRise .8s .15s cubic-bezier(.2,.8,.25,1) both; }
-            .es-splash-title { display: flex; align-items: flex-end; gap: min(calc(var(--u) * 18), 1vw); font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; text-transform: uppercase; white-space: nowrap; animation: esSplashRise .8s .3s cubic-bezier(.2,.8,.25,1) both; margin: 0; max-width: 100%; overflow: visible; }
-            .es-splash-words { font-size: min(calc(var(--u) * 160), 8.2vw); line-height: .84; letter-spacing: .005em; text-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0,0,0,.45); }
-            .es-splash-num { font-size: min(calc(var(--u) * 300), 14.8vw); line-height: .82; letter-spacing: -.01em; background: linear-gradient(180deg, #f1d089 0%, #cf9b4c 55%, #a8742f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 18) rgba(0,0,0,.45)); padding-right: 0.08em; display: inline-block; overflow: visible; }
+            .es-splash-copy { position: absolute; left: min(calc(var(--u) * 1120), 54vw); top: 0; bottom: 0; right: max(calc(var(--u) * 60), 3vw); overflow: visible; }
+            .es-splash-lockup { position: absolute; top: min(calc(var(--u) * 150), 10vh); left: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 30); max-width: 100%; }
+            .es-splash-logo { display: block; width: min(calc(var(--u) * 260), 16vw); height: auto; filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 24) rgba(0,0,0,.5)); animation: esSplashRise .8s .15s cubic-bezier(.2,.8,.25,1) both; }
+            .es-splash-title { display: flex; align-items: center; gap: min(calc(var(--u) * 20), 1.1vw); font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; text-transform: uppercase; white-space: nowrap; animation: esSplashRise .8s .3s cubic-bezier(.2,.8,.25,1) both; margin: 0; flex: 0 0 auto; overflow: visible; }
+            .es-splash-words { font-size: min(calc(var(--u) * 150), 7.8vw); line-height: .86; letter-spacing: .005em; text-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) rgba(0,0,0,.45); flex: 0 0 auto; }
+            .es-splash-num { font-size: min(calc(var(--u) * 268), 14vw); line-height: .88; letter-spacing: -.01em; background: linear-gradient(180deg, #f1d089 0%, #cf9b4c 55%, #a8742f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 18) rgba(0,0,0,.45)); padding: 0.06em 0.12em 0.06em 0; display: inline-block; flex: 0 0 auto; overflow: visible; }
             .es-splash-press { position: absolute; top: min(calc(var(--u) * 800), 74vh); left: calc(var(--u) * 6); display: flex; align-items: center; gap: calc(var(--u) * 16); background: none; border: 0; color: #fff; font: 600 min(calc(var(--u) * 30), 2vw) "Barlow", sans-serif; letter-spacing: .14em; cursor: pointer; padding: calc(var(--u) * 8) 0; animation: esSplashBlink 1.8s ease-in-out infinite 1.4s; }
             .es-splash-press i { font-style: normal; width: min(calc(var(--u) * 46), 3vw); aspect-ratio: 1; border-radius: 50%; border: calc(var(--u) * 3) solid #fff; display: grid; place-items: center; font-size: min(calc(var(--u) * 26), 1.7vw); font-weight: 600; letter-spacing: 0; flex: 0 0 auto; }
             .es-splash-press:focus-visible { outline: calc(var(--u) * 3) solid #f1d089; outline-offset: calc(var(--u) * 8); }
@@ -12433,7 +12435,333 @@ export default function App() {
         </div>
       )}
 
-      {isNationSelectOpen && (() => {
+{/* START / CAREER MENU (inspired by reference layout) */}
+      {gameState.status === 'START' && isStartMenuOpen && !isManagerSetupOpen && (
+        <div
+          className="fixed inset-0 z-50 overflow-hidden text-white select-none"
+          style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: 'url("./seatimg.jpg")',
+              backgroundSize: 'cover',
+              backgroundPosition: 'center 42%',
+              filter: 'saturate(0.45) brightness(0.42) contrast(1.08)',
+              transform: 'scale(1.02)',
+            }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(25,0,4,0.28) 0%, rgba(45,0,7,0.48) 35%, rgba(35,0,5,0.72) 100%)',
+              mixBlendMode: 'multiply',
+            }}
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_22%_45%,rgba(120,20,28,0.10)_0%,rgba(10,0,2,0.45)_72%)]" />
+
+          <button
+            onClick={() => { gameAudio.playCrispClick(); setIsGameMenuOpen(true); }}
+            className="absolute top-4 right-4 z-20 flex min-h-[44px] items-center justify-center gap-2 border border-white/20 bg-black/20 px-3 py-2 text-xs font-bold tracking-[0.08em] text-white/90 shadow transition-all hover:bg-white/10 active:scale-95"
+            style={{fontFamily: 'inherit'}}
+            aria-label="Settings">
+            <MenuIcon size={16} />
+            <span>Settings</span>
+          </button>
+
+          <div className="relative z-10 h-full w-full flex items-center justify-center p-4 md:p-8">
+            <div className="w-full max-w-[1180px]">
+              <div className="grid grid-cols-1 md:grid-cols-[minmax(260px,0.95fr)_minmax(320px,1.15fr)] border border-[#d5aeb2]/70 shadow-[0_20px_60px_rgba(0,0,0,0.45)] bg-[#3f0a12]/28 backdrop-blur-[1px]">
+                {/* Left menu */}
+                <div className="border-b md:border-b-0 md:border-r border-[#d5aeb2]/70 bg-[linear-gradient(180deg,rgba(88,12,20,0.18)_0%,rgba(45,5,9,0.12)_100%)] min-h-[420px] md:min-h-[560px] flex flex-col">
+                  <div className="px-6 md:px-8 pt-6 md:pt-8 pb-4">
+                    <div className="text-[clamp(2rem,4.2vw,4.1rem)] leading-[0.92] font-bold tracking-[0.01em] text-white/95 uppercase">
+                      <div>Eagle Scout 27</div>
+                      <div className="text-yellow-400">Career</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-2 border-t border-[#d5aeb2]/45">
+                    {(() => {
+                      const hasContinue = campaignsRef.current[currentFederation]?.isInitialized;
+                      const items: Array<{
+                        key: 'CONTINUE' | 'NEW';
+                        label: string;
+                        disabled?: boolean;
+                        onClick: () => void;
+                      }> = [
+                        {
+                          key: 'CONTINUE',
+                          label: 'Continue Career',
+                          disabled: !hasContinue,
+                          onClick: () => {
+                            if (!hasContinue) return;
+                            gameAudio.playConfirmSelect();
+                            setIsStartMenuOpen(false);
+                            switchCampaign(currentFederation);
+                          },
+                        },
+                        {
+                          key: 'NEW',
+                          label: 'New Career',
+                          onClick: () => {
+                            gameAudio.playConfirmSelect();
+                            setIsStartMenuOpen(false);
+                            setIsNationSelectOpen(true);
+                          },
+                        },
+                      ];
+
+                      return items.map((item) => {
+                        const selected = startMenuSelection === item.key;
+                        return (
+                          <button
+                            key={item.key}
+                            disabled={item.disabled}
+                            onMouseEnter={() => {
+                              if (!item.disabled) setStartMenuSelection(item.key);
+                            }}
+                            onFocus={() => {
+                              if (!item.disabled) setStartMenuSelection(item.key);
+                            }}
+                            onClick={item.onClick}
+                            className={`w-full text-left px-6 md:px-8 py-4 md:py-5 border-b border-[#d5aeb2]/45 transition-colors ${
+                              selected
+                                ? 'bg-yellow-400 text-[#2a0b10]'
+                                : item.disabled
+                                  ? 'text-white/35 bg-transparent'
+                                  : 'text-white/92 hover:bg-white/5'
+                            }`}>
+                            <span className="text-[clamp(1.5rem,2.6vw,2.35rem)] leading-none font-medium tracking-[0.01em]">
+                              {item.label}
+                            </span>
+                            {item.key === 'CONTINUE' && !hasContinue && (
+                              <span className="block mt-1 text-[11px] md:text-xs font-sans tracking-[0.03em] uppercase text-white/35">
+                                No saved career yet
+                              </span>
+                            )}
+                          </button>
+                        );
+                      });
+                    })()}
+                  </div>
+
+                  <div className="mt-auto px-6 md:px-8 py-4 text-[10px] md:text-xs text-white/55 font-sans tracking-[0.04em]">
+                    Select a nation after choosing New Career.
+                  </div>
+                </div>
+
+                {/* Right preview panel */}
+                <div className="relative min-h-[300px] md:min-h-[560px] bg-[linear-gradient(180deg,rgba(120,16,24,0.18)_0%,rgba(44,4,8,0.28)_100%)] overflow-hidden">
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_35%,rgba(255,120,120,0.12)_0%,rgba(0,0,0,0.0)_45%,rgba(0,0,0,0.18)_100%)]" />
+                  <div className="absolute inset-x-0 top-0 h-20 bg-[linear-gradient(180deg,rgba(45,0,6,0.25)_0%,rgba(45,0,6,0.0)_100%)]" />
+                  <div className="relative h-full flex flex-col items-center justify-center px-6 py-10 text-center">
+                    <div className="mb-5 flex items-end justify-center gap-4 opacity-95">
+                      <CountryFlagImage country="Nigeria" className="w-20 h-12 md:w-24 md:h-14 border border-white/35 shadow-lg" />
+                      <div className="text-white/45 text-2xl font-sans font-light pb-2">/</div>
+                      <CountryFlagImage country="USA" className="w-20 h-12 md:w-24 md:h-14 border border-white/35 shadow-lg" />
+                    </div>
+                    <div className="text-[clamp(2rem,4.8vw,4rem)] leading-[0.9] font-bold uppercase text-white/95 drop-shadow-[0_4px_16px_rgba(0,0,0,0.35)]">
+                      International
+                      <br />
+                      Career
+                    </div>
+                    <div className="mt-4 max-w-md text-[12px] md:text-sm font-sans text-white/72 leading-relaxed tracking-[0.01em]">
+                      {startMenuSelection === 'CONTINUE' && campaignsRef.current[currentFederation]?.isInitialized
+                        ? `Continue your ${currentFederation === 'USA' ? 'USA Olympic' : 'Nigeria'} campaign where you left off.`
+                        : 'Start a new save and choose Nigeria or USA on the next screen.'}
+                    </div>
+                    <div className="mt-8 flex items-center gap-4 text-white/55">
+                      <div className="h-px w-16 bg-white/25" />
+                      <div className="text-[11px] font-sans uppercase tracking-[0.24em]">Eagle Scout 27</div>
+                      <div className="h-px w-16 bg-white/25" />
+                    </div>
+                  </div>
+                  <img
+                    src="./splash_coach.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-[-2%] bottom-0 h-[88%] w-auto object-contain object-bottom opacity-[0.16] grayscale contrast-125"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-4 px-1 text-[10px] md:text-xs font-sans text-white/60 tracking-[0.04em]">
+                <div>2026 Joshua Reports Inc.</div>
+                <button
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setIsStartMenuOpen(false);
+                  }}
+                  className="px-3 py-2 border border-white/20 bg-black/20 hover:bg-white/10 text-white/80 uppercase tracking-[0.12em]">
+                  Back
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MANAGER SETUP (after choosing nation on New Career) */}
+      {isManagerSetupOpen && pendingFederation && (
+        <div
+          role="dialog"
+          data-modal="true"
+          aria-modal="true"
+          className="fixed inset-0 z-50 overflow-y-auto bg-[#120003] text-white p-4 sm:p-6 md:p-10 select-none">
+          {/* Stadium background + red overlay (same visual language as splash) */}
+          <div className="absolute inset-0 pointer-events-none">
+            <img
+              src="./seatimg.jpg"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover object-[center_42%] saturate-[0.9] brightness-[0.56] contrast-[1.08]"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(58,5,10,0.24)_0%,rgba(92,10,18,0.42)_18%,rgba(138,16,28,0.62)_42%,rgba(168,18,34,0.76)_68%,rgba(186,18,36,0.84)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(32,2,5,0.18)_0%,rgba(32,2,5,0.10)_30%,rgba(18,1,3,0.34)_72%,rgba(10,0,2,0.62)_100%)]" />
+            <div className="absolute inset-0 opacity-[0.12] mix-blend-soft-light bg-[repeating-linear-gradient(135deg,rgba(255,235,235,0.14)_0px,rgba(255,235,235,0.14)_2px,rgba(0,0,0,0)_2px,rgba(0,0,0,0)_12px)]" />
+            <div className="absolute inset-0 opacity-[0.08] mix-blend-overlay bg-[radial-gradient(circle_at_20%_30%,rgba(255,255,255,0.35)_0,rgba(255,255,255,0)_18%),radial-gradient(circle_at_70%_25%,rgba(255,255,255,0.18)_0,rgba(255,255,255,0)_16%),radial-gradient(circle_at_55%_70%,rgba(0,0,0,0.25)_0,rgba(0,0,0,0)_35%)]" />
+          </div>
+          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_18%_18%,rgba(255,120,120,0.12)_0%,rgba(0,0,0,0)_42%)]" />
+          <div className="relative z-10 max-w-6xl mx-auto min-h-full flex flex-col">
+            <div className="flex items-start justify-between gap-4 mb-6 md:mb-8">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/20 border border-white/20 text-yellow-300 text-[11px] font-mono font-bold tracking-[0.22em] uppercase mb-3 shadow-sm">
+                  <Trophy size={13} className="text-yellow-400" />
+                  <span>National Team Career</span>
+                </div>
+                <div className="text-[11px] sm:text-xs font-black tracking-[0.32em] text-white/65 uppercase mb-2">Step 2 of 2</div>
+                <h2 className="text-4xl sm:text-5xl md:text-6xl font-black uppercase tracking-[0.03em] text-white drop-shadow-xl" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
+                  Manager Details
+                </h2>
+                <p className="mt-3 text-sm sm:text-base text-[#f0d7d9] font-medium tracking-wide max-w-2xl">
+                  Choose your manager portrait and name. This is how you’ll be known in the office and in every message.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsManagerSetupOpen(false);
+                  setPendingFederation(null);
+                  setIsNationSelectOpen(true);
+                }}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 border border-white/10">
+                Back
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)] gap-6 md:gap-8 items-start">
+              {/* Portrait selection */}
+              <div className="rounded-2xl border border-[#d5aeb2]/35 bg-black/20 p-4 md:p-6">
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <div>
+                    <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-yellow-300/90">Select Portrait</div>
+                    <div className="text-sm text-white/60 mt-1">All portraits are available for both nations.</div>
+                  </div>
+                  <CountryFlagImage country={pendingFederation === 'USA' ? 'USA' : 'Nigeria'} className="w-10 h-6 rounded-sm border border-white/20" />
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-4">
+                  {MANAGER_PORTRAIT_OPTIONS.map((option) => {
+                    const selected = managerProfiles[pendingFederation].avatarKey === option.key;
+                    const portraitSrc = assets[option.key]?.src;
+                    return (
+                      <button
+                        key={option.key}
+                        onClick={() => {
+                          gameAudio.playCrispClick();
+                          setManagerProfiles((prev) => ({
+                            ...prev,
+                            [pendingFederation]: {...prev[pendingFederation], avatarKey: option.key},
+                          }));
+                        }}
+                        className={`group relative rounded-xl border overflow-hidden text-left transition-all ${
+                          selected
+                            ? 'border-yellow-400 ring-2 ring-yellow-400/40 shadow-[0_0_0_1px_rgba(250,204,21,0.25)]'
+                            : 'border-white/15 hover:border-white/40 bg-black/20'
+                        }`}>
+                        <div className="aspect-[3/4] bg-[linear-gradient(180deg,rgba(90,16,24,0.45)_0%,rgba(15,3,5,0.9)_100%)]">
+                          {portraitSrc ? (
+                            <img src={portraitSrc} alt={option.label} className="w-full h-full object-cover object-top" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-white/40 text-xs">No image</div>
+                          )}
+                        </div>
+                        <div className={`px-2.5 py-2 text-[11px] font-bold uppercase tracking-[0.08em] ${selected ? 'bg-yellow-400 text-[#2a0b10]' : 'bg-black/35 text-white/75 group-hover:text-white'}`}>
+                          {selected ? 'Selected' : option.label}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Name + preview */}
+              <div className="rounded-2xl border border-[#d5aeb2]/35 bg-black/20 p-4 md:p-6">
+                <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-yellow-300/90">Manager Name</div>
+                <p className="text-sm text-white/60 mt-1 mb-4">Enter the name you want to be called by.</p>
+                <label className="block">
+                  <span className="sr-only">Manager name</span>
+                  <input
+                    value={managerProfiles[pendingFederation].name}
+                    onChange={(e) => {
+                      const value = e.target.value.slice(0, 28);
+                      setManagerProfiles((prev) => ({
+                        ...prev,
+                        [pendingFederation]: {...prev[pendingFederation], name: value},
+                      }));
+                    }}
+                    placeholder={pendingFederation === 'USA' ? 'e.g. Coach Taylor' : 'e.g. Coach Okafor'}
+                    maxLength={28}
+                    className="w-full min-h-[52px] px-4 py-3 rounded-xl bg-black/35 border border-white/20 text-white placeholder:text-white/30 outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20"
+                  />
+                </label>
+                <div className="mt-2 text-[11px] text-white/40 font-mono">{managerProfiles[pendingFederation].name.length}/28</div>
+
+                <div className="mt-6 rounded-xl border border-white/10 bg-[linear-gradient(180deg,rgba(90,16,24,0.20)_0%,rgba(0,0,0,0.20)_100%)] p-4">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-white/50 mb-3">Preview</div>
+                  <div className="flex items-center gap-4">
+                    <div className="w-20 h-28 rounded-xl overflow-hidden border border-yellow-400/60 bg-black/30 shrink-0">
+                      {assets[managerProfiles[pendingFederation].avatarKey]?.src ? (
+                        <img
+                          src={assets[managerProfiles[pendingFederation].avatarKey]!.src}
+                          alt="Selected manager portrait"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs text-[#f2a6b5] font-bold uppercase tracking-[0.14em]">Head Coach</div>
+                      <div className="mt-1 text-2xl font-black text-white leading-tight break-words" style={{fontFamily: '"Rajdhani", "Arial Narrow", Impact, sans-serif'}}>
+                        {managerProfiles[pendingFederation].name.trim() || (pendingFederation === 'USA' ? 'USA Manager' : 'Nigeria Manager')}
+                      </div>
+                      <div className="mt-2 text-xs text-white/55">
+                        {pendingFederation === 'USA' ? 'United States Olympic U-23 Team' : 'Nigeria Super Eagles'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={confirmManagerSetup}
+                  className={`mt-6 w-full min-h-[54px] px-5 py-3 rounded-xl font-black text-base uppercase tracking-[0.04em] transition-all active:scale-[0.99] ${
+                    pendingFederation === 'USA'
+                      ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-red-600 hover:from-blue-500 hover:to-red-500 text-white border border-blue-300 shadow-[0_0_25px_rgba(59,130,246,0.35)]'
+                      : 'bg-emerald-500 hover:bg-emerald-400 text-black border border-emerald-300 shadow-[0_0_25px_rgba(16,185,129,0.25)]'
+                  }`}>
+                  Confirm & Start Career
+                </button>
+                <p className="mt-3 text-[11px] text-white/45 leading-relaxed">
+                  You can use any portrait for either nation. Your selected name will be used in office messages and emails.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* NATIONAL TEAM SELECTION (single-team render, arrow switch) */}
+            {isNationSelectOpen && (() => {
         const selectedTeam = NATION_SELECT_TEAMS[((nationSelectIndex % NATION_SELECT_TEAMS.length) + NATION_SELECT_TEAMS.length) % NATION_SELECT_TEAMS.length];
         const isNigeria = selectedTeam.key === 'NIGERIA';
         const accentText = isNigeria ? 'text-emerald-300' : 'text-blue-300';
@@ -12585,7 +12913,7 @@ export default function App() {
                 <CountryFlagImage country={isNigeria ? 'Nigeria' : 'USA'} className="w-5 h-3.5 rounded-[2px] border border-white/30" />
               </button>
               <div className="text-[10px] sm:text-[11px] font-mono tracking-[0.08em] text-white/70 text-center">
-                Left/Right or arrows: switch nation ? Enter/A: select ? B/Esc: back
+                Left/Right or arrows: switch nation · Enter/A: select · B/Esc: back
               </div>
               {gameState.status === 'PLAYING' && (
                 <button
