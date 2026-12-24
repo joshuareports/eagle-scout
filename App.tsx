@@ -3742,7 +3742,11 @@ export default function App() {
     DevelopmentHighlight[]
   >([]);
   const [isCalendarSimulating, setIsCalendarSimulating] = useState(false);
+  const [calendarTick, setCalendarTick] = useState(0);
   const calendarTimerRef = useRef<number | null>(null);
+  const calendarAutoSkipRef = useRef(false);
+  const calendarKnownEmailIdsRef = useRef<string[]>([]);
+  const stepCalendarFnRef = useRef<() => void>(() => {});
   const [startingSquad, setStartingSquad] =
     useState<PlayerData[]>(INITIAL_STARTING_XI);
   const [benchSquad, setBenchSquad] =
@@ -5147,58 +5151,154 @@ export default function App() {
     ].slice(0, 6));
   };
 
-  const advanceCalendar = () => {
-    if (isCalendarSimulating) return;
-    if (returnToInboxForPendingEmail()) return;
-    if (todayFixture) {
-      setSelectedOpponent(todayFixture.opponent);
+  const stopCalendarAutoSkip = () => {
+    calendarAutoSkipRef.current = false;
+    if (calendarTimerRef.current !== null) {
+      window.clearTimeout(calendarTimerRef.current);
+      calendarTimerRef.current = null;
+    }
+    setIsCalendarSimulating(false);
+  };
+
+  const stepCalendarDay = () => {
+    if (!calendarAutoSkipRef.current) return;
+    if (returnToInboxForPendingEmail()) {
+      stopCalendarAutoSkip();
+      return;
+    }
+    const fixtureNow = campaignFixtures.find(
+      (fixture) =>
+        fixture.date === currentDate &&
+        !playedFixtureIds.includes(fixture.id),
+    );
+    if (fixtureNow) {
+      stopCalendarAutoSkip();
+      setSelectedOpponent(fixtureNow.opponent);
       setActiveTab('FRIENDLIES');
       gameAudio.playConfirmSelect();
       return;
     }
 
-    gameAudio.playCrispClick();
-    setIsCalendarSimulating(true);
-    calendarTimerRef.current = window.setTimeout(() => {
-      const nextDate = addCalendarDays(currentDate, 1);
-      setCurrentDate(nextDate);
-      setCurrentWeek(getCalendarWeek(nextDate));
-      setGameState((previous) => ({
-        ...previous,
-        level: getCalendarWeek(nextDate),
-      }));
-      setSelectedOpponent(
-        campaignFixtures.find(
-          (fixture) =>
-            !playedFixtureIds.includes(fixture.id) &&
-            fixture.date >= nextDate,
-        )?.opponent || activeOpponentsPool[0],
-      );
-      deliverDueNegotiationReplies(nextDate);
-      deliverScoutingReports(nextDate);
-      setSystemEmails((previous) =>
-        previous.map((email) =>
-          email.federation === currentFederation &&
-          email.resolutionPending &&
-          email.resolutionDueDate &&
-          email.resolutionDueDate <= nextDate
-            ? {
-                ...email,
-                date: nextDate,
+    const nextDate = addCalendarDays(currentDate, 1);
+    const scoutingEmailDue = prospects.some(
+      (prospect) =>
+        (prospect.scoutStage === 'SCOUTING' &&
+          prospect.ovrDueDate !== undefined &&
+          prospect.ovrDueDate <= nextDate) ||
+        (prospect.scoutStage === 'OVR_READY' &&
+          prospect.potDueDate !== undefined &&
+          prospect.potDueDate <= nextDate),
+    );
+    const replyEmailDue = emailThreads.some(
+      (thread) =>
+        thread.federation === currentFederation &&
+        thread.status === 'WAITING' &&
+        thread.replyDueDate !== undefined &&
+        thread.replyDueDate <= nextDate &&
+        thread.pendingReply,
+    );
+    const resolutionDue = systemEmails.some(
+      (email) =>
+        email.federation === currentFederation &&
+        email.resolutionPending &&
+        email.resolutionDueDate &&
+        email.resolutionDueDate <= nextDate,
+    );
+    const fixtureOnNextDate = campaignFixtures.some(
+      (fixture) =>
+        fixture.date === nextDate &&
+        !playedFixtureIds.includes(fixture.id),
+    );
+    const stopOnNextDate =
+      scoutingEmailDue || replyEmailDue || resolutionDue || fixtureOnNextDate;
+
+    setCurrentDate(nextDate);
+    setCurrentWeek(getCalendarWeek(nextDate));
+    setGameState((previous) => ({
+      ...previous,
+      level: getCalendarWeek(nextDate),
+    }));
+    setSelectedOpponent(
+      campaignFixtures.find(
+        (fixture) =>
+          !playedFixtureIds.includes(fixture.id) &&
+          fixture.date >= nextDate,
+      )?.opponent || activeOpponentsPool[0],
+    );
+    deliverDueNegotiationReplies(nextDate);
+    deliverScoutingReports(nextDate);
+    setSystemEmails((previous) =>
+      previous.map((email) =>
+        email.federation === currentFederation &&
+        email.resolutionPending &&
+        email.resolutionDueDate &&
+        email.resolutionDueDate <= nextDate
+          ? {
+              ...email,
+              date: nextDate,
               read:
                 activeTab === 'INBOX' &&
                 selectedCampEmailId === email.id,
-                resolutionPending: false,
-              }
-            : email,
-        ),
-      );
-      setIsCalendarSimulating(false);
-    }, 500);
+              resolutionPending: false,
+            }
+          : email,
+      ),
+    );
+    setCalendarTick((tick) => tick + 1);
+
+    if (stopOnNextDate) {
+      stopCalendarAutoSkip();
+      if (scoutingEmailDue || replyEmailDue) gameAudio.playPowerupChime();
+      return;
+    }
+    calendarTimerRef.current = window.setTimeout(
+      () => stepCalendarFnRef.current(),
+      520,
+    );
+  };
+  stepCalendarFnRef.current = stepCalendarDay;
+
+  // Auto-stop fast-forward if an unexpected email arrives mid-skip (dilemma / complaint / defection)
+  useEffect(() => {
+    const ids = systemEmails
+      .filter((email) => email.federation === currentFederation)
+      .map((email) => email.id);
+    const known = new Set(calendarKnownEmailIdsRef.current);
+    const newEmailArrived = ids.some((id) => !known.has(id));
+    calendarKnownEmailIdsRef.current = ids;
+    if (newEmailArrived && calendarAutoSkipRef.current) {
+      stopCalendarAutoSkip();
+      gameAudio.playPowerupChime();
+    }
+  }, [systemEmails, currentFederation]);
+
+  const handleCalendarAdvanceClick = () => {
+    if (calendarAutoSkipRef.current) {
+      stopCalendarAutoSkip();
+      gameAudio.playCrispClick();
+      return;
+    }
+    if (returnToInboxForPendingEmail()) return;
+    const fixtureNow = campaignFixtures.find(
+      (fixture) =>
+        fixture.date === currentDate &&
+        !playedFixtureIds.includes(fixture.id),
+    );
+    if (fixtureNow) {
+      gameAudio.playConfirmSelect();
+      setSelectedOpponent(fixtureNow.opponent);
+      setActiveTab('FRIENDLIES');
+      return;
+    }
+    gameAudio.playCrispClick();
+    calendarAutoSkipRef.current = true;
+    setIsCalendarSimulating(true);
+    stepCalendarFnRef.current();
   };
 
   useEffect(
     () => () => {
+      calendarAutoSkipRef.current = false;
       if (calendarTimerRef.current !== null) {
         window.clearTimeout(calendarTimerRef.current);
       }
@@ -5246,11 +5346,7 @@ export default function App() {
     setPlayedFixtureIds([]);
     setPlayedFixtureResults({});
     setDevelopmentHighlights([]);
-    setIsCalendarSimulating(false);
-    if (calendarTimerRef.current !== null) {
-      window.clearTimeout(calendarTimerRef.current);
-      calendarTimerRef.current = null;
-    }
+    stopCalendarAutoSkip();
     setEmailThreads((previous) =>
       previous.filter((thread) => thread.federation !== nation),
     );
@@ -5305,11 +5401,7 @@ export default function App() {
   // Seamless Campaign Switcher (Preserves 100% of both Nigeria and USA campaign states)
   const switchCampaign = useCallback(
     (targetFederation: 'NIGERIA' | 'USA') => {
-      if (calendarTimerRef.current !== null) {
-        window.clearTimeout(calendarTimerRef.current);
-        calendarTimerRef.current = null;
-        setIsCalendarSimulating(false);
-      }
+      stopCalendarAutoSkip();
       // 1. Snapshot current active campaign
       campaignsRef.current[currentFederation] = {
         ...campaignsRef.current[currentFederation],
@@ -8427,31 +8519,26 @@ export default function App() {
                       <Calendar size={18} className="text-yellow-300" />
                       <div>
                         <h2 className="text-sm font-black uppercase tracking-wide text-white">Campaign Calendar</h2>
-                        <p className="text-[10px] text-slate-400">Today: {formatCalendarDate(currentDate, true)} • Replies arrive after one day</p>
+                        <p className="text-[10px] text-slate-400">Today: {formatCalendarDate(currentDate, true)} • Auto-skips until an email arrives — press Stop anytime</p>
                       </div>
                     </div>
                     <button
-                      onClick={() => {
-                        if (todayFixture) {
-                          gameAudio.playConfirmSelect();
-                          setSelectedOpponent(todayFixture.opponent);
-                          setActiveTab('FRIENDLIES');
-                        } else {
-                          advanceCalendar();
-                        }
-                      }}
-                      disabled={isCalendarSimulating}
-                      className="min-h-[48px] min-w-36 rounded-xl border border-yellow-200 bg-yellow-400 px-4 py-2 text-xs font-black uppercase tracking-wide text-slate-950 shadow-lg transition-all hover:bg-yellow-300 disabled:opacity-70">
-                      {todayFixture ? 'Play Match' : isCalendarSimulating ? 'Simulating…' : 'Advance'}
+                      onClick={handleCalendarAdvanceClick}
+                      className={`min-h-[48px] min-w-36 rounded-xl border px-4 py-2 text-xs font-black uppercase tracking-wide shadow-lg transition-all ${
+                        isCalendarSimulating
+                          ? 'border-red-200 bg-red-400 text-slate-950 hover:bg-red-300'
+                          : 'border-yellow-200 bg-yellow-400 text-slate-950 hover:bg-yellow-300'
+                      }`}>
+                      {isCalendarSimulating ? 'Stop' : todayFixture ? 'Play Match' : 'Advance ▸▸'}
                     </button>
                   </div>
                   <div className="overflow-hidden">
                     <div
-                      className="grid grid-cols-9 gap-1.5"
+                      key={calendarTick}
+                      className="grid grid-cols-9 gap-1.5 es-calendar-strip"
                       style={{
                         width: '128.5714%',
-                        transform: `translateX(-${isCalendarSimulating ? '22.2222%' : '11.1111%'})`,
-                        transition: isCalendarSimulating ? 'transform 500ms ease' : 'none',
+                        transform: 'translateX(-11.1111%)',
                       }}>
                     {Array.from({length: 9}, (_, index) => {
                       const date = addCalendarDays(currentDate, index - 2);

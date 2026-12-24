@@ -565,3 +565,11 @@ body {
     opacity: 0.35;
   }
 }
+
+/* Calendar fast-forward day slide */
+@keyframes esCalendarStripSlide {
+  from { transform: translateX(-22.2222%); }
+  to { transform: translateX(-11.1111%); }
+}
+.es-calendar-strip { animation: esCalendarStripSlide 420ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .es-calendar-strip { animation: none; } }
