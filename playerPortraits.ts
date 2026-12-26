@@ -38,7 +38,6 @@ export const PLAYER_FIFACM_IDS: Record<string, number> = {
   'Emmanuel Fernandez': 263304,
   'Ervin Torres': 79847,
   'Ethan Nwaneri': 271807,
-  'Fikayo Tomori': 232756,
   'Folarin Balogun': 247463,
   'Francis Onyeka': 70037,
   'Francis Uzoho': 239120,

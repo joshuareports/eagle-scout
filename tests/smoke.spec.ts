@@ -310,4 +310,134 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
     await expect(noah).toContainText('POT 84');
     await expect(noah).toContainText('Tied to Belgium but not cap-locked');
   });
+
+  test('Arthur Okonkwo is a cap-locked Nigeria bench keeper with portrait', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Okonkwo');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    await page.getByRole('button', {name: 'Squad', exact: true}).click();
+    await page.getByRole('button', {name: /TEAM SQUAD/i}).first().click();
+
+    const okonkwo = page.locator('.fifa-card').filter({hasText: /ARTHUR OKONKWO/i}).first();
+    await expect(okonkwo).toBeVisible();
+    await expect(okonkwo).toContainText('GK');
+    await expect(okonkwo).toContainText('70');
+    await expect(okonkwo).toContainText('76');
+    await expect(okonkwo).toContainText('BENCH');
+    await expect(okonkwo).toContainText('Age 24');
+    await expect(okonkwo).toContainText('Wrexham');
+    await expect(okonkwo).not.toContainText('Caps');
+
+    const portrait = okonkwo.locator('img').first();
+    await expect(portrait).toHaveAttribute('src', /avatar_arthur_okonkwo\.png/);
+    await expect
+      .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await okonkwo.locator('button').first().click({button: 'right'});
+    const modal = page.getByTestId('player-bio-modal');
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText('3 · Locked');
+    await expect(modal).toContainText('Nigeria / England');
+  });
+
+  test('Tobi Oluwayemi is a recruitable England-tied keeper in Nigeria scouting', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Tobi');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    const scoutingTab = page.locator('button.game-tab').filter({hasText: 'Scouting'});
+    await scoutingTab.click();
+
+    const oluwayemi = page
+      .locator('div.rounded-2xl')
+      .filter({hasText: /TOBI OLUWAYEMI/i})
+      .first();
+    await expect(oluwayemi).toBeVisible();
+    await expect(oluwayemi).toContainText('GK');
+    await expect(oluwayemi).toContainText('Age 23');
+    await expect(oluwayemi).toContainText('Motherwell');
+    await expect(oluwayemi).toContainText('Unscouted');
+
+    const portrait = oluwayemi.locator('img').first();
+    await expect(portrait).toHaveAttribute('src', /avatar_tobi_oluwayemi\.png/);
+    await expect
+      .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await oluwayemi.getByRole('button', {name: /START SCOUTING/i}).click();
+    const advance = page.getByTestId('calendar-advance-btn');
+    for (let i = 0; i < 8; i++) {
+      await page.getByRole('button', {name: 'Central', exact: true}).click();
+      const label = (await advance.textContent())?.trim() || '';
+      if (label === 'Stop') {
+        await page.waitForTimeout(250);
+      } else {
+        await advance.click();
+        await page.waitForTimeout(300);
+      }
+      await scoutingTab.click();
+      const text = await oluwayemi.innerText();
+      if (text.includes('OVR 63') && text.includes('POT 75')) break;
+    }
+    await expect(oluwayemi).toContainText('OVR 63');
+    await expect(oluwayemi).toContainText('POT 75');
+    await expect(oluwayemi).toContainText('Tied to England but not cap-locked');
+  });
+
+  test('Alessandro Marcandalli replaces Tomori in Nigeria scouting', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Marcandalli');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    const scoutingTab = page.locator('button.game-tab').filter({hasText: 'Scouting'});
+    await scoutingTab.click();
+
+    await expect(page.getByText(/Fikayo Tomori/i)).toHaveCount(0);
+
+    const marcandalli = page
+      .locator('div.rounded-2xl')
+      .filter({hasText: /ALESSANDRO MARCANDALLI/i})
+      .first();
+    await expect(marcandalli).toBeVisible();
+    await expect(marcandalli).toContainText('CB');
+    await expect(marcandalli).toContainText('Age 23');
+    await expect(marcandalli).toContainText('Genoa');
+    await expect(marcandalli).toContainText('Unscouted');
+
+    const portrait = marcandalli.locator('img').first();
+    await expect(portrait).toHaveAttribute('src', /avatar_marcandalli\.png/);
+    await expect
+      .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await marcandalli.getByRole('button', {name: /START SCOUTING/i}).click();
+    const advance = page.getByTestId('calendar-advance-btn');
+    for (let i = 0; i < 8; i++) {
+      await page.getByRole('button', {name: 'Central', exact: true}).click();
+      const label = (await advance.textContent())?.trim() || '';
+      if (label === 'Stop') {
+        await page.waitForTimeout(250);
+      } else {
+        await advance.click();
+        await page.waitForTimeout(300);
+      }
+      await scoutingTab.click();
+      const text = await marcandalli.innerText();
+      if (text.includes('OVR 72') && text.includes('POT 79')) break;
+    }
+    await expect(marcandalli).toContainText('OVR 72');
+    await expect(marcandalli).toContainText('POT 79');
+    await expect(marcandalli).toContainText('Italian-Nigerian Serie A defender');
+  });
 });

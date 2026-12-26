@@ -2084,6 +2084,7 @@ const INITIAL_BENCH_PLAYERS: PlayerData[] = [
   {id: 'b4', name: 'Joe Aribo', position: 'CM', assignedSlot: 'BENCH', ovr: 75, potential: 77, age: 27, jerseyNumber: 18, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Southampton', morale: 74, caps: 34, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'b5', name: 'Raphael Onyedika', position: 'CDM', assignedSlot: 'BENCH', ovr: 78, potential: 84, age: 23, jerseyNumber: 16, dualNations: 'Nigeria', club: 'Club Brugge', morale: 82, caps: 9, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'b6', name: 'Bright Osayi-Samuel', position: 'RB', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 26, jerseyNumber: 12, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fenerbahçe', morale: 79, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b_arthur_okonkwo', name: 'Arthur Okonkwo', position: 'GK', assignedSlot: 'BENCH', ovr: 70, potential: 76, age: 24, jerseyNumber: 35, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Wrexham', morale: 82, caps: 3, isCapLocked: true, isRecruit: false, birthCountry: 'England', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_arthur_okonkwo'},
   // 6 Tournament Reserves (Completes 26-Man Squad)
   {id: 'sb_uzoho', name: 'Francis Uzoho', position: 'GK', assignedSlot: 'RESERVE', ovr: 72, potential: 75, age: 25, jerseyNumber: 23, dualNations: 'Nigeria', club: 'Omonia', morale: 74, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
   {id: 'b7', name: 'Semi Ajayi', position: 'CB', assignedSlot: 'RESERVE', ovr: 74, potential: 77, age: 30, jerseyNumber: 6, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'West Brom', morale: 81, caps: 39, isCapLocked: true, fitness: 100, injuryWeeks: 0},
@@ -2201,22 +2202,22 @@ const INITIAL_PROSPECTS: Prospect[] = [
     tier: 'standard',
   },
   {
-    id: 'pr_tomori',
-    name: 'Fikayo Tomori',
+    id: 'pr_marcandalli',
+    name: 'Alessandro Marcandalli',
     position: 'CB',
     preferredSlot: 'CB1',
-    age: 28,
-    ovr: 78,
-    potential: 81,
-    dualNations: 'England / Canada / Nigeria',
-    rivalNation: 'England',
-    club: 'AC Milan',
-    assetKey: 'avatar_ruffin',
-    venue: 'dinner',
-    preferredJersey: 5,
-    demands: 'Tri-national eligible! Born in Calgary (Canada 🇨🇦), raised in England 🏴, heritage Nigeria 🇳🇬. Canada Soccer and England FA are actively pursuing him. Demands backline cornerstone status.',
-    personality: 'Speedy, disciplined Serie A champion defender eligible for England, Canada, and Nigeria. Bidding war heating up!',
-    interest: 38,
+    age: 23,
+    ovr: 72,
+    potential: 79,
+    dualNations: 'Italy / Nigeria',
+    rivalNation: 'Italy',
+    club: 'Genoa',
+    assetKey: 'avatar_marcandalli',
+    venue: 'pitch',
+    preferredJersey: 27,
+    demands: 'Italian-Nigerian Serie A defender tied to Italy but eligible for Nigeria. Wants a clear defensive pathway and a personal pitch to switch allegiances.',
+    personality: 'Towering 23-year-old Genoa center-back with commanding aerial presence and composed Serie A defending, awaiting his senior Nigeria breakthrough.',
+    interest: 40,
     status: 'AVAILABLE',
     stalledWeeks: 0,
     scouted: false,
@@ -2707,6 +2708,28 @@ const INITIAL_PROSPECTS: Prospect[] = [
     scouted: false,
     tier: 'standard',
   },
+  {
+    id: 'pr_tobi_oluwayemi',
+    name: 'Tobi Oluwayemi',
+    position: 'GK',
+    preferredSlot: 'GK',
+    age: 23,
+    ovr: 63,
+    potential: 75,
+    dualNations: 'England / Nigeria',
+    rivalNation: 'England',
+    club: 'Motherwell',
+    assetKey: 'avatar_tobi_oluwayemi',
+    venue: 'pitch',
+    preferredJersey: 33,
+    demands: 'Tied to England but not cap-locked, still eligible for Nigeria. Needs a personal approach to switch his international allegiance.',
+    personality: 'Composed 23-year-old English-Nigerian goalkeeper at Motherwell with sharp shot-stopping and growing command of his box.',
+    interest: 42,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
 ];
 
 // Friendly Opponents Pool (Morocco, Congo, England, Spain, Italy, France, Germany, USA)
@@ -2750,7 +2773,7 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
       'pr_iroegbunam',
       'pr_callum_olusesi',
       'pr_tosin_adarabioyo',
-      'pr_tomori',
+      'pr_tobi_oluwayemi',
     ],
   },
   {
@@ -2772,8 +2795,8 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
     style: 'Catenaccio & Quick Wing Transitions',
     keyStars: 'Nicolò Barella, Alessandro Bastoni, Federico Chiesa',
     difficulty: 'Hard',
-    description: 'Four-time world champions with iron-clad defense. Udogie, Kayode, Ahanor & Ekhator bolster their lineup if not signed!',
-    eligibleProspectIds: ['pr_udogie', 'pr_michael_kayode', 'pr_honest_ahanor', 'pr_jeff_ekhator'],
+    description: 'Four-time world champions with iron-clad defense. Udogie, Kayode, Ahanor, Ekhator & Marcandalli bolster their lineup if not signed!',
+    eligibleProspectIds: ['pr_udogie', 'pr_michael_kayode', 'pr_honest_ahanor', 'pr_jeff_ekhator', 'pr_marcandalli'],
   },
   {
     id: 'france',
@@ -3450,6 +3473,9 @@ export default function App() {
       avatar_femi_azeez: 'assets/images/avatar_femi_azeez.png',
       avatar_ayodele_thomas: 'assets/images/avatar_ayodele_thomas.png',
       avatar_adedeji_sternberg: 'assets/images/avatar_adedeji_sternberg.png',
+      avatar_arthur_okonkwo: 'assets/images/avatar_arthur_okonkwo.png',
+      avatar_tobi_oluwayemi: 'assets/images/avatar_tobi_oluwayemi.png',
+      avatar_marcandalli: 'assets/images/avatar_marcandalli.png',
       avatar_niel_pierre: 'assets/images/avatar_niel_pierre.png',
       celebration_usa: 'assets/images/celebration_usa.png',
     }),
@@ -6966,12 +6992,12 @@ export default function App() {
           tacticalPitch: 'Direct wide isolation role to attack fullbacks 1v1 and create high-volume shooting lanes.',
           preferredRole: 'First-Choice Attacking Winger',
         };
-      case 'pr_tomori':
+      case 'pr_marcandalli':
         return {
-          role: 'Scudetto-Winning Serie A Defender',
-          filmAnalysis: 'Elite recovery acceleration and aggressive front-foot interception.',
-          tacticalPitch: 'Cornerstone backline general providing European championship pedigree and leadership.',
-          preferredRole: 'Senior Defensive Leader',
+          role: 'Towering Serie A Center-Back (Genoa)',
+          filmAnalysis: 'Dominant aerial duels, disciplined positioning, and calm build-up play from the back.',
+          tacticalPitch: 'Commanding central defender to anchor the back line and win set-piece battles.',
+          preferredRole: 'Aerial Backline Anchor',
         };
       case 'pr_tosin_adarabioyo':
         return {
@@ -7259,8 +7285,8 @@ export default function App() {
       biddingWarIntro = `\"Coach, you just spoke with us earlier this week! Unless ${fedName} has shown new results on the pitch or you have an updated proposal, repeating yourself won't change our minds.\"`;
     } else if (prospect.id === 'pr_chukwuemeka') {
       biddingWarIntro = `\"Coach, what are you willing to offer me? I have other federations knocking on my door. The Austrian ÖFB wants me for EURO qualifiers, and England FA is actively pushing my senior debut!\"`;
-    } else if (prospect.id === 'pr_tomori') {
-      biddingWarIntro = `\"Coach, Canada Soccer has presented a starting talisman role for the 2026 World Cup, and England remains in regular contact. What are you willing to put on the table for Nigeria?\"`;
+    } else if (prospect.id === 'pr_marcandalli') {
+      biddingWarIntro = `\"Coach, the Italian federation has been tracking me closely at Genoa. What are you willing to put on the table for Nigeria?\"`;
     } else if (prospect.id === 'pr_us_nozawa') {
       biddingWarIntro = `\"Coach, I'm honored, but Japan Samurai Blue have already scouted me as their future senior #1. It will take a truly exceptional project and guaranteed starting role for me to even consider switching.\"`;
     } else if (prospect.id === 'pr_us_koleosho' || prospect.id === 'pr_koleosho') {
