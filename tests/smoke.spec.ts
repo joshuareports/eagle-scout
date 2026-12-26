@@ -1,0 +1,140 @@
+import {expect, test} from '@playwright/test';
+
+test.describe('Eagle Scout 27 onboarding smoke test', () => {
+  test('splash → career menu → nation select → manager setup → first match', async ({page}) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await page.goto('/');
+
+    // 1. Splash screen is full viewport with unclipped "27" and no click-through save.
+    const splash = page.getByTestId('start-game-btn');
+    await expect(splash).toBeVisible();
+    const viewport = page.viewportSize()!;
+    const num = page.locator('.es-splash-num');
+    await expect(num).toBeVisible();
+    const numBox = await num.boundingBox();
+    expect(numBox).not.toBeNull();
+    expect(numBox!.x).toBeGreaterThanOrEqual(-2);
+    expect(numBox!.y).toBeGreaterThanOrEqual(-2);
+    expect(numBox!.x + numBox!.width).toBeLessThanOrEqual(viewport.width + 2);
+    expect(numBox!.y + numBox!.height).toBeLessThanOrEqual(viewport.height + 2);
+
+    await splash.click();
+
+    // 2. Career menu with no saved career yet.
+    await expect(page.getByTestId('career-new-btn')).toBeVisible();
+    await expect(page.getByTestId('career-continue-btn')).toBeDisabled();
+    await expect(page.getByTestId('resume-save-card')).toHaveCount(0);
+
+    // 3. New Career → Nation Select → Manager Setup.
+    await page.getByTestId('career-new-btn').click();
+    await expect(page.getByTestId('nation-select-cta')).toBeVisible();
+    await page.getByTestId('nation-select-cta').click();
+
+    await expect(page.getByTestId('manager-name-input')).toBeVisible();
+    await page.getByTestId('manager-name-input').fill('Coach Smoke');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    // 4. In-game Central dashboard.
+    await expect(page.getByTestId('menu-toggle-btn')).toBeVisible();
+    await expect(page.getByText('Campaign Calendar')).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Coach Smoke'})).toBeVisible();
+
+    // 5. Advance calendar until the first fixture is playable, clearing any inbox items.
+    const advance = page.getByTestId('calendar-advance-btn');
+    const quickSim = page.getByTestId('quick-sim-btn');
+    for (let i = 0; i < 75; i++) {
+      if ((await quickSim.count()) > 0 && (await quickSim.isEnabled())) break;
+      const label = (await advance.textContent())?.trim() || '';
+      if (label === 'Play Match') {
+        await advance.click();
+        await page.waitForTimeout(250);
+        continue;
+      }
+      if (label === 'Stop') {
+        await page.waitForTimeout(220);
+        continue;
+      }
+      // Any blocking inbox thread is surfaced automatically by the calendar.
+      await advance.click();
+      await page.waitForTimeout(250);
+    }
+
+    // If an inbox thread blocks match simulation, resolve it.
+    if ((await quickSim.count()) === 0 || !(await quickSim.isEnabled())) {
+      await page.getByTestId('tab-office-btn').click();
+      const addressButton = page.getByText(/Address \d+ open player email/i);
+      if ((await addressButton.count()) > 0) {
+        await addressButton.first().click();
+      }
+      await page.getByRole('button', {name: 'Central', exact: true}).click();
+    }
+
+    await expect(quickSim).toBeEnabled({timeout: 15_000});
+    await quickSim.click();
+    await expect(
+      page.getByText(/Victory!|Hard-Fought Draw|Defeat to Quality Opponent/).first(),
+    ).toBeVisible({timeout: 20_000});
+    await page.getByRole('button', {name: /Apply Development Boosts/i}).click();
+    await expect(page.getByTestId('calendar-advance-btn')).toBeVisible();
+
+    // Autosave should have persisted the campaign by now.
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.localStorage.getItem('eagle_scout_27_save_AUTOSAVE_NIGERIA'),
+        ),
+        {timeout: 8_000},
+      )
+      .toContain('Coach Smoke');
+
+    expect(errors).toEqual([]);
+  });
+
+  test('manual save survives refresh and resumes from the career menu', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Persistent');
+    await page.getByTestId('manager-confirm-btn').click();
+    await expect(page.getByTestId('menu-toggle-btn')).toBeVisible();
+
+    // Save into manual slot 1.
+    await page.getByTestId('menu-toggle-btn').click();
+    await page.getByTestId('save-load-btn').click();
+    await expect(page.getByTestId('save-load-modal')).toBeVisible();
+    await page.getByTestId('save-SLOT_1').click();
+    await expect(page.getByTestId('save-toast')).toContainText('SLOT 1');
+
+    // Refresh → splash → career menu resume card → load.
+    await page.reload();
+    await page.getByTestId('start-game-btn').click();
+    await expect(page.getByTestId('resume-save-card')).toBeVisible();
+    await expect(page.getByTestId('resume-save-card')).toContainText('Coach Persistent');
+    await page.getByTestId('resume-save-btn').click();
+    await expect(page.getByRole('heading', {name: 'Coach Persistent'})).toBeVisible();
+    await expect(page.getByTestId('menu-toggle-btn')).toBeVisible();
+  });
+
+  test('player bio shows abbreviated other positions', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Bio');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    await page.getByRole('button', {name: 'Squad', exact: true}).click();
+    await page.locator('[data-testid^="pitch-card-"]').first().click();
+
+    const modal = page.getByTestId('player-bio-modal');
+    await expect(modal).toBeVisible();
+    const otherPositions = modal
+      .getByText('Other Positions', {exact: true})
+      .locator('xpath=following-sibling::div');
+    const text = (await otherPositions.innerText()).trim();
+    expect(text).toMatch(/^(None listed|[A-Z]{2,3}(?:, [A-Z]{2,3})*)$/);
+  });
+});

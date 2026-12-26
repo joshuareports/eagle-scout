@@ -40,6 +40,38 @@ import {
 } from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {getConfig} from './constants';
+import {
+  applyChemistryTraining,
+  CHEMISTRY_LINK_COLORS,
+  CHEMISTRY_LINK_LABELS,
+  getBondLevel,
+  getChemistryLinkColor,
+  getChemistryPairKey,
+  getChemistryScore,
+  getConnectedCountries,
+  getPitchChemistryLinks,
+  isCommittedToFederation,
+  LEGACY_CONNECTED_COUNTRIES,
+  normalizeCountryName,
+  type ChemistryLinkColor,
+  type PitchChemistryConfig,
+  type PitchChemistryLink,
+} from './chemistry';
+import {
+  autosaveSlotFor,
+  deleteSave,
+  formatSavedTime,
+  listSaves,
+  loadSave,
+  MANUAL_SLOT_IDS,
+  saveCampaign,
+  setLastPlayed,
+  type CampaignSave,
+  type CampaignSnapshot,
+  type FederationCode,
+  type SaveMeta,
+  type SlotId,
+} from './saveSystem';
 import {getCardTheme, getPlayerPhotoUrls} from './playerPortraits';
 import BackgroundMusic from './utils/BackgroundMusic';
 import {
@@ -142,39 +174,6 @@ const COUNTRY_FLAG_IMAGE_FILES: Record<string, string> = {
   USA: 'usa.png',
   'Congo DR': 'congo-dr.png',
 };
-
-const COUNTRY_NAME_ALIASES: Record<string, string> = {
-  ng: 'Nigeria',
-  nga: 'Nigeria',
-  eng: 'England',
-  gb: 'England',
-  gbr: 'England',
-  fr: 'France',
-  fra: 'France',
-  de: 'Germany',
-  deu: 'Germany',
-  ger: 'Germany',
-  es: 'Spain',
-  esp: 'Spain',
-  it: 'Italy',
-  ita: 'Italy',
-  us: 'USA',
-  usa: 'USA',
-  'united states': 'USA',
-  'united states of america': 'USA',
-  ma: 'Morocco',
-  mar: 'Morocco',
-  cd: 'Congo DR',
-  cod: 'Congo DR',
-  'dr congo': 'Congo DR',
-  'congo dr': 'Congo DR',
-  'democratic republic of the congo': 'Congo DR',
-};
-
-function normalizeCountryName(country: string): string {
-  const trimmedCountry = country.trim();
-  return COUNTRY_NAME_ALIASES[trimmedCountry.toLowerCase()] || trimmedCountry;
-}
 
 // Use supplied flag images where available, keeping vector fallbacks for missing flags.
 export const renderMiniFlagSvg = (country: string) => {
@@ -757,33 +756,23 @@ export function PlayerFitnessBar({
 
   const isGreen = fitness >= 80;
   const isYellow = fitness >= 50 && fitness < 80;
-  const barColor = isGreen
-    ? variant === 'card'
-      ? 'bg-green-600'
-      : 'bg-emerald-400'
-    : isYellow
-    ? 'bg-amber-500'
-    : 'bg-red-600';
-  const textColor = isGreen
-    ? 'text-emerald-300'
-    : isYellow
-    ? 'text-amber-300'
-    : 'text-red-400';
+  const tier = isGreen ? 'fit' : isYellow ? 'fatigued' : 'exhausted';
   const label = isGreen ? 'Fit & Sharp' : isYellow ? 'Fatigued' : 'Exhausted';
 
   if (variant === 'card') {
     return (
       <div
-        className={`fitness-indicator w-full flex flex-col gap-0.5 ${className}`}
-        title={`Fitness: ${fitness}% (${label})`}
+        className={`fitness-indicator fitness-${tier} w-full flex flex-col gap-0.5 ${className}`}
+        data-fitness-tier={tier}
+        title={`Stamina: ${fitness}% (${label})`}
         style={inkColor ? {color: inkColor} : undefined}>
         <div className="w-full flex items-center justify-between text-[8px] font-extrabold leading-none">
-          <span className="opacity-85">Fitness</span>
+          <span className="opacity-85 flex items-center gap-0.5"><Zap size={7} className="inline" /> Stamina</span>
           <span className="font-mono font-black">{fitness}%</span>
         </div>
-        <div className="w-full h-1.5 bg-black/25 rounded-full overflow-hidden">
+        <div className="fitness-track w-full h-2 bg-black/35 rounded-[3px] overflow-hidden border border-white/15">
           <div
-            className={`h-full ${barColor} rounded-full transition-all duration-300`}
+            className="fitness-fill h-full transition-all duration-300"
             style={{width: `${Math.max(6, fitness)}%`}}
           />
         </div>
@@ -793,15 +782,16 @@ export function PlayerFitnessBar({
 
   return (
     <div
-      className={`fitness-indicator w-full flex items-center gap-1 mt-0.5 ${className}`}
-      title={`Fitness: ${fitness}% (${label})`}>
-      <div className="flex-1 h-1.5 bg-black/80 rounded-full overflow-hidden border border-white/10">
+      className={`fitness-indicator fitness-${tier} w-full flex items-center gap-1 mt-0.5 ${className}`}
+      data-fitness-tier={tier}
+      title={`Stamina: ${fitness}% (${label})`}>
+      <div className="flex-1 h-2 bg-black/80 rounded-[3px] overflow-hidden border border-white/10">
         <div
-          className={`h-full ${barColor} transition-all duration-300`}
+          className="fitness-fill h-full transition-all duration-300"
           style={{width: `${Math.max(6, fitness)}%`}}
         />
       </div>
-      <span className={`text-[8px] font-mono font-bold shrink-0 ${textColor}`}>
+      <span className="fitness-pct text-[8px] font-mono font-bold shrink-0">
         {fitness}%
       </span>
     </div>
@@ -995,6 +985,7 @@ export function FifaPitchCard({
   const outOfPosition = isPlayerOutOfPosition(player as PlayerData, actualSlot);
   return (
     <button
+      data-testid={`pitch-card-${player.id}`}
       onClick={onClick}
       onContextMenu={(event) => {
         if (!onBio) return;
@@ -1609,6 +1600,7 @@ export interface PlayerData {
   assetKey?: string;
   customImage?: string;
   isOverage?: boolean;
+  chemistryTraining?: Record<string, number>;
 }
 
 // ===========================================================================
@@ -1751,45 +1743,6 @@ export function getAlternatePositions(
  * cap-locked to Nigeria. DualFlagBadges collapses the display to the locked
  * nation, but the player dossier and chemistry engine still need the full set.
  */
-export const LEGACY_CONNECTED_COUNTRIES: Record<string, string[]> = {
-  'Alex Iwobi': ['Nigeria', 'England'],
-  'Calvin Bassey': ['Nigeria', 'England'],
-  'Ola Aina': ['Nigeria', 'England'],
-  'Ademola Lookman': ['Nigeria', 'England'],
-  'Joe Aribo': ['Nigeria', 'England'],
-  'Bright Osayi-Samuel': ['Nigeria', 'England'],
-  'Bright Osayi Samuel': ['Nigeria', 'England'],
-  'Semi Ajayi': ['Nigeria', 'England'],
-  'Nathan Tella': ['Nigeria', 'England'],
-  'Zadok Yohanna': ['Nigeria', 'England'],
-  'Maduka Okoye': ['Nigeria', 'Germany'],
-};
-
-export function getConnectedCountries(
-  player: Pick<
-    PlayerData,
-    'name' | 'dualNations' | 'birthCountry' | 'allConnectedCountries'
-  >,
-): string[] {
-  const countries: string[] = [];
-  const add = (country?: string) => {
-    const value = country ? normalizeCountryName(country) : undefined;
-    if (
-      value &&
-      !countries.some((item) => item.toLowerCase() === value.toLowerCase())
-    ) {
-      countries.push(value);
-    }
-  };
-
-  player.allConnectedCountries?.forEach(add);
-  player.dualNations.split('/').forEach(add);
-  LEGACY_CONNECTED_COUNTRIES[player.name]?.forEach(add);
-  add(player.birthCountry);
-
-  return countries.length > 0 ? countries : [player.dualNations || 'Nigeria'];
-}
-
 export function formatPositionName(
   position: PlayerData['position'] | string,
 ): string {
@@ -1820,97 +1773,13 @@ export function getSquadStarRating(ovr: number): number {
   return 1;
 }
 
-export type ChemistryLinkColor = 'green' | 'yellow' | 'red';
-
-export const CHEMISTRY_LINK_COLORS: Record<ChemistryLinkColor, string> = {
-  green: '#22c55e',
-  yellow: '#facc15',
-  red: '#ef4444',
-};
-
-/**
- * Retro-FIFA-style link colour between two starting players.
- * - Two primary-nation-only players: green.
- * - An unlocked player beside a primary-nation-only player: red.
- * - Two locked players who share any former/secondary nation: green.
- * - A shared nation while either player is still unlocked: yellow.
- * - Everything else: yellow.
- */
-export function getChemistryLinkColor(
-  a: PlayerData | null | undefined,
-  b: PlayerData | null | undefined,
-  primaryNation: 'Nigeria' | 'USA' = 'Nigeria',
-): ChemistryLinkColor | null {
-  if (!a || !b) return null;
-
-  const aCountries = getConnectedCountries(a);
-  const bCountries = getConnectedCountries(b);
-  const aSet = new Set(aCountries.map((country) => country.toLowerCase()));
-  const bSet = new Set(bCountries.map((country) => country.toLowerCase()));
-  const primaryKey = primaryNation.toLowerCase();
-
-  const sharesCountry = Array.from(aSet).some((country) => bSet.has(country));
-  if (sharesCountry) return 'green';
-
-  // Same broad region fallback (simple): Europe/Africa/Americas/Other based on known countries.
-  const region = (c: string) => {
-    const k = c.toLowerCase();
-    if (['nigeria','ghana','cameroon','senegal',"cote d'ivoire","ivory coast",'morocco','algeria','south africa','togo','congo dr','egypt'].includes(k)) return 'AF';
-    if (['usa','united states','canada','mexico','jamaica','haiti','panama','costa rica','honduras'].includes(k)) return 'AM';
-    if (['england','scotland','wales','ireland','france','germany','spain','italy','belgium','netherlands','portugal','norway','denmark','sweden','austria','croatia','switzerland','poland','serbia','greece','turkey','czech republic','lithuania','iceland','ukraine'].includes(k)) return 'EU';
-    if (['argentina','brazil','colombia','uruguay','chile','peru','ecuador','venezuela','paraguay','bolivia'].includes(k)) return 'SA';
-    return 'OT';
-  };
-  const aRegions = new Set(aCountries.map(region));
-  for (const c of bCountries) if (aRegions.has(region(c))) return 'yellow';
-  return 'red';
-}
-
-const PITCH_SLOT_COORDS: Record<string, {x: number; y: number}> = FORMATIONS['4-3-3'].coords;
-
-const PITCH_CHEMISTRY_PAIRS: [string, string][] = FORMATIONS['4-3-3'].pairs;
-
-export interface PitchChemistryLink {
-  id: string;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  color: ChemistryLinkColor;
-}
-
-export function getPitchChemistryLinks(
-  startingSquad: PlayerData[],
-  currentFederation: 'Nigeria' | 'USA',
-  formation: FormationId = '4-3-3',
-): PitchChemistryLink[] {
-  const bySlot = new Map(
-    startingSquad
-      .filter((player) => player.assignedSlot)
-      .map((player) => [player.assignedSlot!, player]),
-  );
-  const config = FORMATIONS[formation] || FORMATIONS['4-3-3'];
-
-  return config.pairs.flatMap(([slotA, slotB]) => {
-    const a = bySlot.get(slotA);
-    const b = bySlot.get(slotB);
-    const color = getChemistryLinkColor(a, b, currentFederation);
-    const start = config.coords[slotA];
-    const end = config.coords[slotB];
-    if (!color || !start || !end) return [];
-
-    return [
-      {
-        id: `${slotA}-${slotB}`,
-        x1: start.x,
-        y1: start.y,
-        x2: end.x,
-        y2: end.y,
-        color,
-      },
-    ];
-  });
-}
+// Re-export chemistry engine helpers for external/test consumers.
+export {
+  CHEMISTRY_LINK_COLORS,
+  getChemistryLinkColor,
+  getConnectedCountries,
+  LEGACY_CONNECTED_COUNTRIES,
+} from './chemistry';
 
 /** Track prolonged upset streaks for high-rated players. */
 export function applyMoraleTracking(
@@ -3626,6 +3495,20 @@ export default function App() {
   const [isSfxMuted, setIsSfxMuted] = useState(false);
   const [hasLeftSplash, setHasLeftSplash] = useState(false);
 
+  // Persistent save system state (versioned localStorage autosaves + manual slots)
+  const [saveIndexState, setSaveIndexState] = useState(() => listSaves());
+  const [isSaveMenuOpen, setIsSaveMenuOpen] = useState(false);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
+  const saveToastTimerRef = useRef<number | null>(null);
+  const showSaveToast = (message: string) => {
+    setSaveToast(message);
+    if (saveToastTimerRef.current !== null) {
+      window.clearTimeout(saveToastTimerRef.current);
+    }
+    saveToastTimerRef.current = window.setTimeout(() => setSaveToast(null), 2600);
+  };
+  const refreshSaveIndex = () => setSaveIndexState(listSaves());
+
   // Active Tab: Central, Office, Inbox, Squad, Scouting, or Friendlies
   const [activeTab, setActiveTab] = useState<GameTab>('CENTRAL');
 
@@ -3686,7 +3569,7 @@ export default function App() {
       ],
       managerName: '',
       managerAvatarKey: 'coach_ng_1',
-      isInitialized: true,
+      isInitialized: false,
     },
     USA: {
       startingSquad: INITIAL_STARTING_XI_USA,
@@ -3710,9 +3593,75 @@ export default function App() {
       ],
       managerName: '',
       managerAvatarKey: 'coach_us_1',
-      isInitialized: true,
+      isInitialized: false,
     },
   });
+
+  // Restore saved campaigns into the in-memory campaign switcher on load.
+  const hydratedOnceRef = useRef(false);
+  if (!hydratedOnceRef.current) {
+    hydratedOnceRef.current = true;
+    const savedNigeria = saveIndexState.autosaves.NIGERIA;
+    const savedUsa = saveIndexState.autosaves.USA;
+    if (savedNigeria) {
+      campaignsRef.current.NIGERIA = {
+        ...campaignsRef.current.NIGERIA,
+        startingSquad: savedNigeria.snapshot.startingSquad,
+        benchSquad: savedNigeria.snapshot.benchSquad,
+        standbySquad: savedNigeria.snapshot.standbySquad,
+        prospects: savedNigeria.snapshot.prospects,
+        currentWeek: savedNigeria.snapshot.currentWeek,
+        currentDate: savedNigeria.snapshot.currentDate,
+        playedFixtureIds: savedNigeria.snapshot.playedFixtureIds,
+        playedFixtureResults: savedNigeria.snapshot.playedFixtureResults,
+        developmentHighlights: savedNigeria.snapshot.developmentHighlights,
+        squadHarmony: savedNigeria.snapshot.squadHarmony,
+        friendlyWins: savedNigeria.snapshot.friendlyWins,
+        friendlyMatchesPlayed: savedNigeria.snapshot.friendlyMatchesPlayed,
+        meetingHistory: savedNigeria.snapshot.meetingHistory,
+        newsFeed: savedNigeria.snapshot.newsFeed,
+        managerName: savedNigeria.snapshot.managerName,
+        managerAvatarKey: savedNigeria.snapshot.managerAvatarKey,
+        isInitialized: true,
+      };
+      setManagerProfiles((prev) => ({
+        ...prev,
+        NIGERIA: {
+          name: savedNigeria.snapshot.managerName || prev.NIGERIA.name,
+          avatarKey: savedNigeria.snapshot.managerAvatarKey || prev.NIGERIA.avatarKey,
+        },
+      }));
+    }
+    if (savedUsa) {
+      campaignsRef.current.USA = {
+        ...campaignsRef.current.USA,
+        startingSquad: savedUsa.snapshot.startingSquad,
+        benchSquad: savedUsa.snapshot.benchSquad,
+        standbySquad: savedUsa.snapshot.standbySquad,
+        prospects: savedUsa.snapshot.prospects,
+        currentWeek: savedUsa.snapshot.currentWeek,
+        currentDate: savedUsa.snapshot.currentDate,
+        playedFixtureIds: savedUsa.snapshot.playedFixtureIds,
+        playedFixtureResults: savedUsa.snapshot.playedFixtureResults,
+        developmentHighlights: savedUsa.snapshot.developmentHighlights,
+        squadHarmony: savedUsa.snapshot.squadHarmony,
+        friendlyWins: savedUsa.snapshot.friendlyWins,
+        friendlyMatchesPlayed: savedUsa.snapshot.friendlyMatchesPlayed,
+        meetingHistory: savedUsa.snapshot.meetingHistory,
+        newsFeed: savedUsa.snapshot.newsFeed,
+        managerName: savedUsa.snapshot.managerName,
+        managerAvatarKey: savedUsa.snapshot.managerAvatarKey,
+        isInitialized: true,
+      };
+      setManagerProfiles((prev) => ({
+        ...prev,
+        USA: {
+          name: savedUsa.snapshot.managerName || prev.USA.name,
+          avatarKey: savedUsa.snapshot.managerAvatarKey || prev.USA.avatarKey,
+        },
+      }));
+    }
+  }
 
   // Squad Sub-View Tab: 'BENCH' | 'RESERVES' | 'STANDBY'
   const [squadSubTab, setSquadSubTab] = useState<'BENCH' | 'RESERVES' | 'STANDBY'>('BENCH');
@@ -4788,8 +4737,22 @@ export default function App() {
   }, [startingSquad]);
 
   const chemistryLinks = useMemo(
-    () => getPitchChemistryLinks(startingSquad, currentFederation, activeFormation),
+    () =>
+      getPitchChemistryLinks(startingSquad, currentFederation, {
+        coords: FORMATIONS[activeFormation]?.coords || FORMATIONS['4-3-3'].coords,
+        pairs: FORMATIONS[activeFormation]?.pairs || FORMATIONS['4-3-3'].pairs,
+      } as PitchChemistryConfig),
     [startingSquad, currentFederation, activeFormation],
+  );
+  const chemistryScore = useMemo(
+    () => getChemistryScore(chemistryLinks),
+    [chemistryLinks],
+  );
+  // Effective harmony blends dressing-room morale with real on-pitch chemistry,
+  // so red links actually drag the meter down instead of being cosmetic.
+  const effectiveHarmony = Math.max(
+    0,
+    Math.min(100, Math.round(squadHarmony * 0.55 + chemistryScore * 0.45)),
   );
   const chemistryCounts = useMemo(
     () => ({
@@ -5212,8 +5175,22 @@ export default function App() {
     const stopOnNextDate =
       scoutingEmailDue || replyEmailDue || resolutionDue || fixtureOnNextDate;
 
+    const nextWeek = getCalendarWeek(nextDate);
+    if (nextWeek > currentWeek) {
+      const formationConfig = FORMATIONS[activeFormation] || FORMATIONS['4-3-3'];
+      const {squad: trainedSquad} = applyChemistryTraining(
+        startingSquad,
+        formationConfig.pairs,
+        1,
+        true,
+      );
+      if (trainedSquad !== startingSquad) {
+        setStartingSquad(trainedSquad);
+      }
+    }
+
     setCurrentDate(nextDate);
-    setCurrentWeek(getCalendarWeek(nextDate));
+    setCurrentWeek(nextWeek);
     setGameState((previous) => ({
       ...previous,
       level: getCalendarWeek(nextDate),
@@ -5296,9 +5273,261 @@ export default function App() {
     stepCalendarFnRef.current();
   };
 
+  // =========================================================================
+  // PERSISTENCE: versioned autosaves + 3 manual save slots
+  // =========================================================================
+  const liveCampaignRef = useRef({
+    currentFederation,
+    managerProfiles,
+    activeFormation,
+    selectedTactic,
+    startingSquad,
+    benchSquad,
+    standbySquad,
+    prospects,
+    currentWeek,
+    currentDate,
+    playedFixtureIds,
+    playedFixtureResults,
+    developmentHighlights,
+    squadHarmony,
+    friendlyWins,
+    friendlyMatchesPlayed,
+    meetingHistory,
+    newsFeed,
+    emailThreads,
+    systemEmails,
+  });
+  liveCampaignRef.current = {
+    currentFederation,
+    managerProfiles,
+    activeFormation,
+    selectedTactic,
+    startingSquad,
+    benchSquad,
+    standbySquad,
+    prospects,
+    currentWeek,
+    currentDate,
+    playedFixtureIds,
+    playedFixtureResults,
+    developmentHighlights,
+    squadHarmony,
+    friendlyWins,
+    friendlyMatchesPlayed,
+    meetingHistory,
+    newsFeed,
+    emailThreads,
+    systemEmails,
+  };
+
+  const buildCampaignSnapshot = (): CampaignSnapshot => {
+    const s = liveCampaignRef.current;
+    const profile = s.managerProfiles[s.currentFederation];
+    const chemistryTraining: Record<string, number> = {};
+    [...s.startingSquad, ...s.benchSquad, ...s.standbySquad].forEach((player) => {
+      Object.assign(chemistryTraining, player.chemistryTraining || {});
+    });
+    return {
+      federation: s.currentFederation as FederationCode,
+      managerName: profile?.name || '',
+      managerAvatarKey: profile?.avatarKey || '',
+      activeFormation: s.activeFormation,
+      selectedTactic: s.selectedTactic,
+      startingSquad: s.startingSquad,
+      benchSquad: s.benchSquad,
+      standbySquad: s.standbySquad,
+      prospects: s.prospects,
+      currentWeek: s.currentWeek,
+      currentDate: s.currentDate,
+      playedFixtureIds: s.playedFixtureIds,
+      playedFixtureResults: s.playedFixtureResults,
+      developmentHighlights: s.developmentHighlights,
+      squadHarmony: s.squadHarmony,
+      friendlyWins: s.friendlyWins,
+      friendlyMatchesPlayed: s.friendlyMatchesPlayed,
+      meetingHistory: s.meetingHistory,
+      newsFeed: s.newsFeed,
+      emailThreads: s.emailThreads.filter((t) => t.federation === s.currentFederation),
+      systemEmails: s.systemEmails.filter((e) => e.federation === s.currentFederation),
+      chemistryTraining,
+    };
+  };
+
+  const writeAutosave = (): CampaignSave | null => {
+    if (gameStateRef.current.status !== 'PLAYING') return null;
+    const slot = autosaveSlotFor(liveCampaignRef.current.currentFederation as FederationCode);
+    const saved = saveCampaign(slot, buildCampaignSnapshot(), {setLastPlayed: true});
+    if (saved) refreshSaveIndex();
+    return saved;
+  };
+
+  // Debounced autosave after any meaningful campaign change.
+  useEffect(() => {
+    if (gameState.status !== 'PLAYING') return;
+    const timer = window.setTimeout(() => {
+      writeAutosave();
+    }, 900);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    gameState.status,
+    currentFederation,
+    currentDate,
+    currentWeek,
+    startingSquad,
+    benchSquad,
+    standbySquad,
+    prospects,
+    squadHarmony,
+    friendlyWins,
+    friendlyMatchesPlayed,
+    emailThreads,
+    systemEmails,
+    playedFixtureIds,
+    playedFixtureResults,
+    developmentHighlights,
+    meetingHistory,
+    newsFeed,
+    activeFormation,
+    selectedTactic,
+    managerProfiles,
+  ]);
+
+  // Final autosave before tab close / refresh.
+  useEffect(() => {
+    const onBeforeUnload = () => {
+      if (gameStateRef.current.status === 'PLAYING') {
+        writeAutosave();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const applyCampaignSnapshot = (snap: CampaignSnapshot, slotId?: SlotId) => {
+    stopCalendarAutoSkip();
+    const fed: 'NIGERIA' | 'USA' = snap.federation === 'USA' ? 'USA' : 'NIGERIA';
+    const training = snap.chemistryTraining || {};
+    const hydrateSquad = (players: any[] = []) =>
+      players.map((p) =>
+        p.chemistryTraining ? p : {...p, chemistryTraining: {...training}},
+      );
+
+    setCurrentFederation(fed);
+    setManagerProfiles((prev) => ({
+      ...prev,
+      [fed]: {
+        name: snap.managerName || prev[fed].name,
+        avatarKey: snap.managerAvatarKey || prev[fed].avatarKey,
+      },
+    }));
+    setActiveFormation(
+      (FORMATIONS[snap.activeFormation as FormationId]
+        ? snap.activeFormation
+        : '4-3-3') as FormationId,
+    );
+    setSelectedTactic(snap.selectedTactic || 'PRESS');
+    setStartingSquad(hydrateSquad(snap.startingSquad));
+    setBenchSquad(hydrateSquad(snap.benchSquad));
+    setStandbySquad(hydrateSquad(snap.standbySquad));
+    setProspects(snap.prospects || []);
+    setCurrentWeek(snap.currentWeek || 1);
+    setCurrentDate(snap.currentDate || SEASON_START_DATE);
+    setPlayedFixtureIds(snap.playedFixtureIds || []);
+    setPlayedFixtureResults(snap.playedFixtureResults || {});
+    setDevelopmentHighlights(snap.developmentHighlights || []);
+    setSquadHarmony(snap.squadHarmony ?? (fed === 'USA' ? 88 : 85));
+    setFriendlyWins(snap.friendlyWins || 0);
+    setFriendlyMatchesPlayed(snap.friendlyMatchesPlayed || 0);
+    setMeetingHistory(snap.meetingHistory || {});
+    setNewsFeed(snap.newsFeed || []);
+    setEmailThreads(snap.emailThreads || []);
+    setSystemEmails(snap.systemEmails || []);
+    setSelectedOpponent(
+      (fed === 'USA' ? FRIENDLY_OPPONENTS_USA : FRIENDLY_OPPONENTS)[0],
+    );
+    setActiveProspect(null);
+    setActiveThreadId(null);
+    setSelectedCampEmailId(null);
+    setActiveDilemma(null);
+    setBioPlayer(null);
+    setSelectedSquadPlayerId(null);
+    setMatchPhase('SETUP');
+    setFullMatchResult(null);
+    setActiveTab('CENTRAL');
+    setIsStartMenuOpen(false);
+    setIsNationSelectOpen(false);
+    setIsManagerSetupOpen(false);
+    setIsSaveMenuOpen(false);
+    setPendingFederation(null);
+
+    const squad = snap.startingSquad || [];
+    const score =
+      squad.length > 0
+        ? Math.round(
+            (squad.reduce((sum, p) => sum + (p.ovr || 0), 0) / squad.length) * 10,
+          )
+        : fed === 'USA'
+          ? 715
+          : 785;
+    setGameState({status: 'PLAYING', score, level: snap.currentWeek || 1});
+
+    campaignsRef.current[fed] = {
+      ...campaignsRef.current[fed],
+      startingSquad: snap.startingSquad || [],
+      benchSquad: snap.benchSquad || [],
+      standbySquad: snap.standbySquad || [],
+      prospects: snap.prospects || [],
+      currentWeek: snap.currentWeek || 1,
+      currentDate: snap.currentDate || SEASON_START_DATE,
+      playedFixtureIds: snap.playedFixtureIds || [],
+      playedFixtureResults: snap.playedFixtureResults || {},
+      developmentHighlights: snap.developmentHighlights || [],
+      squadHarmony: snap.squadHarmony ?? 85,
+      friendlyWins: snap.friendlyWins || 0,
+      friendlyMatchesPlayed: snap.friendlyMatchesPlayed || 0,
+      meetingHistory: snap.meetingHistory || {},
+      newsFeed: snap.newsFeed || [],
+      managerName: snap.managerName || '',
+      managerAvatarKey: snap.managerAvatarKey || '',
+      isInitialized: true,
+    };
+
+    if (slotId) setLastPlayed(slotId);
+    refreshSaveIndex();
+    gameAudio.playConfirmSelect();
+    if (sdk) sdk.startGame();
+  };
+
+  const saveToManualSlot = (slotId: SlotId) => {
+    const saved = saveCampaign(slotId, buildCampaignSnapshot(), {setLastPlayed: true});
+    if (saved) {
+      refreshSaveIndex();
+      showSaveToast(`Saved to ${slotId.replace('_', ' ')}`);
+      gameAudio.playPowerupChime();
+    } else {
+      showSaveToast('Save failed — browser storage unavailable or full.');
+      gameAudio.playErrorBuzz();
+    }
+  };
+
+  const loadFromSlot = (slotId: SlotId) => {
+    const save = loadSave(slotId);
+    if (!save) {
+      showSaveToast('Save slot is empty or incompatible.');
+      gameAudio.playErrorBuzz();
+      return;
+    }
+    applyCampaignSnapshot(save.snapshot, slotId);
+    showSaveToast(`Loaded ${save.meta.federation === 'USA' ? 'USA' : 'Nigeria'} career`);
+  };
+
   useEffect(
     () => () => {
       calendarAutoSkipRef.current = false;
+      if (calendarTimerRef.current !== null)
       if (calendarTimerRef.current !== null) {
         window.clearTimeout(calendarTimerRef.current);
       }
@@ -7075,6 +7304,7 @@ export default function App() {
       age: signedProspect.age,
       jerseyNumber: signedProspect.preferredJersey,
       dualNations: signedProspect.dualNations,
+      allConnectedCountries: getConnectedCountries(signedProspect),
       club: signedProspect.club,
       morale: 95,
       isRecruit: true,
@@ -7634,7 +7864,7 @@ export default function App() {
         tacticBonusDef = 0.5;
       }
 
-      const harmonyBonus = (squadHarmony - 75) * 0.05;
+      const harmonyBonus = (effectiveHarmony - 75) * 0.05;
       const effectiveNigeriaOvr = squadRating + tacticBonusAtk + harmonyBonus;
       const effectiveOpponentOvr = oppProfile.ovr;
       const ovrDiff = effectiveNigeriaOvr - effectiveOpponentOvr;
@@ -7914,7 +8144,7 @@ export default function App() {
         matchInjuries,
       };
     },
-    [squadRating, startingSquad, squadHarmony],
+    [squadRating, startingSquad, effectiveHarmony],
   );
 
   // START LIVE MATCH SIMULATION
@@ -8129,7 +8359,21 @@ export default function App() {
       );
     });
 
-    setStartingSquad(updatedStarting);
+    // Build chemistry through starting-XI links played together in this fixture
+    const formationConfig = FORMATIONS[activeFormation] || FORMATIONS['4-3-3'];
+    const {squad: bondedStarting, upgraded} = applyChemistryTraining(
+      updatedStarting,
+      formationConfig.pairs,
+      1,
+    );
+    setStartingSquad(bondedStarting);
+    if (upgraded.length > 0) {
+      const featured = upgraded.find((pair) => pair.level === 1) || upgraded[0];
+      setNewsFeed((prev) => [
+        `🤝 CHEMISTRY: ${featured.a.name} & ${featured.b.name} build a stronger on-pitch bond (Stage ${featured.level}/3).`,
+        ...prev.slice(0, 5),
+      ]);
+    }
 
     // Bench squad rested: recover fitness scaled by player quality (80+ OVR recover +30%)
     const updatedBench = benchSquad.map((player) => {
@@ -8476,6 +8720,7 @@ export default function App() {
             <span className="sm:hidden">Scout</span>
           </button>
           <button
+            data-testid="tab-office-btn"
             onClick={() => {
               gameAudio.playCrispClick();
               changeTab('OFFICE');
@@ -8523,6 +8768,7 @@ export default function App() {
                       </div>
                     </div>
                     <button
+                      data-testid="calendar-advance-btn"
                       onClick={handleCalendarAdvanceClick}
                       className={`min-h-[48px] min-w-36 rounded-xl border px-4 py-2 text-xs font-black uppercase tracking-wide shadow-lg transition-all ${
                         isCalendarSimulating
@@ -8711,23 +8957,29 @@ export default function App() {
                       </span>
                     </div>
                     <span className="text-xs font-black text-yellow-300 font-mono">
-                      {squadHarmony}%
+                      {effectiveHarmony}%
                     </span>
                   </div>
                   <div className="my-2 h-3 w-full overflow-hidden rounded-full border border-white/15 bg-black/60">
                     <div
                       className={`harmony-meter-fill h-full transition-all duration-500 ${
-                        squadHarmony >= 80
+                        effectiveHarmony >= 80
                           ? 'is-good'
-                          : squadHarmony >= 60
+                          : effectiveHarmony >= 60
                             ? 'is-warning'
                             : 'is-low'
                       }`}
-                      style={{width: `${squadHarmony}%`}}
+                      style={{width: `${effectiveHarmony}%`}}
                     />
                   </div>
-                  <p className={`text-[11px] ${currentFederation === 'USA' ? 'text-blue-200/80' : 'text-emerald-200/80'} mt-1`}>
-                    High harmony yields match development boosts (+0.5 rating buffer). Unresolved ego clashes damage chemistry!
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono font-bold">
+                    <span className="text-green-400">● {chemistryCounts.green} Green</span>
+                    <span className="text-yellow-300">● {chemistryCounts.yellow} Yellow</span>
+                    <span className="text-red-400">● {chemistryCounts.red} Red</span>
+                    <span className="ml-auto text-white/60">On-pitch chemistry {chemistryScore}%</span>
+                  </div>
+                  <p className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-200/80' : 'text-emerald-200/80'} mt-1.5 leading-snug`}>
+                    Green = both committed + shared nation. Yellow = heritage or growing bond. Red = uncapped/new link — earn 3 caps and play together to build it. Dressing-room morale: {squadHarmony}%.
                   </p>
                 </div>
 
@@ -9809,7 +10061,7 @@ export default function App() {
                       if (mode !== 'manage') {
                         const isGK = p.position === 'GK';
                         return (
-                          <button key={p.id} onClick={() => openPlayerBio(p)} className="w-[92px] sm:w-[104px] md:w-[112px] text-center select-none active:scale-95 transition-transform">
+                          <button key={p.id} data-testid={`pitch-card-${p.id}`} onClick={() => openPlayerBio(p)} className="w-[92px] sm:w-[104px] md:w-[112px] text-center select-none active:scale-95 transition-transform">
                             <div className={`mx-auto w-[56px] h-[52px] flex items-center justify-center text-white font-black text-2xl shadow-lg ${isGK ? 'bg-gradient-to-b from-orange-400 to-orange-600' : (isUSA ? 'bg-gradient-to-b from-blue-500 to-blue-800' : 'bg-gradient-to-b from-red-500 to-red-800')}`} style={{clipPath:'polygon(30% 0, 40% 7%, 60% 7%, 70% 0, 100% 22%, 88% 40%, 78% 32%, 78% 100%, 22% 100%, 22% 32%, 12% 40%, 0 22%)'}}>
                               {p.jerseyNumber}
                             </div>
@@ -9827,8 +10079,19 @@ export default function App() {
                     })}
                   </div>
                 ))}
-                <div className="relative z-10 flex items-end justify-between mt-1">
+                <div className="relative z-10 flex items-end justify-between gap-2 mt-1 flex-wrap">
                   <div className={`text-sm font-black ${isUSA ? 'text-blue-100' : 'text-emerald-100'}`}>{activeFormation}</div>
+                  <div className="flex items-center gap-2 text-[9px] font-bold pointer-events-auto">
+                    {(['green', 'yellow', 'red'] as ChemistryLinkColor[]).map((color) => (
+                      <span
+                        key={color}
+                        title={CHEMISTRY_LINK_LABELS[color]}
+                        className="flex items-center gap-1 text-white/90 bg-black/45 rounded px-1.5 py-0.5 border border-white/10">
+                        <span className="inline-block w-2.5 h-[3px] rounded-full" style={{background: CHEMISTRY_LINK_COLORS[color]}} />
+                        {color === 'green' ? 'Strong' : color === 'yellow' ? 'Developing' : 'No bond'}
+                      </span>
+                    ))}
+                  </div>
                   <div className="text-[10px] text-slate-300/80 font-mono">{squadRating.toFixed(0)} OVR • {startingSquad.length + benchSquad.length}/26</div>
                 </div>
               </div>
@@ -10674,6 +10937,7 @@ export default function App() {
                         Simulate Match (Live)
                       </button>
                       <button
+                        data-testid="quick-sim-btn"
                         disabled={!todayFixture || pendingConversationCount > 0}
                         onClick={() => handleStartFriendlySimulation(true)}
                         className={`min-h-[48px] px-4 py-2.5 ${currentFederation === 'USA' ? 'bg-blue-900 hover:bg-blue-800 text-white border-blue-600' : 'bg-emerald-800 hover:bg-emerald-700 text-white border-emerald-600'} font-bold text-xs md:text-sm rounded-xl border shadow flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:cursor-not-allowed disabled:opacity-40`}>
@@ -11107,6 +11371,7 @@ export default function App() {
                 role="dialog"
                 data-modal="true"
                 aria-modal="true"
+                data-testid="player-bio-modal"
                 aria-label={`${bioPlayer.name} player bio`}
                 className="relative w-full max-w-2xl rounded-2xl border-2 shadow-2xl overflow-hidden"
                 style={{
@@ -11172,9 +11437,10 @@ export default function App() {
                         [
                           'Other Positions',
                           alternatePositions.length
-                            ? alternatePositions
-                                .map(formatPositionName)
-                                .join(', ')
+                            ? alternatePositions.join(', ')
+                            : 'None listed',
+                          alternatePositions.length
+                            ? alternatePositions.map(formatPositionName).join(', ')
                             : 'None listed',
                         ],
                         ['Caps', `${bioPlayer.caps}${bioPlayer.isCapLocked ? ' · Locked' : ''}`],
@@ -11184,14 +11450,14 @@ export default function App() {
                             ? connectedCountries.join(' / ')
                             : bioPlayer.dualNations || '—',
                         ],
-                      ].map(([label, value]) => (
+                      ].map(([label, value, title]) => (
                         <div
                           key={label}
                           className="rounded-xl bg-black/55 border border-white/15 px-2.5 py-2 min-w-0">
                           <div className="text-[9px] font-black uppercase tracking-wide text-yellow-300/90">
                             {label}
                           </div>
-                          <div className="text-[11px] sm:text-xs font-bold truncate" title={value}>
+                          <div className="text-[11px] sm:text-xs font-bold truncate" title={title || value}>
                             {value}
                           </div>
                         </div>
@@ -12570,7 +12836,12 @@ export default function App() {
 
                   <div className="mt-2 border-t border-[#d5aeb2]/45">
                     {(() => {
-                      const hasContinue = campaignsRef.current[currentFederation]?.isInitialized;
+                      const resumeSave: CampaignSave | null = saveIndexState.lastPlayed
+                        ? [...saveIndexState.manual, ...Object.values(saveIndexState.autosaves)].find(
+                            (save) => save?.meta.slotId === saveIndexState.lastPlayed,
+                          ) || null
+                        : null;
+                      const hasContinue = Boolean(resumeSave) || Boolean(campaignsRef.current[currentFederation]?.isInitialized);
                       const items: Array<{
                         key: 'CONTINUE' | 'NEW';
                         label: string;
@@ -12583,9 +12854,14 @@ export default function App() {
                           disabled: !hasContinue,
                           onClick: () => {
                             if (!hasContinue) return;
-                            gameAudio.playConfirmSelect();
                             setIsStartMenuOpen(false);
-                            switchCampaign(currentFederation);
+                            if (resumeSave) {
+                              loadFromSlot(resumeSave.meta.slotId);
+                            } else if (saveIndexState.autosaves[currentFederation]) {
+                              loadFromSlot(autosaveSlotFor(currentFederation));
+                            } else {
+                              switchCampaign(currentFederation);
+                            }
                           },
                         },
                         {
@@ -12604,6 +12880,7 @@ export default function App() {
                         return (
                           <button
                             key={item.key}
+                            data-testid={item.key === 'CONTINUE' ? 'career-continue-btn' : 'career-new-btn'}
                             disabled={item.disabled}
                             onMouseEnter={() => {
                               if (!item.disabled) setStartMenuSelection(item.key);
@@ -12654,10 +12931,50 @@ export default function App() {
                       Career
                     </div>
                     <div className="mt-4 max-w-md text-[12px] md:text-sm font-sans text-white/72 leading-relaxed tracking-[0.01em]">
-                      {startMenuSelection === 'CONTINUE' && campaignsRef.current[currentFederation]?.isInitialized
-                        ? `Continue your ${currentFederation === 'USA' ? 'USA Olympic' : 'Nigeria'} campaign where you left off.`
+                      {startMenuSelection === 'CONTINUE' && (saveIndexState.lastPlayed || campaignsRef.current[currentFederation]?.isInitialized)
+                        ? `Continue your ${saveIndexState.slots[saveIndexState.lastPlayed as SlotId]?.federation === 'USA' || (!saveIndexState.lastPlayed && currentFederation === 'USA') ? 'USA Olympic' : 'Nigeria'} campaign where you left off.`
                         : 'Start a new save and choose Nigeria or USA on the next screen.'}
                     </div>
+                    {(() => {
+                      const resumeSave: CampaignSave | null = saveIndexState.lastPlayed
+                        ? [...saveIndexState.manual, ...Object.values(saveIndexState.autosaves)].find(
+                            (save) => save?.meta.slotId === saveIndexState.lastPlayed,
+                          ) || null
+                        : null;
+                      if (!resumeSave) return null;
+                      const meta = resumeSave.meta;
+                      return (
+                        <div
+                          data-testid="resume-save-card"
+                          className="mt-6 w-full max-w-md rounded-xl border border-yellow-400/50 bg-black/45 px-4 py-3 text-left font-sans shadow-lg">
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-[0.14em] text-yellow-300">
+                            <span>Last Played Career</span>
+                            <span>{formatSavedTime(meta.savedAt)}</span>
+                          </div>
+                          <div className="mt-1 flex items-center gap-2 text-base font-bold text-white">
+                            <CountryFlagImage country={meta.federation === 'USA' ? 'USA' : 'Nigeria'} className="w-7 h-[18px]" />
+                            <span className="truncate">{meta.managerName || (meta.federation === 'USA' ? 'USA Manager' : 'Nigeria Manager')}</span>
+                            <span className="ml-auto text-xs font-mono text-yellow-300">{meta.squadRating.toFixed(1)} OVR</span>
+                          </div>
+                          <div className="mt-1 text-[11px] text-white/65 flex flex-wrap gap-x-3 gap-y-0.5">
+                            <span>Week {meta.currentWeek}</span>
+                            <span>{meta.currentDate}</span>
+                            <span>Record {meta.friendlyWins}-{meta.friendlyMatchesPlayed - meta.friendlyWins}</span>
+                            <span>Harmony {meta.harmony}%</span>
+                          </div>
+                          <button
+                            data-testid="resume-save-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIsStartMenuOpen(false);
+                              loadFromSlot(meta.slotId);
+                            }}
+                            className="mt-3 w-full min-h-[38px] rounded-lg bg-yellow-400 text-[#2a0b10] text-xs font-black uppercase tracking-[0.1em] hover:bg-yellow-300 transition-colors">
+                            Resume Save
+                          </button>
+                        </div>
+                      );
+                    })()}
                     <div className="mt-8 flex items-center gap-4 text-white/55">
                       <div className="h-px w-16 bg-white/25" />
                       <div className="text-[11px] font-sans uppercase tracking-[0.24em]">Eagle Scout 27</div>
@@ -12790,6 +13107,7 @@ export default function App() {
                 <label className="block">
                   <span className="sr-only">Manager name</span>
                   <input
+                    data-testid="manager-name-input"
                     value={managerProfiles[pendingFederation].name}
                     onChange={(e) => {
                       const value = e.target.value.slice(0, 28);
@@ -12830,6 +13148,7 @@ export default function App() {
                 </div>
 
                 <button
+                  data-testid="manager-confirm-btn"
                   onClick={confirmManagerSetup}
                   className={`mt-6 w-full min-h-[54px] px-5 py-3 rounded-xl font-black text-base uppercase tracking-[0.04em] transition-all active:scale-[0.99] ${
                     pendingFederation === 'USA'
@@ -12993,6 +13312,7 @@ export default function App() {
             {/* Action / hint */}
             <div className="w-full mt-4 flex flex-col items-center gap-3">
               <button
+                data-testid="nation-select-cta"
                 onClick={() => openManagerSetup(selectedTeam.key)}
                 autoFocus
                 className={`w-full sm:w-auto min-w-[280px] min-h-[54px] py-3.5 px-8 rounded-none ${buttonClass} text-white font-black text-base sm:text-lg tracking-[0.08em] uppercase border shadow-[0_8px_20px_rgba(0,0,0,0.28)] flex items-center justify-center gap-3 transition-all active:scale-[0.99]`}>
@@ -13099,6 +13419,18 @@ export default function App() {
                 <SkipForward size={16} /> Skip Song
               </button>
 
+              {/* Save / Load Career */}
+              <button
+                data-testid="save-load-btn"
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsGameMenuOpen(false);
+                  setIsSaveMenuOpen(true);
+                }}
+                className="w-full min-h-[48px] bg-emerald-900/80 hover:bg-emerald-800 text-white font-bold text-sm rounded-xl border border-emerald-700/80 transition-all flex items-center justify-center gap-2">
+                <FileText size={18} /> Save / Load Career
+              </button>
+
               {/* How To Play */}
               <button
                 onClick={() => {
@@ -13129,6 +13461,135 @@ export default function App() {
             </div>
           </div>
         </MenuOverlay>
+      )}
+
+      {/* SAVE / LOAD CAREER MODAL */}
+      {isSaveMenuOpen && (
+        <MenuOverlay tone="neutral" zIndex={65}>
+          <div
+            role="dialog"
+            data-modal="true"
+            aria-modal="true"
+            data-testid="save-load-modal"
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col bg-emerald-950 border-2 border-emerald-500 rounded-2xl p-5 m-4 shadow-2xl text-left">
+            <div className="flex items-center justify-between border-b border-emerald-700/70 pb-3 mb-4">
+              <div>
+                <h2 className="text-xl md:text-2xl font-black text-yellow-400 tracking-wide">
+                  Save / Load Career
+                </h2>
+                <p className="text-[11px] text-emerald-200/70 mt-0.5">
+                  Autosaves run automatically for Nigeria and USA. Manual slots let you keep separate storylines.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  gameAudio.playCrispClick();
+                  setIsSaveMenuOpen(false);
+                }}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-emerald-300 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-300/80 mb-2">
+              Autosaves (one per federation)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5">
+              {(['NIGERIA', 'USA'] as FederationCode[]).map((fed) => {
+                const slotId = autosaveSlotFor(fed);
+                const meta = saveIndexState.slots[slotId];
+                return (
+                  <div
+                    key={slotId}
+                    className={`rounded-xl border p-3 ${meta ? 'border-emerald-600/70 bg-black/30' : 'border-white/10 bg-black/20'}`}>
+                    <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white">
+                      <CountryFlagImage country={fed === 'USA' ? 'USA' : 'Nigeria'} className="w-6 h-4" />
+                      <span>{fed === 'USA' ? 'USA' : 'Nigeria'} Autosave</span>
+                    </div>
+                    <div className="mt-1 text-[11px] text-emerald-200/75">
+                      {meta
+                        ? `${meta.managerName || 'Manager'} · Week ${meta.currentWeek} · ${meta.currentDate} · ${meta.squadRating.toFixed(1)} OVR`
+                        : 'No autosave yet'}
+                    </div>
+                    {meta && (
+                      <div className="text-[10px] text-white/45 mt-0.5">Saved {formatSavedTime(meta.savedAt)}</div>
+                    )}
+                    <button
+                      data-testid={`load-${slotId}`}
+                      disabled={!meta}
+                      onClick={() => loadFromSlot(slotId)}
+                      className="mt-2 w-full min-h-[34px] rounded-lg text-[11px] font-black uppercase tracking-wider bg-emerald-800/80 hover:bg-emerald-700 disabled:opacity-35 disabled:cursor-not-allowed text-white">
+                      Load Autosave
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-300/80 mb-2">
+              Manual Slots
+            </div>
+            <div className="flex flex-col gap-2">
+              {MANUAL_SLOT_IDS.map((slotId) => {
+                const meta = saveIndexState.slots[slotId];
+                return (
+                  <div
+                    key={slotId}
+                    data-testid={`slot-${slotId}`}
+                    className={`rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center gap-2 ${meta ? 'border-yellow-500/50 bg-black/30' : 'border-white/10 bg-black/20'}`}>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-black uppercase tracking-wider text-yellow-300">
+                        {slotId.replace('_', ' ')}
+                      </div>
+                      <div className="text-[11px] text-emerald-100/80 truncate">
+                        {meta
+                          ? `${meta.federation === 'USA' ? '🇺🇸 USA' : '🇳🇬 Nigeria'} · ${meta.managerName || 'Manager'} · Week ${meta.currentWeek} · ${meta.currentDate} · ${meta.squadRating.toFixed(1)} OVR · ${meta.friendlyWins}-${meta.friendlyMatchesPlayed - meta.friendlyWins}`
+                          : 'Empty slot'}
+                      </div>
+                      {meta && (
+                        <div className="text-[10px] text-white/45">Saved {formatSavedTime(meta.savedAt)}</div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        data-testid={`save-${slotId}`}
+                        onClick={() => saveToManualSlot(slotId)}
+                        className="min-h-[34px] px-3 rounded-lg text-[11px] font-black uppercase tracking-wider bg-yellow-400 text-[#260a0e] hover:bg-yellow-300">
+                        Save
+                      </button>
+                      <button
+                        data-testid={`load-${slotId}`}
+                        disabled={!meta}
+                        onClick={() => loadFromSlot(slotId)}
+                        className="min-h-[34px] px-3 rounded-lg text-[11px] font-black uppercase tracking-wider bg-emerald-800/80 hover:bg-emerald-700 disabled:opacity-35 disabled:cursor-not-allowed text-white">
+                        Load
+                      </button>
+                      <button
+                        disabled={!meta}
+                        onClick={() => {
+                          deleteSave(slotId);
+                          refreshSaveIndex();
+                          showSaveToast(`Deleted ${slotId.replace('_', ' ')}`);
+                        }}
+                        aria-label={`Delete ${slotId.replace('_', ' ')}`}
+                        className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[11px] font-black bg-red-950 hover:bg-red-900 border border-red-800 text-red-200 disabled:opacity-35 disabled:cursor-not-allowed">
+                        <X size={14} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </MenuOverlay>
+      )}
+
+      {saveToast && (
+        <div
+          data-testid="save-toast"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[80] rounded-full border border-yellow-400/60 bg-black/90 px-5 py-2 text-xs font-black uppercase tracking-wider text-yellow-300 shadow-xl pointer-events-none">
+          {saveToast}
+        </div>
       )}
 
       {/* HOW TO PLAY MODAL */}

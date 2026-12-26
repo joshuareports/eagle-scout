@@ -409,15 +409,51 @@ body {
   font-weight: 700;
 }
 
-.game-shell .fitness-indicator [class*="bg-emerald-"],
-.game-shell .fitness-indicator [class*="bg-green-"] {
-  background-color: #22c55e !important;
-  background-image: none !important;
+/* Stamina gauges use a segmented, hatched cyan fuel-bar look so they never
+   get confused with the smooth green Squad Harmony meter. */
+.game-shell .fitness-indicator .fitness-fill {
+  background-color: #06b6d4;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.34) 0 3px,
+    rgba(255, 255, 255, 0.04) 3px 6px
+  );
+  border-right: 2px solid rgba(165, 243, 252, 0.9);
 }
 
-.game-shell .fitness-indicator [class*="text-emerald-"],
-.game-shell .fitness-indicator [class*="text-green-"] {
-  color: #86efac !important;
+.game-shell .fitness-indicator.fitness-fatigued .fitness-fill {
+  background-color: #f59e0b;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.3) 0 3px,
+    rgba(255, 255, 255, 0.04) 3px 6px
+  );
+  border-right-color: rgba(253, 230, 138, 0.9);
+}
+
+.game-shell .fitness-indicator.fitness-exhausted .fitness-fill {
+  background-color: #ef4444;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.3) 0 3px,
+    rgba(255, 255, 255, 0.04) 3px 6px
+  );
+  border-right-color: rgba(254, 202, 202, 0.9);
+}
+
+.game-shell .fitness-indicator .fitness-pct,
+.game-shell .fitness-indicator.fitness-fit {
+  color: #67e8f9;
+}
+
+.game-shell .fitness-indicator.fitness-fatigued,
+.game-shell .fitness-indicator.fitness-fatigued .fitness-pct {
+  color: #fcd34d;
+}
+
+.game-shell .fitness-indicator.fitness-exhausted,
+.game-shell .fitness-indicator.fitness-exhausted .fitness-pct {
+  color: #fca5a5;
 }
 
 .game-shell .morale-status.morale-status-happy {
@@ -453,15 +489,18 @@ body {
 }
 
 .game-shell .harmony-meter-fill.is-good {
-  background-color: #22c55e !important;
+  background: linear-gradient(90deg, #16a34a 0%, #4ade80 100%) !important;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
 }
 
 .game-shell .harmony-meter-fill.is-warning {
-  background-color: #eab308 !important;
+  background: linear-gradient(90deg, #ca8a04 0%, #facc15 100%) !important;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.4);
 }
 
 .game-shell .harmony-meter-fill.is-low {
-  background-color: #ef4444 !important;
+  background: linear-gradient(90deg, #b91c1c 0%, #f87171 100%) !important;
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.4);
 }
 
 @media (max-width: 639px) {

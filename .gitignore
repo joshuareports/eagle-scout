@@ -3,3 +3,5 @@ dist/
 .DS_Store
 *.local
 7107530872232396200/
+test-results/
+playwright-report/
