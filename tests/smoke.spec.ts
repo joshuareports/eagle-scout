@@ -137,4 +137,49 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
     const text = (await otherPositions.innerText()).trim();
     expect(text).toMatch(/^(None listed|[A-Z]{2,3}(?:, [A-Z]{2,3})*)$/);
   });
+
+  test('Jeremiaha Maluze is scoutable with portrait, 68 OVR and 77 POT', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Maluze');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    const scoutingTab = page.locator('button.game-tab').filter({hasText: 'Scouting'});
+    await scoutingTab.click();
+
+    const maluze = page
+      .locator('div.rounded-2xl')
+      .filter({hasText: /JEREMIAHA MALUZE/i})
+      .first();
+    await expect(maluze).toBeVisible();
+    await expect(maluze).toContainText('CB');
+    await expect(maluze).toContainText('Age 22');
+    await expect(maluze).toContainText('Eintracht Frankfurt');
+
+    const portrait = maluze.locator('img').first();
+    await expect(portrait).toHaveAttribute('src', /avatar_maluze\.png/);
+    await expect
+      .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await maluze.getByRole('button', {name: /START SCOUTING/i}).click();
+    const advance = page.getByTestId('calendar-advance-btn');
+    for (let i = 0; i < 8; i++) {
+      await page.getByRole('button', {name: 'Central', exact: true}).click();
+      const label = (await advance.textContent())?.trim() || '';
+      if (label === 'Stop') {
+        await page.waitForTimeout(250);
+      } else {
+        await advance.click();
+        await page.waitForTimeout(300);
+      }
+      await scoutingTab.click();
+      const text = await maluze.innerText();
+      if (text.includes('OVR 68') && text.includes('POT 77')) break;
+    }
+    await expect(maluze).toContainText('OVR 68');
+    await expect(maluze).toContainText('POT 77');
+  });
 });
