@@ -264,4 +264,50 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
     await expect(thomas).toContainText('OVR 68');
     await expect(thomas).toContainText('POT 84');
   });
+
+  test('Noah Adedeji-Sternberg is scoutable with portrait, 70 OVR and 84 POT', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Noah');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    const scoutingTab = page.locator('button.game-tab').filter({hasText: 'Scouting'});
+    await scoutingTab.click();
+
+    const noah = page
+      .locator('div.rounded-2xl')
+      .filter({hasText: /NOAH ADEDEJI-STERNBERG/i})
+      .first();
+    await expect(noah).toBeVisible();
+    await expect(noah).toContainText('LW');
+    await expect(noah).toContainText('Age 21');
+    await expect(noah).toContainText('KRC Genk');
+
+    const portrait = noah.locator('img').first();
+    await expect(portrait).toHaveAttribute('src', /avatar_adedeji_sternberg\.png/);
+    await expect
+      .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await noah.getByRole('button', {name: /START SCOUTING/i}).click();
+    const advance = page.getByTestId('calendar-advance-btn');
+    for (let i = 0; i < 8; i++) {
+      await page.getByRole('button', {name: 'Central', exact: true}).click();
+      const label = (await advance.textContent())?.trim() || '';
+      if (label === 'Stop') {
+        await page.waitForTimeout(250);
+      } else {
+        await advance.click();
+        await page.waitForTimeout(300);
+      }
+      await scoutingTab.click();
+      const text = await noah.innerText();
+      if (text.includes('OVR 70') && text.includes('POT 84')) break;
+    }
+    await expect(noah).toContainText('OVR 70');
+    await expect(noah).toContainText('POT 84');
+    await expect(noah).toContainText('Tied to Belgium but not cap-locked');
+  });
 });
