@@ -1756,6 +1756,7 @@ export function formatPositionName(
     LW: 'Left Wing',
     ST: 'Striker',
     RW: 'Right Wing',
+    CAM: 'Attacking Midfielder',
   };
   return names[position] || position;
 }
@@ -1826,6 +1827,7 @@ export interface Prospect {
   id: string;
   name: string;
   position: 'GK' | 'LB' | 'CB' | 'RB' | 'CDM' | 'CM' | 'LW' | 'ST' | 'RW';
+  alternatePositions?: string[];
   preferredSlot: FormationPosition;
   age: number;
   ovr: number;
@@ -2090,6 +2092,7 @@ const INITIAL_BENCH_PLAYERS: PlayerData[] = [
   {id: 'r2', name: 'Alhassan Yusuf', position: 'CM', assignedSlot: 'RESERVE', ovr: 73, potential: 79, age: 23, jerseyNumber: 24, dualNations: 'Nigeria', club: 'New England', morale: 77, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
   {id: 'r3', name: 'Nathan Tella', position: 'RW', assignedSlot: 'RESERVE', ovr: 78, potential: 82, age: 25, jerseyNumber: 17, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Leverkusen', morale: 80, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0},
   {id: 'r_akpe_victory', name: 'Victory Akpe', position: 'CB', assignedSlot: 'RESERVE', ovr: 69, potential: 81, age: 20, jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Basel', morale: 76, caps: 0, isCapLocked: false, fitness: 100, injuryWeeks: 0, assetKey: 'avatar_akpe_victory'},
+  {id: 'r_femi_azeez', name: 'Femi Azeez', position: 'RW', alternatePositions: ['LW'], assignedSlot: 'RESERVE', ovr: 75, potential: 80, age: 25, jerseyNumber: 25, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Brighton & Hove Albion', morale: 82, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_femi_azeez'},
 ];
 
 // Standby / Unregistered Pool (Stored separately away from active 26 squad)
@@ -2654,6 +2657,29 @@ const INITIAL_PROSPECTS: Prospect[] = [
     demands: 'Uncapped German-Nigerian center-back seeking a senior Nigeria call-up and a clear pathway into the defensive rotation.',
     personality: 'Composed 22-year-old Eintracht Frankfurt defender with strong positional awareness, aerial presence, and Bundesliga pedigree.',
     interest: 52,
+    status: 'AVAILABLE',
+    stalledWeeks: 0,
+    scouted: false,
+    tier: 'standard',
+  },
+  {
+    id: 'pr_ayodele_thomas',
+    name: 'Ayodele Thomas',
+    position: 'LW',
+    alternatePositions: ['RW', 'CAM'],
+    preferredSlot: 'LW',
+    age: 18,
+    ovr: 68,
+    potential: 84,
+    dualNations: 'Netherlands / Nigeria / Croatia',
+    rivalNation: 'Netherlands',
+    club: 'NEC Nijmegen',
+    assetKey: 'avatar_ayodele_thomas',
+    venue: 'pitch',
+    preferredJersey: 34,
+    demands: 'Yet to be contacted by Nigeria. Wants a manager who will personally reach out, back his development, and unlock a world-class mentality.',
+    personality: 'Electric 18-year-old Dutch-Nigerian winger (also eligible for Croatia) with huge untapped potential at NEC Nijmegen, still awaiting his breakout season.',
+    interest: 34,
     status: 'AVAILABLE',
     stalledWeeks: 0,
     scouted: false,
@@ -3399,6 +3425,8 @@ export default function App() {
       avatar_marvin_dills: 'assets/images/avatar_marvin_dills.png',
       avatar_akpe_victory: 'assets/images/avatar_akpe_victory.png',
       avatar_maluze: 'assets/images/avatar_maluze.png',
+      avatar_femi_azeez: 'assets/images/avatar_femi_azeez.png',
+      avatar_ayodele_thomas: 'assets/images/avatar_ayodele_thomas.png',
       avatar_niel_pierre: 'assets/images/avatar_niel_pierre.png',
       celebration_usa: 'assets/images/celebration_usa.png',
     }),
@@ -7321,6 +7349,7 @@ export default function App() {
       id: `signed_${signedProspect.id}`,
       name: signedProspect.name,
       position: signedProspect.position,
+      alternatePositions: signedProspect.alternatePositions,
       assignedSlot: signedProspect.preferredSlot,
       ovr: signedProspect.ovr,
       potential: signedProspect.potential,

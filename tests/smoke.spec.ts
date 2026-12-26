@@ -182,4 +182,86 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
     await expect(maluze).toContainText('OVR 68');
     await expect(maluze).toContainText('POT 77');
   });
+
+  test('Femi Azeez is in Nigeria ranks as a capped RW/LW with portrait', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Azeez');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    await page.getByRole('button', {name: 'Squad', exact: true}).click();
+    await page.getByRole('button', {name: /TEAM SQUAD/i}).first().click();
+    await page.getByRole('button', {name: /^Reserves \(\d+\/\d+\)$/}).click();
+
+    const azeez = page.locator('.fifa-card').filter({hasText: /FEMI AZEEZ/i}).first();
+    await expect(azeez).toBeVisible();
+    await expect(azeez).toContainText('RW');
+    await expect(azeez).toContainText('75');
+    await expect(azeez).toContainText('80');
+    await expect(azeez).toContainText('Age 25');
+    await expect(azeez).toContainText('1/3 Caps');
+
+    const portrait = azeez.locator('img').first();
+    await expect(portrait).toHaveAttribute('src', /avatar_femi_azeez\.png/);
+    await expect
+      .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await azeez.locator('button').first().click({button: 'right'});
+    const modal = page.getByTestId('player-bio-modal');
+    await expect(modal).toBeVisible();
+    const otherPositions = modal
+      .getByText('Other Positions', {exact: true})
+      .locator('xpath=following-sibling::div');
+    await expect(otherPositions).toHaveText('LW');
+    await expect(modal).toContainText('Nigeria / England');
+  });
+
+  test('Ayodele Thomas is scoutable with portrait, 68 OVR and 84 POT', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Thomas');
+    await page.getByTestId('manager-confirm-btn').click();
+
+    const scoutingTab = page.locator('button.game-tab').filter({hasText: 'Scouting'});
+    await scoutingTab.click();
+
+    const thomas = page
+      .locator('div.rounded-2xl')
+      .filter({hasText: /AYODELE THOMAS/i})
+      .first();
+    await expect(thomas).toBeVisible();
+    await expect(thomas).toContainText('LW');
+    await expect(thomas).toContainText('Age 18');
+    await expect(thomas).toContainText('NEC Nijmegen');
+    await expect(thomas).toContainText('Dutch-Nigerian winger (also eligible for Croatia)');
+
+    const portrait = thomas.locator('img').first();
+    await expect(portrait).toHaveAttribute('src', /avatar_ayodele_thomas\.png/);
+    await expect
+      .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await thomas.getByRole('button', {name: /START SCOUTING/i}).click();
+    const advance = page.getByTestId('calendar-advance-btn');
+    for (let i = 0; i < 8; i++) {
+      await page.getByRole('button', {name: 'Central', exact: true}).click();
+      const label = (await advance.textContent())?.trim() || '';
+      if (label === 'Stop') {
+        await page.waitForTimeout(250);
+      } else {
+        await advance.click();
+        await page.waitForTimeout(300);
+      }
+      await scoutingTab.click();
+      const text = await thomas.innerText();
+      if (text.includes('OVR 68') && text.includes('POT 84')) break;
+    }
+    await expect(thomas).toContainText('OVR 68');
+    await expect(thomas).toContainText('POT 84');
+  });
 });
