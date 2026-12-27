@@ -147,9 +147,12 @@ function getTrackMeta(trackUrl: string): {artist: string; title: string} {
     'After - Deep Diving (Official Music Video)': {artist: 'After', title: 'Deep Diving'},
     'COWARD': {artist: 'Polem WitDafro', title: 'COWARD'},
     'Dua Saleh - Anemic (feat. Gaidaa) [Official Visualizer]': {artist: 'Dua Saleh feat. Gaidaa', title: 'Anemic'},
+    'Dua Saleh - Anemic (feat. Gaidaa)': {artist: 'Dua Saleh feat. Gaidaa', title: 'Anemic'},
     'Grands Fonds': {artist: 'Binary Sunset', title: 'Grands Fonds'},
     'WILLOW - The Thread (Official Visualizer)': {artist: 'WILLOW', title: 'The Thread'},
     'WAITING ON A MIRACLE': {artist: 'Fred Kingdom', title: 'WAITING ON A MIRACLE'},
+    "Can't You See": {artist: 'Samuel Samura', title: "Can't You See"},
+    "Can t You See": {artist: 'Samuel Samura', title: "Can't You See"},
   };
   // try exact, then case-insensitive contains
   if (byFile[file]) return byFile[file];
@@ -3774,10 +3777,10 @@ export default function App() {
 
   // Scouting Sort & Position Filter: Default is Highest OVR Descending ('OVR_DESC')
   const [scoutingSort, setScoutingSort] = useState<
-    'OVR_DESC' | 'POT_DESC' | 'AGE_ASC' | 'STATUS'
-  >('OVR_DESC');
+    'POT_DESC' | 'AGE_ASC' | 'APPROACHED'
+  >('POT_DESC');
   const [scoutingFilter, setScoutingFilter] = useState<
-    'ALL' | 'FWD' | 'MID' | 'DEF'
+    'ALL' | 'FWD' | 'MID' | 'DEF' | 'GK'
   >('ALL');
 
   // Campaign Data State
@@ -4804,30 +4807,33 @@ export default function App() {
         if (scoutingFilter === 'FWD') return ['ST', 'LW', 'RW'].includes(p.position);
         if (scoutingFilter === 'MID') return ['CM', 'CDM'].includes(p.position);
         if (scoutingFilter === 'DEF') return ['CB', 'LB', 'RB'].includes(p.position);
+        if (scoutingFilter === 'GK') return p.position === 'GK';
         return true;
       });
     }
 
     list.sort((a, b) => {
-      if (scoutingSort === 'OVR_DESC') {
-        return b.ovr - a.ovr;
-      }
       if (scoutingSort === 'POT_DESC') {
         return b.potential - a.potential;
       }
       if (scoutingSort === 'AGE_ASC') {
         return a.age - b.age;
       }
-      if (scoutingSort === 'STATUS') {
-        const order = (st: string) =>
-          st === 'AVAILABLE' ? 1 : st === 'STALLED' ? 2 : st === 'SIGNED' ? 3 : 4;
-        return order(a.status) - order(b.status) || b.ovr - a.ovr;
+      if (scoutingSort === 'APPROACHED') {
+        const aMeetings = meetingHistory[a.id]?.meetings || 0;
+        const bMeetings = meetingHistory[b.id]?.meetings || 0;
+        if ((aMeetings > 0) !== (bMeetings > 0)) return aMeetings > 0 ? -1 : 1;
+        return (
+          (meetingHistory[b.id]?.lastWeek || 0) - (meetingHistory[a.id]?.lastWeek || 0) ||
+          bMeetings - aMeetings ||
+          b.potential - a.potential
+        );
       }
-      return b.ovr - a.ovr;
+      return b.potential - a.potential;
     });
 
     return list;
-  }, [prospects, scoutingSort, scoutingFilter]);
+  }, [prospects, scoutingSort, scoutingFilter, meetingHistory]);
 
   // Calculate Starting XI Average Overall Rating
   const squadRating = useMemo(() => {
@@ -5939,9 +5945,15 @@ export default function App() {
             return;
           }
           if (e.key === 'Enter' || e.key === ' ') {
-            // Let focused CTA button handle Enter/Space naturally; otherwise confirm selected nation.
-            const targetTag = (e.target as HTMLElement)?.tagName;
-            if (targetTag !== 'BUTTON') {
+            // Let focused inputs/buttons handle typing and activation naturally; otherwise confirm selected nation.
+            const target = e.target as HTMLElement | null;
+            const targetTag = target?.tagName;
+            const isEditable =
+              targetTag === 'INPUT' ||
+              targetTag === 'TEXTAREA' ||
+              targetTag === 'SELECT' ||
+              Boolean(target?.isContentEditable);
+            if (targetTag !== 'BUTTON' && !isEditable) {
               e.preventDefault();
               e.stopPropagation();
               const selected = NATION_SELECT_TEAMS[((nationSelectIndex % NATION_SELECT_TEAMS.length) + NATION_SELECT_TEAMS.length) % NATION_SELECT_TEAMS.length];
@@ -10422,18 +10434,6 @@ export default function App() {
                   <button
                     onClick={() => {
                       gameAudio.playCrispClick();
-                      setScoutingSort('OVR_DESC');
-                    }}
-                    className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 ${
-                      scoutingSort === 'OVR_DESC'
-                        ? currentFederation === 'USA' ? 'bg-blue-500 text-white shadow-md ring-1 ring-white' : 'bg-yellow-400 text-black shadow-md ring-1 ring-white'
-                        : currentFederation === 'USA' ? 'bg-[#0a192f] text-blue-200 border border-blue-800 hover:bg-blue-900' : 'bg-emerald-950/90 text-emerald-200 border border-emerald-800 hover:bg-emerald-900'
-                    }`}>
-                    <Trophy size={12} /> Highest OVR
-                  </button>
-                  <button
-                    onClick={() => {
-                      gameAudio.playCrispClick();
                       setScoutingSort('POT_DESC');
                     }}
                     className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 ${
@@ -10458,20 +10458,20 @@ export default function App() {
                   <button
                     onClick={() => {
                       gameAudio.playCrispClick();
-                      setScoutingSort('STATUS');
+                      setScoutingSort('APPROACHED');
                     }}
                     className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-black transition-all flex items-center gap-1 ${
-                      scoutingSort === 'STATUS'
+                      scoutingSort === 'APPROACHED'
                         ? currentFederation === 'USA' ? 'bg-blue-500 text-white shadow-md ring-1 ring-white' : 'bg-yellow-400 text-black shadow-md ring-1 ring-white'
                         : currentFederation === 'USA' ? 'bg-[#0a192f] text-blue-200 border border-blue-800 hover:bg-blue-900' : 'bg-emerald-950/90 text-emerald-200 border border-emerald-800 hover:bg-emerald-900'
                     }`}>
-                    <CheckCircle size={12} /> Status
+                    <CheckCircle size={12} /> Approached
                   </button>
                 </div>
 
                 {/* Position Filter Tabs */}
                 <div className="flex items-center gap-1 self-start sm:self-auto">
-                  {(['ALL', 'FWD', 'MID', 'DEF'] as const).map((pos) => (
+                  {(['ALL', 'FWD', 'MID', 'DEF', 'GK'] as const).map((pos) => (
                     <button
                       key={pos}
                       onClick={() => {
@@ -10489,7 +10489,9 @@ export default function App() {
                         ? 'Attackers'
                         : pos === 'MID'
                         ? 'Midfield'
-                        : 'Defenders'}
+                        : pos === 'DEF'
+                        ? 'Defenders'
+                        : 'Keepers'}
                     </button>
                   ))}
                 </div>
@@ -13204,7 +13206,31 @@ export default function App() {
               {/* Name + preview */}
               <div className="rounded-2xl border border-[#d5aeb2]/35 bg-black/20 p-4 md:p-6">
                 <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-yellow-300/90">Manager Name</div>
-                <p className="text-sm text-white/60 mt-1 mb-4">Enter the name you want to be called by.</p>
+                <p className="text-sm text-white/60 mt-1 mb-3">First and last name both work — e.g. Coach Okafor. Or enter your surname and add a title.</p>
+                <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.15em] text-white/45 mr-1">Quick title:</span>
+                  {(['Coach', 'Mr.'] as const).map((title) => (
+                    <button
+                      key={title}
+                      type="button"
+                      onClick={() => {
+                        gameAudio.playCrispClick();
+                        setManagerProfiles((prev) => {
+                          const current = prev[pendingFederation].name.trim().replace(/^(Coach|Mr\.)\s*/i, '').trim();
+                          return {
+                            ...prev,
+                            [pendingFederation]: {
+                              ...prev[pendingFederation],
+                              name: `${title} ${current}`.trim().slice(0, 28),
+                            },
+                          };
+                        });
+                      }}
+                      className="min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-bold border border-white/20 bg-black/35 text-yellow-200 hover:bg-yellow-400/20 hover:border-yellow-300/60 transition-all">
+                      {title}
+                    </button>
+                  ))}
+                </div>
                 <label className="block">
                   <span className="sr-only">Manager name</span>
                   <input

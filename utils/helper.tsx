@@ -231,6 +231,11 @@ export const useInput = (
     const handleKeyDown = (event: KeyboardEvent) => {
       const action = ACTION_KEYS[event.key];
       if (!action) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isEditable =
+        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(target?.isContentEditable);
+      if (isEditable) return;
       if (
         ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(
           event.key,
