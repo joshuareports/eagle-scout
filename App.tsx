@@ -738,6 +738,7 @@ export function PlayerFitnessBar({
   className = '',
   variant = 'default',
   inkColor,
+  compact = false,
 }: {
   fitness?: number;
   injuryWeeks?: number;
@@ -745,11 +746,12 @@ export function PlayerFitnessBar({
   className?: string;
   variant?: 'default' | 'card';
   inkColor?: string;
+  compact?: boolean;
 }) {
   if (injuryWeeks > 0) {
     return (
       <div
-        className={`fitness-indicator w-full flex items-center justify-center gap-1 bg-red-950 border border-red-500/90 px-1 py-0.5 rounded text-[8px] font-black text-red-200 shadow-sm animate-pulse ${className}`}
+        className={`fitness-indicator w-full flex items-center justify-center gap-1 bg-red-950 border border-red-500/90 px-1 py-0.5 rounded ${compact ? 'text-[10px]' : 'text-[8px]'} font-black text-red-200 shadow-sm animate-pulse ${className}`}
         title={`Injured: ${injuryName} (${injuryWeeks} match${injuryWeeks > 1 ? 'es' : ''} out)`}>
         <span>🚑</span>
         <span className="truncate">{injuryName || 'Injured'} ({injuryWeeks}m)</span>
@@ -966,6 +968,7 @@ export function FifaPitchCard({
   isSelected,
   onClick,
   onBio,
+  compact = false,
 }: {
   player: {
     id: string;
@@ -991,6 +994,7 @@ export function FifaPitchCard({
   isSelected: boolean;
   onClick: () => void;
   onBio?: () => void;
+  compact?: boolean;
 }) {
   const theme = getCardTheme(player.ovr);
   const isInjured = Boolean(player.injuryWeeks && player.injuryWeeks > 0);
@@ -1020,7 +1024,7 @@ export function FifaPitchCard({
         clipPath: 'polygon(0 7%, 15% 5%, 30% 0, 70% 0, 85% 5%, 100% 7%, 100% 94%, 50% 100%, 0 94%)',
         fontFamily: '"Chakra Petch", "Rajdhani", sans-serif',
       }}
-      className={`fifa-card relative w-[98px] sm:w-[108px] md:w-[116px] h-[150px] sm:h-[156px] flex flex-col items-stretch text-left transition-all active:scale-95 overflow-visible border-0 ${
+      className={`fifa-card relative ${compact ? 'w-[130px] h-[108px]' : 'w-[98px] sm:w-[108px] md:w-[116px] h-[150px] sm:h-[156px]'} flex flex-col items-stretch text-left transition-all active:scale-95 overflow-visible border-0 ${
         isSelected
           ? 'scale-[1.04] ring-4 ring-white z-20'
           : isInjured
@@ -1029,17 +1033,17 @@ export function FifaPitchCard({
       }`}>
       <div className="absolute inset-0 pointer-events-none" style={{boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)'}} />
 
-      <div className="relative z-10 px-2 pt-2">
+      <div className={`relative z-10 ${compact ? 'px-2 pt-0.5' : 'px-2 pt-2'}`}>
         <div className="flex items-start justify-between">
-          <div className="leading-none min-w-[30px]">
-            <div className="text-[26px] font-bold leading-none">{player.ovr}</div>
-            <div className="mt-1 inline-flex min-w-[28px] justify-center rounded-[3px] px-1 py-[2px] text-[10px] font-bold" style={{background: 'rgba(0,0,0,0.08)'}}>
+          <div className={`leading-none ${compact ? 'min-w-[32px]' : 'min-w-[30px]'}`}>
+            <div className={`${compact ? 'text-[20px]' : 'text-[26px]'} font-bold leading-none`}>{player.ovr}</div>
+            <div className={`inline-flex min-w-[28px] justify-center rounded-[3px] px-1 ${compact ? 'mt-0.5 py-[1px]' : 'mt-1 py-[2px]'} text-[10px] font-bold`} style={{background: 'rgba(0,0,0,0.08)'}}>
               {slot}
             </div>
-            <div className="mt-1 text-[10px] font-bold opacity-90">#{player.jerseyNumber}</div>
+            <div className={`${compact ? 'mt-0.5' : 'mt-1'} text-[10px] font-bold opacity-90`}>#{player.jerseyNumber}</div>
           </div>
 
-          <div className="w-[46px] h-[58px] mt-0.5 overflow-hidden shrink-0">
+          <div className={compact ? 'w-[42px] h-[46px] overflow-hidden shrink-0' : 'w-[46px] h-[58px] mt-0.5 overflow-hidden shrink-0'}>
             <ImageWithFallback
               player={player}
               assets={assets}
@@ -1047,14 +1051,14 @@ export function FifaPitchCard({
             />
           </div>
 
-          <div className="text-right leading-none min-w-[22px] pt-[14px]">
-            <div className="text-[14px] font-bold opacity-65">{player.potential}</div>
-            <div className="text-[8px] font-bold opacity-65 tracking-wide">POT</div>
+          <div className={`text-right leading-none min-w-[24px] ${compact ? 'pt-[6px]' : 'pt-[14px]'}`}>
+            <div className={compact ? 'text-[13px] font-bold opacity-65' : 'text-[14px] font-bold opacity-65'}>{player.potential}</div>
+            <div className={`${compact ? 'text-[10px]' : 'text-[8px]'} font-bold opacity-65 tracking-wide`}>POT</div>
           </div>
         </div>
 
-        <div className="mt-1 flex items-center justify-center gap-1 min-w-0">
-          <span className="text-[12px] font-bold uppercase tracking-tight truncate">{lastName}</span>
+        <div className={`${compact ? 'mt-0.5' : 'mt-1'} flex items-center justify-center gap-1 min-w-0`}>
+          <span className={`${compact ? 'text-[11px]' : 'text-[12px]'} font-bold uppercase tracking-tight truncate`}>{lastName}</span>
           {player.dualNations && (
             <DualFlagBadges
               dualNations={player.dualNations}
@@ -1066,27 +1070,28 @@ export function FifaPitchCard({
           )}
         </div>
 
-        <div className="mt-2">
+        <div className={compact ? 'mt-0.5' : 'mt-2'}>
           <PlayerFitnessBar
             fitness={player.fitness}
             injuryWeeks={player.injuryWeeks}
             injuryName={player.injuryName}
             variant="card"
             inkColor={theme.inkColor}
+            compact={compact}
           />
         </div>
 
-        <div className="mt-1.5 flex items-center justify-center gap-1 flex-wrap min-h-[12px]">
+        <div className={`${compact ? 'mt-0.5 h-[12px] flex-nowrap overflow-hidden' : 'mt-1.5 flex-wrap'} flex items-center justify-center gap-1 min-h-[12px]`}>
           {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
-            <span className="text-[7px] font-black text-[#5a3a00] bg-[#ffd36a] border border-[#d8a93a] px-1 rounded-[2px]">24+</span>
+            <span className={`${compact ? 'text-[10px] leading-tight' : 'text-[7px]'} font-black text-[#5a3a00] bg-[#ffd36a] border border-[#d8a93a] px-1 rounded-[2px]`}>24+</span>
           )}
           {!player.isCapLocked && (
-            <span className="text-[7px] font-black text-red-200 bg-red-950/90 border border-red-500/70 px-1 rounded-[2px] flex items-center gap-0.5">
-              <Unlock size={7} /> {player.caps || 0}/3
+            <span className={`${compact ? 'text-[10px] leading-tight' : 'text-[7px]'} font-black text-red-200 bg-red-950/90 border border-red-500/70 px-1 rounded-[2px] flex items-center gap-0.5`}>
+              <Unlock size={compact ? 9 : 7} /> {player.caps || 0}/3
             </span>
           )}
           {outOfPosition && (
-            <span className="text-[7px] font-black text-amber-100 bg-amber-900/90 border border-amber-500/70 px-1 rounded-[2px]">OOP</span>
+            <span className={`${compact ? 'text-[10px] leading-tight' : 'text-[7px]'} font-black text-amber-100 bg-amber-900/90 border border-amber-500/70 px-1 rounded-[2px]`}>OOP</span>
           )}
         </div>
       </div>
@@ -1107,6 +1112,7 @@ export function FifaRosterCard({
   onBio,
   footer,
   extraBadges,
+  compact = false,
 }: {
   player: {
     id: string;
@@ -1134,6 +1140,7 @@ export function FifaRosterCard({
   onBio?: () => void;
   footer?: React.ReactNode;
   extraBadges?: React.ReactNode;
+  compact?: boolean;
 }) {
   const theme = getCardTheme(player.ovr);
   const isInjured = Boolean(player.injuryWeeks && player.injuryWeeks > 0);
@@ -1180,11 +1187,11 @@ export function FifaRosterCard({
               {player.ovr}
             </span>
             <span
-              className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded mt-0.5"
+              className={`${compact ? 'text-[10px]' : 'text-[9px]'} font-black uppercase px-1.5 py-0.5 rounded mt-0.5`}
               style={{background: theme.badgeBg, color: theme.badgeText}}>
               {player.position} {isGK && '🧤'}
             </span>
-            <span className="text-[8px] font-mono font-bold opacity-75 mt-0.5">
+            <span className={`${compact ? 'text-[10px]' : 'text-[8px]'} font-mono font-bold opacity-75 mt-0.5`}>
               #{player.jerseyNumber}
             </span>
           </div>
@@ -1218,7 +1225,7 @@ export function FifaRosterCard({
           <div className="flex-1 min-w-0 ml-1">
             <div className="flex items-center justify-between gap-1">
               <span
-                className="text-[8px] font-mono font-black uppercase px-1.5 py-0.5 rounded"
+                className={`${compact ? 'text-[10px]' : 'text-[8px]'} font-mono font-black uppercase px-1.5 py-0.5 rounded`}
                 style={{background: theme.badgeBg, color: theme.badgeText}}>
                 {roleLabel}
               </span>
@@ -1254,18 +1261,19 @@ export function FifaRosterCard({
           injuryName={player.injuryName}
           variant="card"
           inkColor={theme.inkColor}
+          compact={compact}
         />
 
         {/* Player Status Badges */}
         <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
           {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
-            <span className="text-[8px] font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm">
+            <span className={`${compact ? 'text-[10px]' : 'text-[8px]'} font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm`}>
               OVERAGE [24+]
             </span>
           )}
           {!player.isCapLocked && (
-            <span className="text-[8px] font-black text-red-200 bg-red-950/90 border border-red-500/80 px-1.5 py-0.5 rounded flex items-center gap-0.5">
-              <Unlock size={8} /> {player.caps || 0}/3 Caps
+            <span className={`${compact ? 'text-[10px]' : 'text-[8px]'} font-black text-red-200 bg-red-950/90 border border-red-500/80 px-1.5 py-0.5 rounded flex items-center gap-0.5`}>
+              <Unlock size={compact ? 10 : 8} /> {player.caps || 0}/3 Caps
             </span>
           )}
         </div>
@@ -4851,6 +4859,17 @@ export default function App() {
     [chemistryLinks],
   );
   const squadStars = getSquadStarRating(squadRating);
+
+  // Keep Team Management pitch scaling in sync with viewport size.
+  const [manageViewport, setManageViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1366,
+    h: typeof window !== 'undefined' ? window.innerHeight : 768,
+  }));
+  useEffect(() => {
+    const onResize = () => setManageViewport({w: window.innerWidth, h: window.innerHeight});
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Sync Score with Current Squad Rating (e.g. 78.5 rating = 785 points)
   useEffect(() => {
@@ -8714,7 +8733,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating match HUD */}
+      {/* Floating match HUD (hidden on the dedicated Team Management page) */}
+      {!(activeTab === 'SQUAD' && squadView === 'MANAGEMENT') && (
       <header className="game-hud absolute inset-x-0 top-0 z-30 flex w-full flex-wrap items-center justify-between gap-3 px-4 py-2">
         {/* Left: Campaign */}
         <div className="flex items-center gap-3">
@@ -8773,9 +8793,10 @@ export default function App() {
           </button>
         </div>
       </header>
+      )}
 
       {/* Main Gameplay Screen Body (Canvas Background + Tabbed Dashboard) */}
-      <div className="relative flex w-full min-h-0 flex-1 flex-col items-center justify-center overflow-hidden pt-24 sm:pt-[68px]">
+      <div className={`relative flex w-full min-h-0 flex-1 flex-col items-center justify-center overflow-hidden ${activeTab === 'SQUAD' && squadView === 'MANAGEMENT' ? 'pt-0' : 'pt-24 sm:pt-[68px]'}`}>
         {/* Underneath Game Canvas for Background */}
         <canvas
           ref={canvasRef}
@@ -8784,7 +8805,8 @@ export default function App() {
           className="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-0"
         />
 
-        {/* Floating Tab Navigation Bar */}
+        {/* Floating Tab Navigation Bar (hidden on the dedicated Team Management page) */}
+        {!(activeTab === 'SQUAD' && squadView === 'MANAGEMENT') && (
         <div className="game-tabs w-full max-w-[52rem] px-2 md:px-3 py-2 z-20 flex items-center justify-center gap-0 shrink-0">
           <button
             onClick={() => {
@@ -8839,14 +8861,17 @@ export default function App() {
             <span>Matches</span>
           </button>
         </div>
+        )}
 
         {/* Tab Content Display Area */}
         <div
           ref={tabContentRef}
-          className={`flex-1 w-full max-w-6xl min-h-0 px-2 md:px-4 z-10 overflow-y-auto overscroll-contain touch-auto ${
-            activeTab === 'OFFICE' || activeTab === 'FRIENDLIES'
-              ? 'pb-6 md:pb-8'
-              : 'pb-14'
+          className={`flex-1 w-full min-h-0 px-2 md:px-4 z-10 overflow-y-auto overscroll-contain touch-auto ${
+            activeTab === 'SQUAD' && squadView === 'MANAGEMENT'
+              ? 'max-w-[1600px] pb-1'
+              : activeTab === 'OFFICE' || activeTab === 'FRIENDLIES'
+              ? 'max-w-6xl pb-6 md:pb-8'
+              : 'max-w-6xl pb-14'
           } ${activeTab === 'CENTRAL' || activeTab === 'SCOUTING' ? 'no-scrollbar' : ''}`}
           style={{ overscrollBehavior: 'contain' }}>
           {/* TAB 1: CENTRAL */}
@@ -10124,6 +10149,17 @@ export default function App() {
             const cycleBlueprint = (dir:number) => { const idx = blueprintOptions.findIndex(b=>b.id===selectedTactic); setSelectedTactic(blueprintOptions[(idx + dir + blueprintOptions.length) % blueprintOptions.length].id); };
             const setView = (v:'OVERVIEW'|'MANAGEMENT'|'FORMATION'|'KITS') => { gameAudio.playCrispClick(); setSquadView(v); setSelectedSquadPlayerId(null); };
 
+            // Team Management dedicated full-page pitch geometry (natural design units).
+            const MANAGE_W = 900;
+            const MANAGE_H = 660;
+            const MANAGE_SIDE_W = 280;
+            const MANAGE_ROW_Y = [23, 47.5, 72, 96.5];
+            const innerContentW = Math.min(1580, manageViewport.w - 24);
+            const isWide = manageViewport.w >= 1280;
+            const availW = isWide ? innerContentW - MANAGE_SIDE_W - 12 : innerContentW;
+            const availH = Math.max(420, manageViewport.h - 60);
+            const manageScale = Math.min(availW / MANAGE_W, availH / MANAGE_H, 1.5);
+
             const Pitch = ({mode}:{mode:'preview'|'manage'|'formation'}) => {
               const formation = FORMATIONS[activeFormation];
               const chemNodes = (formation.slots as FormationPosition[]).flatMap((slot) => {
@@ -10131,6 +10167,86 @@ export default function App() {
                 if (!coord) return [];
                 return [{id: slot, x: coord.x, y: coord.y, label: getFormationSlotLabel(slot, activeFormation)}];
               });
+
+              // Team Management only: one uniformly scaled pitch (title + field + bottom bar)
+              // with compact cards, clear markers below every card and links at marker centres.
+              if (mode === 'manage') {
+                const manageRowY = (slot: string) => {
+                  const idx = formation.rows.findIndex((row) => row.includes(slot as FormationPosition));
+                  return MANAGE_ROW_Y[Math.max(0, idx)];
+                };
+                const manageNodes = chemNodes.map((node) => ({...node, y: manageRowY(node.id)}));
+                const manageLinks = chemistryLinks.map((link) => {
+                  const [a, b] = link.id.split('-');
+                  return {...link, y1: manageRowY(a), y2: manageRowY(b)};
+                });
+                const scale = manageScale;
+                return (
+                  <div data-testid="manage-pitch" style={{width: `${MANAGE_W * scale}px`, height: `${MANAGE_H * scale}px`}} className="relative mx-auto">
+                    <div
+                      className={`absolute top-0 left-0 flex flex-col rounded-2xl border-2 ${isUSA ? 'border-blue-500/70' : 'border-emerald-500/70'} overflow-hidden shadow-2xl`}
+                      style={{
+                        width: `${MANAGE_W}px`,
+                        height: `${MANAGE_H}px`,
+                        transform: `scale(${scale})`,
+                        transformOrigin: 'top left',
+                        background: 'repeating-linear-gradient(180deg, #1b5e20 0px, #1b5e20 44px, #164e1b 44px, #164e1b 88px)',
+                      }}>
+                      <div className="h-[44px] px-4 pt-1 flex items-start justify-between gap-3">
+                        <div className="leading-none">
+                          <div className={`text-[24px] font-black tracking-[0.06em] uppercase ${isUSA ? 'text-blue-100' : 'text-[#ff9aa0]'}`} style={{fontFamily:'"Chakra Petch", "Rajdhani", sans-serif'}}>Team Management</div>
+                          <div className={`mt-0.5 text-[10px] font-black uppercase tracking-[0.22em] ${isUSA ? 'text-blue-300/90' : 'text-emerald-200/90'}`}>{isUSA ? 'USA Olympic U-23' : 'Super Eagles'}</div>
+                        </div>
+                        {selectedSquadPlayerId && <span className="text-[11px] font-black bg-yellow-400 text-black px-2 py-1 rounded animate-pulse">Player selected (tap another to swap)</span>}
+                      </div>
+                      <div className="relative mx-auto w-full h-[590px]">
+                        <div className="absolute inset-0 pointer-events-none" style={{background:'radial-gradient(ellipse at center, transparent 45%, rgba(2, 6, 23, 0.55) 100%)'}} />
+                        <div className="absolute inset-[1.5%] pointer-events-none opacity-30 z-[1]">
+                          <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                            <g fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="0.45">
+                              <path d="M3 3H97V97H3Z M3 50H97 M24 3V15H76V3 M24 97V85H76V97" />
+                              <circle cx="50" cy="50" r="9.5" />
+                              <rect x="36" y="3" width="28" height="6" />
+                              <rect x="36" y="91" width="28" height="6" />
+                            </g>
+                            <circle cx="50" cy="50" r="0.8" fill="#fff" fillOpacity="0.45" />
+                          </svg>
+                        </div>
+                        <PitchChemistryLinks links={manageLinks} />
+                        <PitchPositionMarkers nodes={manageNodes} />
+                        {(formation.slots as FormationPosition[]).map((slot) => {
+                          const coord = formation.coords[slot];
+                          if (!coord) return null;
+                          const p = startingSquad.find((x) => x.assignedSlot === slot);
+                          const slotLabel = getFormationSlotLabel(slot, activeFormation);
+                          // Marker centre is at rowY; marker is 20px tall. Card bottom sits 18px above
+                          // the centre, leaving an 8px clear gap above the marker and below the card.
+                          const cardStyle: React.CSSProperties = {left: `${coord.x}%`, top: `${manageRowY(slot)}%`, transform: 'translate(-50%, calc(-100% - 18px))'};
+                          if (!p) {
+                            return <div key={slot} className="absolute z-[20] w-[130px] h-[108px] rounded-xl border border-dashed border-white/20 bg-black/10" style={cardStyle} />;
+                          }
+                          return (
+                            <div key={p.id} className="absolute z-[20]" style={cardStyle}>
+                              <FifaPitchCard player={p} slot={slotLabel} assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onClick={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} compact />
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div data-testid="manage-bottom-bar" className="relative z-10 h-[26px] px-4 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-4 text-[12px] font-bold pointer-events-auto" style={{fontFamily:'"Chakra Petch", "Rajdhani", sans-serif'}}>
+                          {(['green', 'yellow', 'red'] as ChemistryLinkColor[]).map((color) => (
+                            <span key={color} title={CHEMISTRY_LINK_LABELS[color]} className="flex items-center gap-1.5 text-white/95">
+                              <span className="inline-block w-5 h-[4px] rounded-full" style={{background: CHEMISTRY_LINK_COLORS[color]}} />
+                              {color === 'green' ? 'Strong' : color === 'yellow' ? 'Developing' : 'No bond'}
+                            </span>
+                          ))}
+                        </div>
+                        <div className="text-[12px] text-slate-200/90 font-mono font-bold">{squadRating.toFixed(0)} OVR • {startingSquad.length + benchSquad.length}/26 registered{(startingSquad.length + benchSquad.length) > 26 ? ` (${(startingSquad.length + benchSquad.length) - 26} over limit)` : ''}</div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
               return (
               <div className={`relative w-full rounded-2xl border-2 ${isUSA ? 'border-blue-500/70' : 'border-emerald-500/70'} overflow-hidden shadow-2xl`} style={{background:'repeating-linear-gradient(180deg, #1b5e20 0px, #1b5e20 44px, #164e1b 44px, #164e1b 88px)'}}>
                 <div className="px-3 sm:px-4 pt-3 sm:pt-4">
@@ -10227,7 +10343,17 @@ export default function App() {
             };
 
             return (
-            <div className="flex flex-col gap-4 py-2">
+            <div className={`flex flex-col ${squadView === 'MANAGEMENT' ? 'gap-1 py-1' : 'gap-4 py-2'}`}>
+              {squadView === 'MANAGEMENT' && (
+                <div className="flex items-center justify-between gap-3 min-h-[36px]">
+                  <div className="flex items-center gap-3">
+                    <button onClick={() => setView('OVERVIEW')} className="self-start min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-black border bg-[#5e6268] text-white border-white/20 hover:bg-[#6f747b] shadow-sm">← Back to Squad Preview</button>
+                    <span className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-300 hidden sm:inline">Team Management</span>
+                  </div>
+                  <span className="text-[12px] font-black font-mono text-yellow-300">{startingSquad.length + benchSquad.length}/26 registered</span>
+                </div>
+              )}
+              {squadView !== 'MANAGEMENT' && (
               <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between ${isUSA ? 'bg-gradient-to-r from-blue-950 via-slate-900 to-black border-2 border-blue-500/80' : 'bg-gradient-to-r from-emerald-950 via-slate-900 to-black border-2 border-emerald-500/80'} p-3.5 rounded-2xl gap-3 shadow-xl`}>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-xl ${isUSA ? 'bg-blue-600/30 border-blue-400 text-blue-400' : 'bg-emerald-600/30 border-emerald-400 text-emerald-400'} border flex items-center justify-center shrink-0`}><Users size={22} /></div>
@@ -10246,8 +10372,9 @@ export default function App() {
                   </div>
                 </div>
               </div>
+              )}
 
-              {squadView !== 'OVERVIEW' && (<button onClick={() => setView('OVERVIEW')} className="self-start min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-black border bg-[#5e6268] text-white border-white/20 hover:bg-[#6f747b] shadow-sm">← Back to Squad Preview</button>)}
+              {squadView !== 'OVERVIEW' && squadView !== 'MANAGEMENT' && (<button onClick={() => setView('OVERVIEW')} className="self-start min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-black border bg-[#5e6268] text-white border-white/20 hover:bg-[#6f747b] shadow-sm">← Back to Squad Preview</button>)}
 
               {squadView === 'OVERVIEW' && (
                 <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)] gap-3 items-stretch">
@@ -10272,52 +10399,47 @@ export default function App() {
               )}
 
               {squadView === 'MANAGEMENT' && (
-                <>
-                  <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] gap-3 items-stretch">
-                    <div className="min-w-0"><Pitch mode="manage" /></div>
-                    <div className={`${panelBg} border rounded-2xl p-4 shadow-xl`}>
-                      <div className={`text-[11px] font-black uppercase tracking-[0.18em] mb-3 ${isUSA ? 'text-blue-300' : 'text-emerald-300'}`}>Team Management</div>
-                      <p className="text-xs text-slate-300 leading-relaxed">Select a player on the pitch, then select another player (pitch, bench, or reserves) to swap them. Click bio/right-click for profile.</p>
-                      <div className="mt-4 space-y-2 text-[11px] text-slate-200">
-                        <div className="flex items-center justify-between border-b border-white/10 pb-2"><span>Formation</span><span className="font-black">{activeFormation}</span></div>
-                        <div className="flex items-center justify-between border-b border-white/10 pb-2"><span>Tactical Blueprint</span><span className="font-black text-right">{currentBlueprint.label.replace('American ','').replace('Afro-Beat ','')}</span></div>
-                        <div className="flex items-center justify-between"><span>Selection</span><span className="font-black">{selectedSquadPlayerId ? 'Player selected' : 'None'}</span></div>
+                <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_280px] gap-3 items-start">
+                  <div className="min-w-0"><Pitch mode="manage" /></div>
+                  <div className={`${panelBg} border rounded-2xl p-3 shadow-xl flex flex-col overflow-hidden`} style={{height: `${MANAGE_H * manageScale}px`}}>
+                    <div className="shrink-0">
+                      <div className={`text-[12px] font-black uppercase tracking-[0.18em] mb-2 ${isUSA ? 'text-blue-300' : 'text-emerald-300'}`}>Team Management</div>
+                      <div className="space-y-1.5 text-[11px] text-slate-200">
+                        <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5"><span>Formation</span><span className="font-black">{activeFormation}</span></div>
+                        <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5"><span>Blueprint</span><span className="font-black text-right">{currentBlueprint.label.replace('American ','').replace('Afro-Beat ','')}</span></div>
                       </div>
-                      <button onClick={() => setSelectedSquadPlayerId(null)} className={`mt-4 min-h-[34px] px-3 py-1.5 rounded-lg text-[11px] font-black border ${isUSA?'bg-blue-950/50 text-blue-200 border-blue-800':'bg-emerald-950/50 text-emerald-200 border-emerald-800'}`}>Clear Selection</button>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <button onClick={() => setSelectedSquadPlayerId(null)} className={`min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-black border ${isUSA?'bg-blue-950/50 text-blue-200 border-blue-800':'bg-emerald-950/50 text-emerald-200 border-emerald-800'}`}>Clear Selection</button>
+                        <span className="text-[10px] text-yellow-300 font-mono">{selectedSquadPlayerId ? 'Player selected' : 'Tap to swap'}</span>
+                      </div>
+                      <div className={`mt-3 flex flex-col gap-1.5 border-b ${isUSA ? 'border-blue-900' : 'border-emerald-800'} pb-3`}>
+                        <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('BENCH'); }} className={`min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'BENCH' ? (isUSA ? 'bg-[#d86b72] text-white shadow-md ring-2 ring-red-200' : 'bg-emerald-500 text-black shadow-md ring-2 ring-emerald-300') : (isUSA ? 'bg-black/50 text-red-100 border border-red-900/60 hover:bg-red-950/50' : 'bg-black/50 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60')}`}><Shield size={13} /><span>Active Bench ({benchSquad.filter((p) => p.assignedSlot === 'BENCH').length}/9)</span></button>
+                        <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('RESERVES'); }} className={`min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'RESERVES' ? (isUSA ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300' : 'bg-teal-500 text-black shadow-md ring-2 ring-teal-300') : (isUSA ? 'bg-black/50 text-indigo-300 border border-indigo-900/80 hover:bg-indigo-900/60' : 'bg-black/50 text-teal-300 border border-teal-800/80 hover:bg-teal-900/60')}`}><Users size={13} /><span>Reserves ({benchSquad.filter((p) => p.assignedSlot === 'RESERVE').length}/6)</span></button>
+                        {currentDate < RECRUITMENT_CUTOFF_DATE && <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('STANDBY'); }} className={`min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'STANDBY' ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400' : 'bg-black/50 text-red-300 border border-red-900/80 hover:bg-red-950/60'}`}><AlertTriangle size={13} /><span>Standby Pool ({standbySquad.length})</span></button>}
+                        <span className="text-[10px] text-yellow-300 font-mono">Pitch ↔ bench swaps work here.</span>
+                      </div>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-0.5 pt-2 space-y-2">
+                      {squadSubTab !== 'STANDBY' && benchSquad.filter((p) => p.assignedSlot === (squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE')).map((p) => (
+                        <FifaRosterCard key={p.id} player={p} roleLabel={squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE'} assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onSelect={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} compact footer={<>
+                          <button onClick={() => handleToggleBenchReserve(p)} className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[10px] font-bold active:scale-95 transition-all">{p.assignedSlot === 'BENCH' ? 'To Reserves' : 'To Bench'}</button>
+                          {currentDate < RECRUITMENT_CUTOFF_DATE && <button onClick={() => handleMoveToStandby(p)} className="px-2 py-1 bg-red-950/60 hover:bg-red-900/70 text-red-200 border border-red-800/60 rounded text-[10px] font-bold active:scale-95 transition-all">To Standby</button>}
+                        </>} />
+                      ))}
+                      {currentDate < RECRUITMENT_CUTOFF_DATE && squadSubTab === 'STANDBY' && (
+                        <>
+                          {standbySquad.map((p) => (
+                            <FifaRosterCard key={p.id} player={p} roleLabel="STANDBY" assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onSelect={() => openPlayerBio(p)} onBio={() => openPlayerBio(p)} compact footer={<>
+                              <button onClick={() => handlePromoteStandby(p, 'BENCH')} className="px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-200 border border-emerald-800 rounded text-[10px] font-bold active:scale-95 transition-all">To Bench</button>
+                              <button onClick={() => handlePromoteStandby(p, 'RESERVE')} className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[10px] font-bold active:scale-95 transition-all">To Reserves</button>
+                            </>} />
+                          ))}
+                          {standbySquad.length === 0 && <div className="text-[11px] text-slate-400 italic py-4">No players in standby pool.</div>}
+                        </>
+                      )}
                     </div>
                   </div>
-                  <div className={`${panelBg} border rounded-2xl p-4 shadow-xl flex flex-col gap-3`}>
-                    <div className={`flex flex-wrap items-center justify-between gap-2 border-b ${isUSA ? 'border-blue-900' : 'border-emerald-800'} pb-3`}>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('BENCH'); }} className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'BENCH' ? (isUSA ? 'bg-[#d86b72] text-white shadow-md ring-2 ring-red-200' : 'bg-emerald-500 text-black shadow-md ring-2 ring-emerald-300') : (isUSA ? 'bg-black/50 text-red-100 border border-red-900/60 hover:bg-red-950/50' : 'bg-black/50 text-emerald-300 border border-emerald-800 hover:bg-emerald-900/60')}`}><Shield size={14} /><span>Active Bench ({benchSquad.filter((p) => p.assignedSlot === 'BENCH').length}/9)</span></button>
-                        <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('RESERVES'); }} className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'RESERVES' ? (isUSA ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-300' : 'bg-teal-500 text-black shadow-md ring-2 ring-teal-300') : (isUSA ? 'bg-black/50 text-indigo-300 border border-indigo-900/80 hover:bg-indigo-900/60' : 'bg-black/50 text-teal-300 border border-teal-800/80 hover:bg-teal-900/60')}`}><Users size={14} /><span>Reserves ({benchSquad.filter((p) => p.assignedSlot === 'RESERVE').length}/6)</span></button>
-                        {currentDate < RECRUITMENT_CUTOFF_DATE && <button onClick={() => { gameAudio.playCrispClick(); setSquadSubTab('STANDBY'); }} className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${squadSubTab === 'STANDBY' ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400' : 'bg-black/50 text-red-300 border border-red-900/80 hover:bg-red-950/60'}`}><AlertTriangle size={14} /><span>Standby Pool ({standbySquad.length})</span></button>}
-                      </div>
-                      <span className="text-[10px] text-yellow-300 font-mono">Pitch ↔ bench swaps work here.</span>
-                    </div>
-                    {squadSubTab !== 'STANDBY' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                        {benchSquad.filter((p) => p.assignedSlot === (squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE')).map((p) => (
-                          <FifaRosterCard key={p.id} player={p} roleLabel={squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE'} assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onSelect={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} footer={<>
-                            <button onClick={() => handleToggleBenchReserve(p)} className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[9px] font-bold active:scale-95 transition-all">{p.assignedSlot === 'BENCH' ? 'To Reserves' : 'To Bench'}</button>
-                            {currentDate < RECRUITMENT_CUTOFF_DATE && <button onClick={() => handleMoveToStandby(p)} className="px-2 py-1 bg-red-950/60 hover:bg-red-900/70 text-red-200 border border-red-800/60 rounded text-[9px] font-bold active:scale-95 transition-all">To Standby</button>}
-                          </>} />
-                        ))}
-                      </div>
-                    )}
-                    {currentDate < RECRUITMENT_CUTOFF_DATE && squadSubTab === 'STANDBY' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                        {standbySquad.map((p) => (
-                          <FifaRosterCard key={p.id} player={p} roleLabel="STANDBY" assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onSelect={() => openPlayerBio(p)} onBio={() => openPlayerBio(p)} footer={<>
-                            <button onClick={() => handlePromoteStandby(p, 'BENCH')} className="px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-200 border border-emerald-800 rounded text-[9px] font-bold active:scale-95 transition-all">To Bench</button>
-                            <button onClick={() => handlePromoteStandby(p, 'RESERVE')} className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[9px] font-bold active:scale-95 transition-all">To Reserves</button>
-                          </>} />
-                        ))}
-                        {standbySquad.length === 0 && <div className="text-xs text-slate-400 italic py-4">No players in standby pool.</div>}
-                      </div>
-                    )}
-                  </div>
-                </>
+                </div>
               )}
 
               {squadView === 'FORMATION' && (
