@@ -763,20 +763,20 @@ export function PlayerFitnessBar({
   const label = isGreen ? 'Fit & Sharp' : isYellow ? 'Fatigued' : 'Exhausted';
 
   if (variant === 'card') {
+    const barColor = isGreen ? '#1fbf55' : isYellow ? '#f0a500' : '#e53935';
     return (
       <div
-        className={`fitness-indicator fitness-${tier} w-full flex flex-col gap-0.5 ${className}`}
-        data-fitness-tier={tier}
+        className={`w-full ${className}`}
         title={`Stamina: ${fitness}% (${label})`}
         style={inkColor ? {color: inkColor} : undefined}>
-        <div className="w-full flex items-center justify-between text-[8px] font-extrabold leading-none">
-          <span className="opacity-85 flex items-center gap-0.5"><Zap size={7} className="inline" /> Stamina</span>
-          <span className="font-mono font-black">{fitness}%</span>
+        <div className="w-full flex items-center justify-between text-[7px] font-bold leading-none tracking-wide" style={{fontFamily:'"Chakra Petch", "Rajdhani", sans-serif'}}>
+          <span className="opacity-85">STAMINA</span>
+          <span className="font-black">{fitness}%</span>
         </div>
-        <div className="fitness-track w-full h-2 bg-black/35 rounded-[3px] overflow-hidden border border-white/15">
+        <div className="mt-0.5 w-full h-[7px] bg-[#14200f] rounded-[4px] p-[1px] border border-black/20">
           <div
-            className="fitness-fill h-full transition-all duration-300"
-            style={{width: `${Math.max(6, fitness)}%`}}
+            className="h-full rounded-[3px] transition-all duration-300"
+            style={{width: `${Math.max(0, fitness)}%`, background: barColor}}
           />
         </div>
       </div>
@@ -919,7 +919,13 @@ function StarRating({
   );
 }
 
-function PitchChemistryLinks({links}: {links: PitchChemistryLink[]}) {
+function PitchChemistryLinks({
+  links,
+  nodes,
+}: {
+  links: PitchChemistryLink[];
+  nodes: Array<{id: string; x: number; y: number; label: string}>;
+}) {
   return (
     <div className="pointer-events-none absolute inset-0 z-[5]">
       <svg
@@ -931,13 +937,19 @@ function PitchChemistryLinks({links}: {links: PitchChemistryLink[]}) {
           const color = CHEMISTRY_LINK_COLORS[link.color];
           return (
             <g key={link.id}>
-              <line x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} stroke="rgba(0,0,0,0.45)" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} stroke={color} strokeWidth="0.7" strokeLinecap="round" style={{filter: `drop-shadow(0 0 1.5px ${color})`}} />
-              <circle cx={link.x1} cy={link.y1} r="0.9" fill={color} stroke="rgba(0,0,0,0.55)" strokeWidth="0.2" />
-              <circle cx={link.x2} cy={link.y2} r="0.9" fill={color} stroke="rgba(0,0,0,0.55)" strokeWidth="0.2" />
+              <line x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} stroke="#06170c" strokeWidth="1.35" strokeLinecap="round" />
+              <line x1={link.x1} y1={link.y1} x2={link.x2} y2={link.y2} stroke={color} strokeWidth="0.62" strokeLinecap="round" opacity="0.95" />
             </g>
           );
         })}
+        {nodes.map((node) => (
+          <g key={node.id}>
+            <rect x={node.x - 3.4} y={node.y - 1.55} width="6.8" height="3.1" rx="1.55" fill="#06170c" stroke="rgba(255,255,255,0.8)" strokeWidth="0.18" />
+            <text x={node.x} y={node.y + 0.72} textAnchor="middle" fill="#ffffff" fontSize="1.8" fontWeight="700" style={{fontFamily: '"Chakra Petch", "Rajdhani", sans-serif'}}>
+              {node.label}
+            </text>
+          </g>
+        ))}
       </svg>
     </div>
   );
@@ -1005,107 +1017,78 @@ export function FifaPitchCard({
           : isInjured
           ? undefined
           : theme.glow,
-        clipPath: 'polygon(8% 0, 92% 0, 100% 10%, 100% 78%, 85% 92%, 50% 100%, 15% 92%, 0 78%, 0 10%)',
+        clipPath: 'polygon(0 7%, 15% 5%, 30% 0, 70% 0, 85% 5%, 100% 7%, 100% 94%, 50% 100%, 0 94%)',
+        fontFamily: '"Chakra Petch", "Rajdhani", sans-serif',
       }}
-      className={`fifa-card relative w-[92px] sm:w-[106px] md:w-[116px] px-1.5 pt-1.5 pb-2 flex flex-col items-stretch text-left transition-all active:scale-95 overflow-hidden border ${
+      className={`fifa-card relative w-[98px] sm:w-[108px] md:w-[116px] h-[150px] sm:h-[156px] flex flex-col items-stretch text-left transition-all active:scale-95 overflow-visible border-0 ${
         isSelected
-          ? 'scale-105 ring-4 ring-white z-20'
+          ? 'scale-[1.04] ring-4 ring-white z-20'
           : isInjured
           ? 'ring-2 ring-red-500/80'
-          : 'hover:-translate-y-0.5 hover:shadow-2xl'
+          : 'hover:-translate-y-0.5'
       }`}>
-      {/* Metallic sheen: subtle on regular cards, animated holographic on rare cards */}
-      <div
-        className={`pointer-events-none absolute inset-y-0 left-[-50%] w-[200%] ${theme.isRare ? 'fifa-card-sheen' : ''}`}
-        style={{background: theme.sheen, opacity: theme.isRare ? 0.6 : 0.22}}
-      />
+      <div className="absolute inset-0 pointer-events-none" style={{boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)'}} />
 
-      {/* Top Section: OVR + Position (left), Circular Headshot (center), Potential (lower-right) */}
-      <div className="relative z-10 flex items-center justify-between gap-0.5">
-        <div className="flex flex-col items-center leading-none shrink-0 min-w-[24px]">
-          <span className="text-[15px] sm:text-[17px] font-black tracking-tight leading-none">
-            {player.ovr}
-          </span>
-          <span
-            className="text-[8px] font-black uppercase tracking-tight mt-0.5 px-1 py-[1px] rounded"
-            style={{background: theme.badgeBg, color: theme.badgeText}}>
-            {slot}
-          </span>
-          <span className="text-[7px] font-mono font-bold opacity-75 mt-0.5">
-            #{player.jerseyNumber}
-          </span>
+      <div className="relative z-10 px-2 pt-2">
+        <div className="flex items-start justify-between">
+          <div className="leading-none min-w-[28px]">
+            <div className="text-[24px] font-bold leading-none">{player.ovr}</div>
+            <div className="mt-1 inline-flex min-w-[24px] justify-center rounded-[3px] px-1 py-[2px] text-[9px] font-bold" style={{background: 'rgba(0,0,0,0.08)'}}>
+              {slot}
+            </div>
+            <div className="mt-1 text-[9px] font-bold opacity-90">#{player.jerseyNumber}</div>
+          </div>
+
+          <div className="w-[46px] h-[58px] mt-0.5 overflow-hidden shrink-0">
+            <ImageWithFallback
+              player={player}
+              assets={assets}
+              imgClassName="w-full h-full object-cover object-top"
+            />
+          </div>
+
+          <div className="text-right leading-none min-w-[20px] pt-[2px]">
+            <div className="text-[13px] font-bold opacity-70">{player.potential}</div>
+            <div className="text-[7px] font-bold opacity-70">POT</div>
+          </div>
         </div>
 
-        {/* Circular Portrait */}
-        <div
-          className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border shrink-0 shadow-inner"
-          style={{
-            background: theme.circleBg,
-            borderColor: theme.circleBorder,
-          }}>
-          <ImageWithFallback
-            player={player}
-            assets={assets}
-            imgClassName="w-full h-full object-cover object-top scale-110"
+        <div className="mt-1 flex items-center justify-center gap-1 min-w-0">
+          <span className="text-[12px] font-bold uppercase tracking-tight truncate">{lastName}</span>
+          {player.dualNations && (
+            <DualFlagBadges
+              dualNations={player.dualNations}
+              size="sm"
+              isLocked={player.isCapLocked}
+              primaryNation={currentFederation}
+              bare
+            />
+          )}
+        </div>
+
+        <div className="mt-2">
+          <PlayerFitnessBar
+            fitness={player.fitness}
+            injuryWeeks={player.injuryWeeks}
+            injuryName={player.injuryName}
+            variant="card"
+            inkColor={theme.inkColor}
           />
         </div>
 
-        {/* Potential lower-right */}
-        <div className="flex flex-col items-end justify-end self-end pb-0.5 min-w-[16px]">
-          <span
-            className="text-[10px] sm:text-[11px] font-black leading-none"
-            style={{color: theme.mutedInkColor}}
-            title={`Potential: ${player.potential}`}>
-            {player.potential}
-          </span>
+        <div className="mt-1.5 flex items-center justify-center gap-1 flex-wrap min-h-[12px]">
+          {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
+            <span className="text-[7px] font-black text-[#5a3a00] bg-[#ffd36a] border border-[#d8a93a] px-1 rounded-[2px]">24+</span>
+          )}
+          {!player.isCapLocked && (
+            <span className="text-[7px] font-black text-red-200 bg-red-950/90 border border-red-500/70 px-1 rounded-[2px] flex items-center gap-0.5">
+              <Unlock size={7} /> {player.caps || 0}/3
+            </span>
+          )}
+          {outOfPosition && (
+            <span className="text-[7px] font-black text-amber-100 bg-amber-900/90 border border-amber-500/70 px-1 rounded-[2px]">OOP</span>
+          )}
         </div>
-      </div>
-
-      {/* Divider */}
-      <div
-        className="relative z-10 w-full border-t my-1"
-        style={{borderColor: theme.dividerColor}}
-      />
-
-      {/* Name + Flag */}
-      <div className="relative z-10 flex items-center justify-center gap-1 min-w-0">
-        <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-tight truncate">
-          {lastName}
-        </span>
-        {player.dualNations && (
-          <DualFlagBadges
-            dualNations={player.dualNations}
-            size="sm"
-            isLocked={player.isCapLocked}
-            primaryNation={currentFederation}
-            bare
-          />
-        )}
-      </div>
-
-      {/* Fitness Bar */}
-      <div className="relative z-10 mt-1">
-        <PlayerFitnessBar
-          fitness={player.fitness}
-          injuryWeeks={player.injuryWeeks}
-          injuryName={player.injuryName}
-          variant="card"
-          inkColor={theme.inkColor}
-        />
-      </div>
-
-      {/* Player Status Badges */}
-      <div className="relative z-10 flex items-center justify-center gap-1 mt-1 flex-wrap">
-        {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
-          <span className="text-[7px] font-black text-yellow-300 bg-blue-950/95 border border-yellow-400/90 px-1 rounded shadow-sm">
-            24+
-          </span>
-        )}
-        {!player.isCapLocked && (
-          <span className="text-[7px] font-black text-red-200 bg-red-950/95 border border-red-500/80 px-1 rounded flex items-center gap-0.5 animate-pulse">
-            <Unlock size={7} /> {player.caps || 0}/3
-          </span>
-        )}
       </div>
     </button>
   );
@@ -10142,26 +10125,31 @@ export default function App() {
             const cycleBlueprint = (dir:number) => { const idx = blueprintOptions.findIndex(b=>b.id===selectedTactic); setSelectedTactic(blueprintOptions[(idx + dir + blueprintOptions.length) % blueprintOptions.length].id); };
             const setView = (v:'OVERVIEW'|'MANAGEMENT'|'FORMATION'|'KITS') => { gameAudio.playCrispClick(); setSquadView(v); setSelectedSquadPlayerId(null); };
 
-            const Pitch = ({mode}:{mode:'preview'|'manage'|'formation'}) => (
+            const Pitch = ({mode}:{mode:'preview'|'manage'|'formation'}) => {
+              const chemNodes = (FORMATIONS[activeFormation].slots as FormationPosition[]).flatMap((slot) => {
+                const coord = FORMATIONS[activeFormation].coords[slot];
+                if (!coord) return [];
+                return [{id: slot, x: coord.x, y: coord.y, label: getFormationSlotLabel(slot, activeFormation)}];
+              });
+              return (
               <div className={`relative w-full rounded-2xl border-2 ${isUSA ? 'border-blue-500/70' : 'border-emerald-500/70'} overflow-hidden shadow-2xl p-3 sm:p-4 min-h-[470px] flex flex-col justify-between gap-2`} style={{background:'repeating-linear-gradient(180deg, #1b5e20 0px, #1b5e20 44px, #164e1b 44px, #164e1b 88px)'}}>
                 <div className="absolute inset-0 pointer-events-none" style={{background:'radial-gradient(ellipse at center, transparent 45%, rgba(2, 6, 23, 0.55) 100%)'}} />
-                <div className="absolute inset-0 pointer-events-none opacity-35">
+                <div className="absolute inset-0 pointer-events-none opacity-30">
                   <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="3" y="3" width="94" height="94" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <line x1="3" y1="50" x2="97" y2="50" stroke="#ffffff" strokeWidth="0.6" />
-                    <circle cx="50" cy="50" r="10" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <circle cx="50" cy="50" r="0.9" fill="#ffffff" />
-                    <rect x="24" y="3" width="52" height="15" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <rect x="36" y="3" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <rect x="24" y="82" width="52" height="15" fill="none" stroke="#ffffff" strokeWidth="0.6" />
-                    <rect x="36" y="91" width="28" height="6" fill="none" stroke="#ffffff" strokeWidth="0.6" />
+                    <g fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="0.45">
+                      <path d="M3 3H97V97H3Z M3 50H97 M24 3V15H76V3 M24 97V85H76V97" />
+                      <circle cx="50" cy="50" r="9.5" />
+                      <rect x="36" y="3" width="28" height="6" />
+                      <rect x="36" y="91" width="28" height="6" />
+                    </g>
+                    <circle cx="50" cy="50" r="0.8" fill="#fff" fillOpacity="0.45" />
                   </svg>
                 </div>
-                <PitchChemistryLinks links={chemistryLinks} />
+                <PitchChemistryLinks links={chemistryLinks} nodes={chemNodes} />
                 <div className="relative z-10 flex items-start justify-between gap-3 mb-2 px-0.5">
                   <div className="leading-none">
-                    <div className={`text-[20px] sm:text-[28px] font-black tracking-[0.08em] uppercase ${isUSA ? 'text-blue-100' : 'text-emerald-100'}`}>Team Management</div>
-                    <div className={`mt-1 text-[10px] font-black uppercase tracking-[0.22em] ${isUSA ? 'text-blue-300/90' : 'text-emerald-300/90'}`}>{isUSA ? 'USA Olympic U-23' : 'Super Eagles'}</div>
+                    <div className={`text-[20px] sm:text-[28px] font-black tracking-[0.06em] uppercase ${isUSA ? 'text-blue-100' : 'text-[#ff9aa0]'}`} style={{fontFamily:'"Chakra Petch", "Rajdhani", sans-serif'}}>Team Management</div>
+                    <div className={`mt-1 text-[10px] font-black uppercase tracking-[0.22em] ${isUSA ? 'text-blue-300/90' : 'text-emerald-200/90'}`}>{isUSA ? 'USA Olympic U-23' : `Super Eagles, ${activeFormation}`}</div>
                   </div>
                   {mode === 'manage' && selectedSquadPlayerId && <span className="text-[10px] font-black bg-yellow-400 text-black px-2 py-0.5 rounded animate-pulse">Player selected (tap another to swap)</span>}
                 </div>
@@ -10178,12 +10166,12 @@ export default function App() {
                             <div className={`mx-auto w-[56px] h-[52px] flex items-center justify-center text-white font-black text-2xl shadow-lg ${isGK ? 'bg-gradient-to-b from-orange-400 to-orange-600' : (isUSA ? 'bg-gradient-to-b from-blue-500 to-blue-800' : 'bg-gradient-to-b from-red-500 to-red-800')}`} style={{clipPath:'polygon(30% 0, 40% 7%, 60% 7%, 70% 0, 100% 22%, 88% 40%, 78% 32%, 78% 100%, 22% 100%, 22% 32%, 12% 40%, 0 22%)'}}>
                               {p.jerseyNumber}
                             </div>
-                            <div className="mt-[-6px] mx-auto w-full rounded-sm bg-slate-900/85 border border-black/40 shadow-md overflow-hidden">
-                              <div className={`flex items-center justify-between px-1.5 py-0.5 text-[9px] font-black text-white ${isUSA ? 'bg-blue-900/80' : 'bg-emerald-900/80'} border-b border-white/10`}>
-                                <span>{slotLabel}</span>
+                            <div className="mt-[-6px] mx-auto w-full rounded-sm bg-[#0f1a12]/90 border border-black/50 shadow-md overflow-hidden" style={{fontFamily:'"Chakra Petch", "Rajdhani", sans-serif'}}>
+                              <div className="flex items-center justify-between px-1.5 py-0.5 text-[9px] font-bold text-white/90 bg-black/35 border-b border-white/10">
+                                <span className="tracking-wide">{slotLabel}</span>
                                 <span className={`${(p.fitness ?? 100) < 70 ? 'text-red-300' : 'text-emerald-200'}`}>{p.fitness ?? 100}%</span>
                               </div>
-                              <div className="px-1 py-1 text-[10px] font-semibold text-slate-100 truncate">{p.name.split(' ').slice(-1)[0]}</div>
+                              <div className="px-1 py-1 text-[10px] font-bold text-slate-100 truncate tracking-wide">{p.name.split(' ').slice(-1)[0].toUpperCase()}</div>
                             </div>
                           </button>
                         );
@@ -10194,13 +10182,13 @@ export default function App() {
                 ))}
                 <div className="relative z-10 flex items-end justify-between gap-2 mt-1 flex-wrap">
                   <div className={`text-sm font-black ${isUSA ? 'text-blue-100' : 'text-emerald-100'}`}>{activeFormation}</div>
-                  <div className="flex items-center gap-2 text-[9px] font-bold pointer-events-auto">
+                  <div className="flex items-center gap-3 text-[10px] font-bold pointer-events-auto" style={{fontFamily:'"Chakra Petch", "Rajdhani", sans-serif'}}>
                     {(['green', 'yellow', 'red'] as ChemistryLinkColor[]).map((color) => (
                       <span
                         key={color}
                         title={CHEMISTRY_LINK_LABELS[color]}
-                        className="flex items-center gap-1 text-white/90 bg-black/45 rounded px-1.5 py-0.5 border border-white/10">
-                        <span className="inline-block w-2.5 h-[3px] rounded-full" style={{background: CHEMISTRY_LINK_COLORS[color]}} />
+                        className="flex items-center gap-1.5 text-white/90">
+                        <span className="inline-block w-4 h-[3px] rounded-full" style={{background: CHEMISTRY_LINK_COLORS[color]}} />
                         {color === 'green' ? 'Strong' : color === 'yellow' ? 'Developing' : 'No bond'}
                       </span>
                     ))}
@@ -10209,6 +10197,7 @@ export default function App() {
                 </div>
               </div>
             );
+            };
 
             const allRegistered = [...startingSquad, ...benchSquad].sort((a,b)=> (a.jerseyNumber||99)-(b.jerseyNumber||99) || a.name.localeCompare(b.name));
             const selectedKitPlayer = allRegistered.find(p => p.id === (selectedKitPlayerId || '')) || allRegistered[0] || null;
@@ -10250,7 +10239,7 @@ export default function App() {
                 </div>
               </div>
 
-              {squadView !== 'OVERVIEW' && (<button onClick={() => setView('OVERVIEW')} className={`self-start min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-black border ${isUSA ? 'bg-black/40 text-blue-200 border-blue-800 hover:bg-blue-950/60' : 'bg-black/30 text-emerald-200 border-emerald-800 hover:bg-emerald-950/60'}`}>← Back to Squad Preview</button>)}
+              {squadView !== 'OVERVIEW' && (<button onClick={() => setView('OVERVIEW')} className="self-start min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-black border bg-[#5e6268] text-white border-white/20 hover:bg-[#6f747b] shadow-sm">← Back to Squad Preview</button>)}
 
               {squadView === 'OVERVIEW' && (
                 <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)] gap-3 items-stretch">
