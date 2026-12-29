@@ -1034,8 +1034,8 @@ export function FifaPitchCard({
       <div className="absolute inset-0 pointer-events-none" style={{boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)'}} />
 
       <div className={`relative z-10 ${compact ? 'px-2 pt-0.5' : 'px-2 pt-2'}`}>
-        <div className="flex items-start justify-between">
-          <div className={`leading-none ${compact ? 'min-w-[32px]' : 'min-w-[30px]'}`}>
+        <div className={`flex items-start justify-between ${compact ? 'relative' : ''}`}>
+          <div className={`leading-none ${compact ? 'min-w-[32px] pt-[8px]' : 'min-w-[30px]'}`}>
             <div className={`${compact ? 'text-[20px]' : 'text-[26px]'} font-bold leading-none`}>{player.ovr}</div>
             <div className={`inline-flex min-w-[28px] justify-center rounded-[3px] px-1 ${compact ? 'mt-0.5 py-[1px]' : 'mt-1 py-[2px]'} text-[10px] font-bold`} style={{background: 'rgba(0,0,0,0.08)'}}>
               {slot}
@@ -1043,7 +1043,7 @@ export function FifaPitchCard({
             <div className={`${compact ? 'mt-0.5' : 'mt-1'} text-[10px] font-bold opacity-90`}>#{player.jerseyNumber}</div>
           </div>
 
-          <div className={compact ? 'w-[42px] h-[46px] overflow-hidden shrink-0' : 'w-[46px] h-[58px] mt-0.5 overflow-hidden shrink-0'}>
+          <div className={compact ? 'absolute left-[40px] top-0 w-[42px] h-[46px] overflow-hidden shrink-0' : 'w-[46px] h-[58px] mt-0.5 overflow-hidden shrink-0'}>
             <ImageWithFallback
               player={player}
               assets={assets}
@@ -1051,14 +1051,14 @@ export function FifaPitchCard({
             />
           </div>
 
-          <div className={`text-right leading-none min-w-[24px] ${compact ? 'pt-[6px]' : 'pt-[14px]'}`}>
+          <div className={compact ? 'absolute right-0 top-[40px] text-right leading-none min-w-[24px]' : 'text-right leading-none min-w-[24px] pt-[14px]'}>
             <div className={compact ? 'text-[13px] font-bold opacity-65' : 'text-[14px] font-bold opacity-65'}>{player.potential}</div>
             <div className={`${compact ? 'text-[10px]' : 'text-[8px]'} font-bold opacity-65 tracking-wide`}>POT</div>
           </div>
         </div>
 
-        <div className={`${compact ? 'mt-0.5' : 'mt-1'} flex items-center justify-center gap-1 min-w-0`}>
-          <span className={`${compact ? 'text-[11px]' : 'text-[12px]'} font-bold uppercase tracking-tight truncate`}>{lastName}</span>
+        <div className={`${compact ? 'mt-0' : 'mt-1'} flex items-center justify-center gap-1 min-w-0`}>
+          <span className={`${compact ? 'text-[11px] leading-[14px]' : 'text-[12px]'} font-bold uppercase tracking-tight truncate`}>{lastName}</span>
           {player.dualNations && (
             <DualFlagBadges
               dualNations={player.dualNations}
@@ -1070,7 +1070,7 @@ export function FifaPitchCard({
           )}
         </div>
 
-        <div className={compact ? 'mt-0.5' : 'mt-2'}>
+        <div className={compact ? 'mt-0' : 'mt-2'}>
           <PlayerFitnessBar
             fitness={player.fitness}
             injuryWeeks={player.injuryWeeks}
@@ -1081,7 +1081,7 @@ export function FifaPitchCard({
           />
         </div>
 
-        <div className={`${compact ? 'mt-0.5 h-[12px] flex-nowrap overflow-hidden' : 'mt-1.5 flex-wrap'} flex items-center justify-center gap-1 min-h-[12px]`}>
+        <div className={`${compact ? 'mt-0 h-[12px] flex-nowrap overflow-hidden' : 'mt-1.5 flex-wrap'} flex items-center justify-center gap-1 min-h-[12px]`}>
           {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
             <span className={`${compact ? 'text-[10px] leading-tight' : 'text-[7px]'} font-black text-[#5a3a00] bg-[#ffd36a] border border-[#d8a93a] px-1 rounded-[2px]`}>24+</span>
           )}
@@ -10192,10 +10192,9 @@ export default function App() {
                         transformOrigin: 'top left',
                         background: 'repeating-linear-gradient(180deg, #1b5e20 0px, #1b5e20 44px, #164e1b 44px, #164e1b 88px)',
                       }}>
-                      <div className="h-[44px] px-4 pt-1 flex items-start justify-between gap-3">
+                      <div className="h-[44px] px-4 pt-3 flex items-start justify-between gap-3">
                         <div className="leading-none">
-                          <div className={`text-[24px] font-black tracking-[0.06em] uppercase ${isUSA ? 'text-blue-100' : 'text-[#ff9aa0]'}`} style={{fontFamily:'"Chakra Petch", "Rajdhani", sans-serif'}}>Team Management</div>
-                          <div className={`mt-0.5 text-[10px] font-black uppercase tracking-[0.22em] ${isUSA ? 'text-blue-300/90' : 'text-emerald-200/90'}`}>{isUSA ? 'USA Olympic U-23' : 'Super Eagles'}</div>
+                          <div className={`text-[10px] font-black uppercase tracking-[0.22em] ${isUSA ? 'text-blue-300/90' : 'text-emerald-200/90'}`}>{isUSA ? 'USA Olympic U-23' : 'Super Eagles'}</div>
                         </div>
                         {selectedSquadPlayerId && <span className="text-[11px] font-black bg-yellow-400 text-black px-2 py-1 rounded animate-pulse">Player selected (tap another to swap)</span>}
                       </div>
@@ -10347,8 +10346,7 @@ export default function App() {
               {squadView === 'MANAGEMENT' && (
                 <div className="flex items-center justify-between gap-3 min-h-[36px]">
                   <div className="flex items-center gap-3">
-                    <button onClick={() => setView('OVERVIEW')} className="self-start min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-black border bg-[#5e6268] text-white border-white/20 hover:bg-[#6f747b] shadow-sm">← Back to Squad Preview</button>
-                    <span className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-300 hidden sm:inline">Team Management</span>
+                    <button onClick={() => setView('OVERVIEW')} className="self-start min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-black border text-white bg-[var(--glass-dark)] border-[rgba(255,255,255,0.16)] hover:bg-[rgba(20,22,27,0.98)] shadow-sm">← Back to Squad Preview</button>
                   </div>
                   <span className="text-[12px] font-black font-mono text-yellow-300">{startingSquad.length + benchSquad.length}/26 registered</span>
                 </div>
