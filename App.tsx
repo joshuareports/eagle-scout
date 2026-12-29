@@ -31,6 +31,7 @@ import {
   Star,
   Trophy,
   TrendingUp,
+  Dumbbell,
   Unlock,
   Users,
   Volume2,
@@ -3517,6 +3518,13 @@ export default function App() {
   const [showNowPlaying, setShowNowPlaying] = useState(false);
   const nowPlayingTimerRef = useRef<number | null>(null);
   const [squadView, setSquadView] = useState<'OVERVIEW' | 'MANAGEMENT' | 'FORMATION' | 'KITS'>('OVERVIEW');
+  const [isTrainingOpen, setIsTrainingOpen] = useState(false);
+  const [selectedTrainingPlayerId, setSelectedTrainingPlayerId] = useState<string | null>(null);
+  const [trainingHint, setTrainingHint] = useState('Tap one player to select him.');
+  const [weeklyTraining, setWeeklyTraining] = useState<{
+    week: number;
+    sessions: Record<string, {ovr: number; morale: number}>;
+  }>({week: 1, sessions: {}});
   const [kitQuery, setKitQuery] = useState('');
   const [selectedKitPlayerId, setSelectedKitPlayerId] = useState<string | null>(null);
   const [activeFormation, setActiveFormation] = useState<FormationId>('4-3-3');
@@ -4016,6 +4024,7 @@ export default function App() {
         requestStandbyPoolExit(nextTab);
         return;
       }
+      setIsTrainingOpen(false);
       setActiveTab(nextTab);
     },
     [isStandbyPoolOpen, requestStandbyPoolExit],
@@ -5404,6 +5413,7 @@ export default function App() {
     newsFeed,
     emailThreads,
     systemEmails,
+    weeklyTraining,
   });
   liveCampaignRef.current = {
     currentFederation,
@@ -5426,6 +5436,7 @@ export default function App() {
     newsFeed,
     emailThreads,
     systemEmails,
+    weeklyTraining,
   };
 
   const buildCampaignSnapshot = (): CampaignSnapshot => {
@@ -5458,6 +5469,7 @@ export default function App() {
       emailThreads: s.emailThreads.filter((t) => t.federation === s.currentFederation),
       systemEmails: s.systemEmails.filter((e) => e.federation === s.currentFederation),
       chemistryTraining,
+      weeklyTraining: s.weeklyTraining,
     };
   };
 
@@ -5499,6 +5511,7 @@ export default function App() {
     activeFormation,
     selectedTactic,
     managerProfiles,
+    weeklyTraining,
   ]);
 
   // Final autosave before tab close / refresh.
@@ -5552,6 +5565,13 @@ export default function App() {
     setNewsFeed(snap.newsFeed || []);
     setEmailThreads(snap.emailThreads || []);
     setSystemEmails(snap.systemEmails || []);
+    const loadedWeek = snap.currentWeek || 1;
+    setWeeklyTraining({
+      week: loadedWeek,
+      sessions: snap.weeklyTraining?.week === loadedWeek ? snap.weeklyTraining.sessions || {} : {},
+    });
+    setIsTrainingOpen(false);
+    setSelectedTrainingPlayerId(null);
     setSelectedOpponent(
       (fed === 'USA' ? FRIENDLY_OPPONENTS_USA : FRIENDLY_OPPONENTS)[0],
     );
@@ -8875,7 +8895,209 @@ export default function App() {
           } ${activeTab === 'CENTRAL' || activeTab === 'SCOUTING' ? 'no-scrollbar' : ''}`}
           style={{ overscrollBehavior: 'contain' }}>
           {/* TAB 1: CENTRAL */}
-          {activeTab === 'CENTRAL' && (
+          {activeTab === 'CENTRAL' && isTrainingOpen && (() => {
+            const eligiblePlayers = [...startingSquad, ...benchSquad].filter(
+              (p) => (p.injuryWeeks || 0) === 0,
+            );
+            const sessions = weeklyTraining.week === currentWeek ? weeklyTraining.sessions : {};
+            const availablePlayers = eligiblePlayers.filter((p) => !sessions[p.id]);
+            const trainedPlayers = eligiblePlayers.filter((p) => sessions[p.id]);
+            const selectedPlayer = availablePlayers.find((p) => p.id === selectedTrainingPlayerId) || null;
+            const fedTitle = currentFederation === 'USA' ? 'USA' : 'NIGERIA';
+
+            const startTraining = (player: PlayerData) => {
+              if (sessions[player.id]) return;
+              const prevOvr = player.ovr;
+              const prevMorale = player.morale ?? 80;
+              const nextOvr = Math.min(player.potential, prevOvr + 1);
+              const nextMorale = Math.min(100, prevMorale + 6);
+              const apply = (list: PlayerData[]) =>
+                list.map((p) =>
+                  p.id === player.id ? {...p, ovr: nextOvr, morale: nextMorale} : p,
+                );
+              setStartingSquad(apply);
+              setBenchSquad(apply);
+              setWeeklyTraining({
+                week: currentWeek,
+                sessions: {...sessions, [player.id]: {ovr: prevOvr, morale: prevMorale}},
+              });
+              setSelectedTrainingPlayerId(null);
+              setTrainingHint(
+                nextOvr > prevOvr
+                  ? `${player.name}: 1v1 session complete — OVR ${prevOvr} → ${nextOvr}, morale +6.`
+                  : `${player.name}: 1v1 session complete — already at ${player.potential} POT, morale +6.`,
+              );
+              gameAudio.playCrispClick();
+            };
+
+            const recallTraining = (player: PlayerData) => {
+              const prev = sessions[player.id];
+              if (!prev) return;
+              const apply = (list: PlayerData[]) =>
+                list.map((p) =>
+                  p.id === player.id ? {...p, ovr: prev.ovr, morale: prev.morale} : p,
+                );
+              setStartingSquad(apply);
+              setBenchSquad(apply);
+              const nextSessions = {...sessions};
+              delete nextSessions[player.id];
+              setWeeklyTraining({week: currentWeek, sessions: nextSessions});
+              setTrainingHint(`${player.name} recalled from training — 1v1 session undone.`);
+              gameAudio.playCrispClick();
+            };
+
+            const renderPlayerCard = (player: PlayerData) => {
+              const theme = getCardTheme(player.ovr);
+              const isSelected = selectedTrainingPlayerId === player.id;
+              return (
+                <button
+                  key={player.id}
+                  data-testid={`training-card-${player.id}`}
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setSelectedTrainingPlayerId(isSelected ? null : player.id);
+                    setTrainingHint(
+                      isSelected
+                        ? 'Tap one player to select him.'
+                        : `${player.name} selected — tap the card again to deselect.`,
+                    );
+                  }}
+                  className={`fifa-card w-full text-left rounded-[10px] border-2 overflow-hidden transition-all ${isSelected ? '' : 'hover:brightness-105'}`}
+                  style={{
+                    background: theme.background,
+                    borderColor: isSelected ? '#ffffff' : theme.borderColor,
+                    color: theme.inkColor,
+                    boxShadow: isSelected ? '0 0 0 3px #22c55e' : undefined,
+                    fontFamily: '"Chakra Petch", "Rajdhani", sans-serif',
+                  }}>
+                  <div className="grid grid-cols-[40px_56px_1fr] gap-2 items-center px-2.5 py-2">
+                    <div className="text-center font-black text-[22px] leading-[1.1]">
+                      {player.ovr}
+                      <span className="block text-[10px] font-bold bg-black/10 rounded-[3px] leading-tight">
+                        {player.position}
+                      </span>
+                    </div>
+                    <div className="relative w-[56px] h-[56px]">
+                      <div className="w-full h-full rounded-full border-2 border-white/60 bg-black/10 overflow-hidden">
+                        <ImageWithFallback
+                          player={player}
+                          assets={assets}
+                          imgClassName="w-full h-full object-cover object-top"
+                        />
+                      </div>
+                      <b className="absolute right-[-6px] bottom-[-2px] text-[10px] font-black rounded-[8px] px-1.5 bg-[#e9ddb0] border border-black/20">
+                        {player.potential}
+                      </b>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-end gap-1 min-h-[14px]">
+                        {player.dualNations && (
+                          <DualFlagBadges
+                            dualNations={player.dualNations}
+                            size="sm"
+                            isLocked={player.isCapLocked}
+                            primaryNation={currentFederation}
+                            bare
+                          />
+                        )}
+                      </div>
+                      <div className="text-[15px] font-black uppercase leading-tight truncate">
+                        {player.name}
+                      </div>
+                      <div className="text-[10px] font-bold opacity-70 uppercase truncate">
+                        {player.club} · #{player.jerseyNumber} · Age {player.age}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mx-2.5 mb-2 border-t border-black/15 pt-1">
+                    <div className="flex items-center justify-between text-[10px] font-bold">
+                      <span>STAMINA</span>
+                      <span>{player.fitness ?? 100}%</span>
+                    </div>
+                    <div className="mt-0.5 h-[7px] bg-[#14200f] rounded-[4px] p-[1px]">
+                      <div
+                        className="h-full rounded-[3px] bg-[#22c55e]"
+                        style={{width: `${player.fitness ?? 100}%`}}
+                      />
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-between text-[10px] font-bold opacity-75">
+                      <span>MORALE {player.morale ?? 80}%</span>
+                      <span>{sessions[player.id] ? '1V1 DONE' : 'READY FOR 1V1'}</span>
+                    </div>
+                  </div>
+                </button>
+              );
+            };
+
+            return (
+              <div
+                data-testid="training-view"
+                className="max-w-[440px] mx-auto p-4 border shadow-xl"
+                style={{backgroundColor: 'var(--glass-dark)', borderColor: 'rgba(255, 255, 255, 0.16)', fontFamily: '"Rajdhani", sans-serif'}}>
+                <button
+                  data-testid="training-back-btn"
+                  onClick={() => {
+                    gameAudio.playCrispClick();
+                    setIsTrainingOpen(false);
+                  }}
+                  className="w-full min-h-[36px] mb-3 px-3 py-1.5 rounded-lg text-[11px] font-black border text-white"
+                  style={{backgroundColor: 'var(--glass-dark)', borderColor: 'rgba(255, 255, 255, 0.35)'}}>
+                  ← Back to Central
+                </button>
+                <h1 className="text-[18px] font-bold tracking-[0.16em] mb-2" style={{color: '#f07078'}}>
+                  {fedTitle} TRAINING LIST
+                </h1>
+                <div className="flex items-center justify-between py-1.5 border-b border-white/15 text-[14px] font-bold">
+                  <span>Sent to training</span>
+                  <span data-testid="training-count" className="font-mono">{trainedPlayers.length}</span>
+                </div>
+                <button
+                  data-testid="training-send-btn"
+                  disabled={!selectedPlayer}
+                  onClick={() => selectedPlayer && startTraining(selectedPlayer)}
+                  className="w-full my-2.5 px-3 py-2 text-sm font-bold uppercase border rounded-[2px] text-white transition-opacity"
+                  style={{backgroundColor: '#bb2f38', borderColor: '#f07078', opacity: selectedPlayer ? 1 : 0.4}}>
+                  {selectedPlayer ? `Send ${selectedPlayer.name} to training` : 'Send to training'}
+                </button>
+                <p data-testid="training-hint" role="status" className="text-[13px] font-bold mb-2.5" style={{color: 'var(--yellow-pop)'}}>
+                  {trainingHint}
+                </p>
+                <div className="space-y-2">
+                  {availablePlayers.map(renderPlayerCard)}
+                  {availablePlayers.length === 0 && (
+                    <div className="text-[12px] text-slate-300 italic py-2">No fit players available for training.</div>
+                  )}
+                </div>
+                <h2 className="text-[14px] font-bold tracking-[0.12em] mt-4 mb-1" style={{color: '#f07078'}}>
+                  IN TRAINING
+                </h2>
+                <div>
+                  {trainedPlayers.map((player) => (
+                    <div
+                      key={player.id}
+                      className="flex items-center justify-between gap-2 py-1.5 border-b border-white/15 text-[14px] font-bold">
+                      <span className="truncate">{player.name}</span>
+                      <button
+                        data-testid={`training-recall-${player.id}`}
+                        onClick={() => recallTraining(player)}
+                        className="px-2 py-1 text-[12px] font-bold uppercase border rounded-[2px] text-white shrink-0"
+                        style={{backgroundColor: '#bb2f38', borderColor: '#f07078'}}>
+                        Recall
+                      </button>
+                    </div>
+                  ))}
+                  {trainedPlayers.length === 0 && (
+                    <div className="flex items-center justify-between py-1.5 border-b border-white/15 text-[14px] font-bold">
+                      <span>No one yet</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {activeTab === 'CENTRAL' && !isTrainingOpen && (
             <div className="flex flex-col gap-4 py-2">
               <div className="grid grid-cols-1 xl:grid-cols-[1.4fr_0.9fr] gap-3">
                 <section className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/90 border-blue-800/80' : 'bg-emerald-950/85 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl`}>
@@ -9103,44 +9325,34 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Prestige Kit Number Status */}
-                <div className={`${currentFederation === 'USA' ? 'bg-[#0a192f]/80 border-blue-900/80' : 'bg-emerald-950/80 border-emerald-800/80'} border rounded-2xl p-4 shadow-xl flex flex-col justify-between md:col-span-2`}>
-                  <div className={`flex items-center justify-between border-b ${currentFederation === 'USA' ? 'border-blue-900/60' : 'border-emerald-800/60'} pb-2 mb-2`}>
+                {/* Mid-Week 1v1 Training */}
+                <div className="bg-[var(--glass-dark)] border rounded-2xl p-4 shadow-xl flex flex-col justify-between md:col-span-2" style={{borderColor: 'rgba(255, 255, 255, 0.16)'}}>
+                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2 mb-3">
                     <div className="flex items-center gap-2">
-                      <Award size={16} className="text-yellow-400" />
+                      <Dumbbell size={16} className="text-[#f07078]" />
                       <span className="text-xs font-black tracking-wide text-white uppercase">
-                        Prestige Kit Allotment
+                        Mid-Week Training
                       </span>
                     </div>
-                    <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-400' : 'text-emerald-400'} font-mono`}>
-                      Recruitment Leverage (#7, #9, #10, #11)
+                    <span className="text-[10px] font-mono text-yellow-300">
+                      1v1 sessions • OVR & morale
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {prestigeNumbers.map((num) => {
-                      const owner = prestigeOwnerMap[num] || 'Unassigned';
-                      return (
-                        <div
-                          key={num}
-                          className={`bg-black/40 border ${currentFederation === 'USA' ? 'border-blue-800/40' : 'border-emerald-700/40'} rounded-xl p-2 flex flex-col items-center text-center`}>
-                          <div className={`w-7 h-7 rounded-full ${currentFederation === 'USA' ? 'bg-blue-600' : 'bg-emerald-600'} text-white font-black text-xs flex items-center justify-center shadow-md border border-white/40 mb-1`}>
-                            #{num}
-                          </div>
-                          <div className="text-[11px] font-bold text-white truncate w-full">
-                            {owner}
-                          </div>
-                          <div className={`text-[9px] ${currentFederation === 'USA' ? 'text-blue-400/80' : 'text-emerald-400/80'} font-mono`}>
-                            {num === 7
-                              ? 'Winger'
-                              : num === 9
-                              ? 'Striker'
-                              : num === 10
-                              ? 'Playmaker'
-                              : 'Winger'}
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <button
+                    data-testid="training-open-btn"
+                    onClick={() => {
+                      gameAudio.playCrispClick();
+                      setSelectedTrainingPlayerId(null);
+                      setTrainingHint('Tap one player to select him.');
+                      setIsTrainingOpen(true);
+                    }}
+                    className="w-full min-h-[48px] px-4 py-2 text-sm font-black uppercase tracking-[0.14em] text-white border rounded-lg shadow flex items-center justify-center gap-2 active:scale-95 transition-all"
+                    style={{backgroundColor: '#bb2f38', borderColor: '#f07078', fontFamily: '"Rajdhani", sans-serif'}}>
+                    <Dumbbell size={16} />
+                    Training
+                  </button>
+                  <div className="mt-2 text-[10px] font-mono text-slate-300 text-center">
+                    Train fit starters, bench & reserves one at a time.
                   </div>
                 </div>
               </div>

@@ -37,6 +37,10 @@ export interface CampaignSnapshot {
   emailThreads: any[];
   systemEmails: any[];
   chemistryTraining: Record<string, number>;
+  weeklyTraining?: {
+    week: number;
+    sessions: Record<string, {ovr: number; morale: number}>;
+  };
 }
 
 export interface SaveMeta {
