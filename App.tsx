@@ -39,7 +39,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {getConfig} from './constants';
 import {
   applyChemistryTraining,
@@ -73,7 +73,11 @@ import {
   type SaveMeta,
   type SlotId,
 } from './saveSystem';
+import {COUNTRY_FLAG_IMAGE_FILES, renderMiniFlagSvg} from './flagAssets';
+export {COUNTRY_FLAG_IMAGE_FILES, renderMiniFlagSvg};
 import {getCardTheme, getPlayerPhotoUrls} from './playerPortraits';
+const TrainingCamp = lazy(() => import('./training/TrainingCamp'));
+import type {RosterPlayer as TrainingRosterPlayer} from './training/types';
 import BackgroundMusic from './utils/BackgroundMusic';
 import {
   createFixedStepper,
@@ -166,248 +170,6 @@ function getTrackMeta(trackUrl: string): {artist: string; title: string} {
   if (parts.length >= 2) return {artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim()};
   return {artist: 'Soundtrack', title: file || 'Unknown Track'};
 }
-
-const COUNTRY_FLAG_IMAGE_FILES: Record<string, string> = {
-  Morocco: 'morocco.png',
-  Nigeria: 'nigeria.png',
-  England: 'england.png',
-  France: 'france.png',
-  Germany: 'germany.png',
-  Spain: 'spain.png',
-  Italy: 'italy.png',
-  USA: 'usa.png',
-  'Congo DR': 'congo-dr.png',
-};
-
-// Use supplied flag images where available, keeping vector fallbacks for missing flags.
-export const renderMiniFlagSvg = (country: string) => {
-  const normalizedCountry = normalizeCountryName(country);
-  const imageFile = COUNTRY_FLAG_IMAGE_FILES[normalizedCountry];
-  if (imageFile) {
-    return (
-      <img
-        src={`assets/images/flags/${imageFile}`}
-        alt=""
-        className="w-4 h-2.5 object-cover rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden"
-      />
-    );
-  }
-
-  switch (normalizedCountry.toLowerCase()) {
-    case 'england':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="36" fill="#ffffff" />
-          <rect x="25" width="10" height="36" fill="#ce1124" />
-          <rect y="13" width="60" height="10" fill="#ce1124" />
-        </svg>
-      );
-    case 'nigeria':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="20" height="36" fill="#008751" />
-          <rect x="20" width="20" height="36" fill="#ffffff" />
-          <rect x="40" width="20" height="36" fill="#008751" />
-        </svg>
-      );
-    case 'france':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="20" height="36" fill="#002395" />
-          <rect x="20" width="20" height="36" fill="#ffffff" />
-          <rect x="40" width="20" height="36" fill="#ed2939" />
-        </svg>
-      );
-    case 'germany':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="12" fill="#000000" />
-          <rect y="12" width="60" height="12" fill="#dd0000" />
-          <rect y="24" width="60" height="12" fill="#ffce00" />
-        </svg>
-      );
-    case 'spain':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="9" fill="#aa151b" />
-          <rect y="9" width="60" height="18" fill="#f1bf00" />
-          <rect y="27" width="60" height="9" fill="#aa151b" />
-        </svg>
-      );
-    case 'italy':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="20" height="36" fill="#009246" />
-          <rect x="20" width="20" height="36" fill="#ffffff" />
-          <rect x="40" width="20" height="36" fill="#ce2b37" />
-        </svg>
-      );
-    case 'netherlands':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="12" fill="#ae1c28" />
-          <rect y="12" width="60" height="12" fill="#ffffff" />
-          <rect y="24" width="60" height="12" fill="#21468b" />
-        </svg>
-      );
-    case 'usa':
-    case 'united states':
-      return (
-        <svg viewBox="0 0 7410 3900" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden" preserveAspectRatio="none">
-          <rect width="7410" height="3900" fill="#b22234" />
-          <rect y="300" width="7410" height="300" fill="#fff" />
-          <rect y="900" width="7410" height="300" fill="#fff" />
-          <rect y="1500" width="7410" height="300" fill="#fff" />
-          <rect y="2100" width="7410" height="300" fill="#fff" />
-          <rect y="2700" width="7410" height="300" fill="#fff" />
-          <rect y="3300" width="7410" height="300" fill="#fff" />
-          <rect width="2964" height="2100" fill="#3c3b6e" />
-        </svg>
-      );
-    case 'canada':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="15" height="36" fill="#ff0000" />
-          <rect x="15" width="30" height="36" fill="#ffffff" />
-          <rect x="45" width="15" height="36" fill="#ff0000" />
-          <polygon points="30,8 33,16 38,15 35,20 37,25 30,23 23,25 25,20 22,15 27,16" fill="#ff0000" />
-        </svg>
-      );
-    case 'austria':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="12" fill="#ed2939" />
-          <rect y="12" width="60" height="12" fill="#ffffff" />
-          <rect y="24" width="60" height="12" fill="#ed2939" />
-        </svg>
-      );
-    case 'togo':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="7.2" fill="#006a4e" />
-          <rect y="7.2" width="60" height="7.2" fill="#ffce00" />
-          <rect y="14.4" width="60" height="7.2" fill="#006a4e" />
-          <rect y="21.6" width="60" height="7.2" fill="#ffce00" />
-          <rect y="28.8" width="60" height="7.2" fill="#006a4e" />
-          <rect width="24" height="21.6" fill="#d21034" />
-          <polygon points="12,4 14,10 20,10 15,13.5 17,19 12,15.5 7,19 9,13.5 4,10 10,10" fill="#ffffff" />
-        </svg>
-      );
-    case 'japan':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="36" fill="#ffffff" />
-          <circle cx="30" cy="18" r="10" fill="#bc002d" />
-        </svg>
-      );
-    case 'mexico':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="20" height="36" fill="#006847" />
-          <rect x="20" width="20" height="36" fill="#ffffff" />
-          <rect x="40" width="20" height="36" fill="#ce1126" />
-          <circle cx="30" cy="18" r="3.5" fill="#8a6d3b" />
-        </svg>
-      );
-    case 'lithuania':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="12" fill="#fdb913" />
-          <rect y="12" width="60" height="12" fill="#006a44" />
-          <rect y="24" width="60" height="12" fill="#c1272d" />
-        </svg>
-      );
-    case 'belgium':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="20" height="36" fill="#000000" />
-          <rect x="20" width="20" height="36" fill="#ffd90c" />
-          <rect x="40" width="20" height="36" fill="#f31830" />
-        </svg>
-      );
-    case 'colombia':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="18" fill="#fcd116" />
-          <rect y="18" width="60" height="9" fill="#003893" />
-          <rect y="27" width="60" height="9" fill="#ce1126" />
-        </svg>
-      );
-    case 'brazil':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="36" fill="#009739" />
-          <polygon points="30,5 54,18 30,31 6,18" fill="#fedd00" />
-          <circle cx="30" cy="18" r="7" fill="#012169" />
-        </svg>
-      );
-    case 'norway':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="36" fill="#ba0c2f" />
-          <rect x="15" width="10" height="36" fill="#ffffff" />
-          <rect y="13" width="60" height="10" fill="#ffffff" />
-          <rect x="17" width="6" height="36" fill="#00205b" />
-          <rect y="15" width="60" height="6" fill="#00205b" />
-        </svg>
-      );
-    case 'argentina':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="12" fill="#74acdf" />
-          <rect y="12" width="60" height="12" fill="#ffffff" />
-          <rect y="24" width="60" height="12" fill="#74acdf" />
-          <circle cx="30" cy="18" r="4" fill="#f6b40e" />
-        </svg>
-      );
-    case 'croatia':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="12" fill="#ff0000" />
-          <rect y="12" width="60" height="12" fill="#ffffff" />
-          <rect y="24" width="60" height="12" fill="#171796" />
-          <rect x="25" y="10" width="10" height="14" fill="#ff0000" />
-          <rect x="27" y="12" width="6" height="10" fill="#ffffff" />
-        </svg>
-      );
-    case 'iceland':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="36" fill="#02529c" />
-          <rect x="16" width="10" height="36" fill="#ffffff" />
-          <rect y="13" width="60" height="10" fill="#ffffff" />
-          <rect x="18.5" width="5" height="36" fill="#dc1e35" />
-          <rect y="15.5" width="60" height="5" fill="#dc1e35" />
-        </svg>
-      );
-    case 'peru':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="20" height="36" fill="#d91023" />
-          <rect x="20" width="20" height="36" fill="#ffffff" />
-          <rect x="40" width="20" height="36" fill="#d91023" />
-        </svg>
-      );
-    case 'denmark':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="60" height="36" fill="#c60c30" />
-          <rect x="16" width="8" height="36" fill="#ffffff" />
-          <rect y="14" width="60" height="8" fill="#ffffff" />
-        </svg>
-      );
-    case 'portugal':
-      return (
-        <svg viewBox="0 0 60 36" className="w-4 h-2.5 rounded-[2px] shadow-sm shrink-0 border border-white/20 inline-block overflow-hidden">
-          <rect width="24" height="36" fill="#006600" />
-          <rect x="24" width="36" height="36" fill="#ff0000" />
-          <circle cx="24" cy="18" r="5" fill="#ffcc00" />
-        </svg>
-      );
-    default:
-      return null;
-  }
-};
 
 export const COUNTRY_FLAG_CONFIG: Record<
   string,
@@ -3519,11 +3281,9 @@ export default function App() {
   const nowPlayingTimerRef = useRef<number | null>(null);
   const [squadView, setSquadView] = useState<'OVERVIEW' | 'MANAGEMENT' | 'FORMATION' | 'KITS'>('OVERVIEW');
   const [isTrainingOpen, setIsTrainingOpen] = useState(false);
-  const [selectedTrainingPlayerId, setSelectedTrainingPlayerId] = useState<string | null>(null);
-  const [trainingHint, setTrainingHint] = useState('Tap one player to select him.');
   const [weeklyTraining, setWeeklyTraining] = useState<{
     week: number;
-    sessions: Record<string, {ovr: number; morale: number}>;
+    sessions: Record<string, {ovr: number; morale: number; fitness: number; ratingDelta: number}>;
   }>({week: 1, sessions: {}});
   const [kitQuery, setKitQuery] = useState('');
   const [selectedKitPlayerId, setSelectedKitPlayerId] = useState<string | null>(null);
@@ -5566,12 +5326,23 @@ export default function App() {
     setEmailThreads(snap.emailThreads || []);
     setSystemEmails(snap.systemEmails || []);
     const loadedWeek = snap.currentWeek || 1;
+    const loadedSessions =
+      snap.weeklyTraining?.week === loadedWeek ? snap.weeklyTraining.sessions || {} : {};
     setWeeklyTraining({
       week: loadedWeek,
-      sessions: snap.weeklyTraining?.week === loadedWeek ? snap.weeklyTraining.sessions || {} : {},
+      sessions: Object.fromEntries(
+        Object.entries(loadedSessions).map(([id, s]) => [
+          id,
+          {
+            ovr: s.ovr,
+            morale: s.morale,
+            fitness: s.fitness ?? 100,
+            ratingDelta: s.ratingDelta ?? 0,
+          },
+        ]),
+      ),
     });
     setIsTrainingOpen(false);
-    setSelectedTrainingPlayerId(null);
     setSelectedOpponent(
       (fed === 'USA' ? FRIENDLY_OPPONENTS_USA : FRIENDLY_OPPONENTS)[0],
     );
@@ -8681,7 +8452,182 @@ export default function App() {
     return map;
   }, [startingSquad]);
 
+  // =========================================================================
+  // MID-WEEK 1V1 TRAINING CAMP (real squad + 3D drills)
+  // =========================================================================
+  const trainingSessions =
+    weeklyTraining.week === currentWeek ? weeklyTraining.sessions : {};
+  // Fit active squad (starters, bench & reserves; standby pool is not in camp).
+  const trainingAllSquad = useMemo(
+    () => [...startingSquad, ...benchSquad],
+    [startingSquad, benchSquad],
+  );
+  const trainingRoster = useMemo<TrainingRosterPlayer[]>(() => {
+    const fedTeam = currentFederation === 'USA' ? 'usa' : 'nigeria';
+    const fairUsaNames = new Set([
+      'Matt Turner',
+      'Peyton Miller',
+      'Josh Wynder',
+      'Frankie Westfield',
+      'Benjamin Cremaschi',
+      'Rokas Pukstas',
+      'Christian Pulisic',
+      'Cavan Sullivan',
+      'Chris Brady',
+      'Mathis Albert',
+      'Cole Campbell',
+      'Julian Hall',
+      'Caleb Wiley',
+      'Adri Mehmeti',
+      'Harbor Miller',
+      'Luca Bombino',
+      'Cooper Sanchez',
+      'Ervin Torres',
+      'Diego Kochen',
+      'Ricardo Pepi',
+    ]);
+    const mixedNigeriaNames = new Set([
+      'Maduka Okoye',
+      'William Troost-Ekong',
+      'Emmanuel Fernandez',
+    ]);
+    return trainingAllSquad
+      .filter((p) => (p.injuryWeeks || 0) === 0)
+      .map((p) => {
+        const faces = getPlayerPhotoUrls(p.name);
+        const assetImg = p.assetKey ? assets[p.assetKey]?.src : undefined;
+        const photoUrls = [
+          ...faces,
+          ...(p.customImage ? [p.customImage] : []),
+          ...(assetImg ? [assetImg] : []),
+        ];
+        const flags = (p.dualNations || (fedTeam === 'usa' ? 'USA' : 'Nigeria'))
+          .split('/')
+          .map((n) => normalizeCountryName(n))
+          .filter(Boolean);
+        if (flags.length === 0) flags.push(fedTeam === 'usa' ? 'USA' : 'Nigeria');
+        const skinTone =
+          fedTeam === 'usa'
+            ? fairUsaNames.has(p.name)
+              ? '#d9a47f'
+              : '#6b4226'
+            : mixedNigeriaNames.has(p.name)
+              ? '#b07a52'
+              : '#6b4226';
+        return {
+          id: p.id,
+          teamId: fedTeam,
+          name: p.name,
+          position: p.position as TrainingRosterPlayer['position'],
+          club: p.club,
+          jerseyNumber: String(p.jerseyNumber),
+          skinTone,
+          hairColor: '#181414',
+          baseOverall: p.ovr,
+          potential: p.potential,
+          flags,
+          photoUrl: photoUrls[0],
+          photoUrls,
+          morale: p.morale,
+        };
+      });
+  }, [trainingAllSquad, currentFederation, assets]);
+  const trainingOveralls = useMemo(
+    () => Object.fromEntries(trainingAllSquad.map((p) => [p.id, p.ovr])),
+    [trainingAllSquad],
+  );
+  const trainingStamina = useMemo(
+    () => Object.fromEntries(trainingAllSquad.map((p) => [p.id, p.fitness ?? 100])),
+    [trainingAllSquad],
+  );
+  const trainingRatingDeltas = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(trainingSessions).map(([id, s]) => [id, s.ratingDelta ?? 0]),
+      ),
+    [trainingSessions],
+  );
+  const handleTrainingComplete = useCallback(
+    (assessment: {
+      playerId: string;
+      previousOverall: number;
+      newOverall: number;
+      ratingDelta: number;
+      newStamina: number;
+    }) => {
+      const pid = assessment.playerId;
+      const player = trainingAllSquad.find((p) => p.id === pid);
+      if (!player) return;
+      // Keep the original pre-training snapshot if this player already trained this week,
+      // so Recall always restores the start-of-week values.
+      const existing = trainingSessions[pid];
+      const prevMorale = existing ? existing.morale : player.morale;
+      const prevFitness = existing ? existing.fitness ?? player.fitness : player.fitness;
+      const prevOvr = existing ? existing.ovr : assessment.previousOverall;
+      const nextMorale = Math.min(100, player.morale + 6);
+      const apply = (list: PlayerData[]) =>
+        list.map((p) =>
+          p.id === pid
+            ? {
+                ...p,
+                ovr: assessment.newOverall,
+                morale: nextMorale,
+                fitness: assessment.newStamina,
+              }
+            : p,
+        );
+      setStartingSquad(apply);
+      setBenchSquad(apply);
+      setStandbySquad(apply);
+      setWeeklyTraining({
+        week: currentWeek,
+        sessions: {
+          ...trainingSessions,
+          [pid]: {
+            ovr: prevOvr,
+            morale: prevMorale,
+            fitness: prevFitness,
+            ratingDelta: assessment.ratingDelta,
+          },
+        },
+      });
+    },
+    [trainingAllSquad, currentWeek, trainingSessions],
+  );
+  const handleTrainingRecall = useCallback(
+    (playerId: string) => {
+      const snap = trainingSessions[playerId];
+      if (!snap) return;
+      const apply = (list: PlayerData[]) =>
+        list.map((p) =>
+          p.id === playerId
+            ? {
+                ...p,
+                ovr: snap.ovr,
+                morale: snap.morale,
+                fitness: snap.fitness ?? p.fitness,
+              }
+            : p,
+        );
+      setStartingSquad(apply);
+      setBenchSquad(apply);
+      setStandbySquad(apply);
+      const nextSessions = {...trainingSessions};
+      delete nextSessions[playerId];
+      setWeeklyTraining({week: currentWeek, sessions: nextSessions});
+    },
+    [trainingSessions, currentWeek],
+  );
+  const handleTrainingRestSquad = useCallback(() => {
+    const restore = (list: PlayerData[]) =>
+      list.map((p) => ({...p, fitness: 100}));
+    setStartingSquad(restore);
+    setBenchSquad(restore);
+    setStandbySquad(restore);
+  }, []);
+
   return (
+    <>
     <div className="game-shell fixed inset-0 overflow-hidden touch-none flex flex-col items-center justify-between text-white font-sans select-none">
       {/* Custom Gamepad Focus, Rock-Solid Scrollbar & Visual Feedback Styles */}
       <style>{`
@@ -8895,207 +8841,6 @@ export default function App() {
           } ${activeTab === 'CENTRAL' || activeTab === 'SCOUTING' ? 'no-scrollbar' : ''}`}
           style={{ overscrollBehavior: 'contain' }}>
           {/* TAB 1: CENTRAL */}
-          {activeTab === 'CENTRAL' && isTrainingOpen && (() => {
-            const eligiblePlayers = [...startingSquad, ...benchSquad].filter(
-              (p) => (p.injuryWeeks || 0) === 0,
-            );
-            const sessions = weeklyTraining.week === currentWeek ? weeklyTraining.sessions : {};
-            const availablePlayers = eligiblePlayers.filter((p) => !sessions[p.id]);
-            const trainedPlayers = eligiblePlayers.filter((p) => sessions[p.id]);
-            const selectedPlayer = availablePlayers.find((p) => p.id === selectedTrainingPlayerId) || null;
-            const fedTitle = currentFederation === 'USA' ? 'USA' : 'NIGERIA';
-
-            const startTraining = (player: PlayerData) => {
-              if (sessions[player.id]) return;
-              const prevOvr = player.ovr;
-              const prevMorale = player.morale ?? 80;
-              const nextOvr = Math.min(player.potential, prevOvr + 1);
-              const nextMorale = Math.min(100, prevMorale + 6);
-              const apply = (list: PlayerData[]) =>
-                list.map((p) =>
-                  p.id === player.id ? {...p, ovr: nextOvr, morale: nextMorale} : p,
-                );
-              setStartingSquad(apply);
-              setBenchSquad(apply);
-              setWeeklyTraining({
-                week: currentWeek,
-                sessions: {...sessions, [player.id]: {ovr: prevOvr, morale: prevMorale}},
-              });
-              setSelectedTrainingPlayerId(null);
-              setTrainingHint(
-                nextOvr > prevOvr
-                  ? `${player.name}: 1v1 session complete — OVR ${prevOvr} → ${nextOvr}, morale +6.`
-                  : `${player.name}: 1v1 session complete — already at ${player.potential} POT, morale +6.`,
-              );
-              gameAudio.playCrispClick();
-            };
-
-            const recallTraining = (player: PlayerData) => {
-              const prev = sessions[player.id];
-              if (!prev) return;
-              const apply = (list: PlayerData[]) =>
-                list.map((p) =>
-                  p.id === player.id ? {...p, ovr: prev.ovr, morale: prev.morale} : p,
-                );
-              setStartingSquad(apply);
-              setBenchSquad(apply);
-              const nextSessions = {...sessions};
-              delete nextSessions[player.id];
-              setWeeklyTraining({week: currentWeek, sessions: nextSessions});
-              setTrainingHint(`${player.name} recalled from training — 1v1 session undone.`);
-              gameAudio.playCrispClick();
-            };
-
-            const renderPlayerCard = (player: PlayerData) => {
-              const theme = getCardTheme(player.ovr);
-              const isSelected = selectedTrainingPlayerId === player.id;
-              return (
-                <button
-                  key={player.id}
-                  data-testid={`training-card-${player.id}`}
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    gameAudio.playCrispClick();
-                    setSelectedTrainingPlayerId(isSelected ? null : player.id);
-                    setTrainingHint(
-                      isSelected
-                        ? 'Tap one player to select him.'
-                        : `${player.name} selected — tap the card again to deselect.`,
-                    );
-                  }}
-                  className={`fifa-card w-full text-left rounded-[10px] border-2 overflow-hidden transition-all ${isSelected ? '' : 'hover:brightness-105'}`}
-                  style={{
-                    background: theme.background,
-                    borderColor: isSelected ? '#ffffff' : theme.borderColor,
-                    color: theme.inkColor,
-                    boxShadow: isSelected ? '0 0 0 3px #22c55e' : undefined,
-                    fontFamily: '"Chakra Petch", "Rajdhani", sans-serif',
-                  }}>
-                  <div className="grid grid-cols-[40px_56px_1fr] gap-2 items-center px-2.5 py-2">
-                    <div className="text-center font-black text-[22px] leading-[1.1]">
-                      {player.ovr}
-                      <span className="block text-[10px] font-bold bg-black/10 rounded-[3px] leading-tight">
-                        {player.position}
-                      </span>
-                    </div>
-                    <div className="relative w-[56px] h-[56px]">
-                      <div className="w-full h-full rounded-full border-2 border-white/60 bg-black/10 overflow-hidden">
-                        <ImageWithFallback
-                          player={player}
-                          assets={assets}
-                          imgClassName="w-full h-full object-cover object-top"
-                        />
-                      </div>
-                      <b className="absolute right-[-6px] bottom-[-2px] text-[10px] font-black rounded-[8px] px-1.5 bg-[#e9ddb0] border border-black/20">
-                        {player.potential}
-                      </b>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center justify-end gap-1 min-h-[14px]">
-                        {player.dualNations && (
-                          <DualFlagBadges
-                            dualNations={player.dualNations}
-                            size="sm"
-                            isLocked={player.isCapLocked}
-                            primaryNation={currentFederation}
-                            bare
-                          />
-                        )}
-                      </div>
-                      <div className="text-[15px] font-black uppercase leading-tight truncate">
-                        {player.name}
-                      </div>
-                      <div className="text-[10px] font-bold opacity-70 uppercase truncate">
-                        {player.club} · #{player.jerseyNumber} · Age {player.age}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mx-2.5 mb-2 border-t border-black/15 pt-1">
-                    <div className="flex items-center justify-between text-[10px] font-bold">
-                      <span>STAMINA</span>
-                      <span>{player.fitness ?? 100}%</span>
-                    </div>
-                    <div className="mt-0.5 h-[7px] bg-[#14200f] rounded-[4px] p-[1px]">
-                      <div
-                        className="h-full rounded-[3px] bg-[#22c55e]"
-                        style={{width: `${player.fitness ?? 100}%`}}
-                      />
-                    </div>
-                    <div className="mt-0.5 flex items-center justify-between text-[10px] font-bold opacity-75">
-                      <span>MORALE {player.morale ?? 80}%</span>
-                      <span>{sessions[player.id] ? '1V1 DONE' : 'READY FOR 1V1'}</span>
-                    </div>
-                  </div>
-                </button>
-              );
-            };
-
-            return (
-              <div
-                data-testid="training-view"
-                className="max-w-[440px] mx-auto p-4 border shadow-xl"
-                style={{backgroundColor: 'var(--glass-dark)', borderColor: 'rgba(255, 255, 255, 0.16)', fontFamily: '"Rajdhani", sans-serif'}}>
-                <button
-                  data-testid="training-back-btn"
-                  onClick={() => {
-                    gameAudio.playCrispClick();
-                    setIsTrainingOpen(false);
-                  }}
-                  className="w-full min-h-[36px] mb-3 px-3 py-1.5 rounded-lg text-[11px] font-black border text-white"
-                  style={{backgroundColor: 'var(--glass-dark)', borderColor: 'rgba(255, 255, 255, 0.35)'}}>
-                  ← Back to Central
-                </button>
-                <h1 className="text-[18px] font-bold tracking-[0.16em] mb-2" style={{color: '#f07078'}}>
-                  {fedTitle} TRAINING LIST
-                </h1>
-                <div className="flex items-center justify-between py-1.5 border-b border-white/15 text-[14px] font-bold">
-                  <span>Sent to training</span>
-                  <span data-testid="training-count" className="font-mono">{trainedPlayers.length}</span>
-                </div>
-                <button
-                  data-testid="training-send-btn"
-                  disabled={!selectedPlayer}
-                  onClick={() => selectedPlayer && startTraining(selectedPlayer)}
-                  className="w-full my-2.5 px-3 py-2 text-sm font-bold uppercase border rounded-[2px] text-white transition-opacity"
-                  style={{backgroundColor: '#bb2f38', borderColor: '#f07078', opacity: selectedPlayer ? 1 : 0.4}}>
-                  {selectedPlayer ? `Send ${selectedPlayer.name} to training` : 'Send to training'}
-                </button>
-                <p data-testid="training-hint" role="status" className="text-[13px] font-bold mb-2.5" style={{color: 'var(--yellow-pop)'}}>
-                  {trainingHint}
-                </p>
-                <div className="space-y-2">
-                  {availablePlayers.map(renderPlayerCard)}
-                  {availablePlayers.length === 0 && (
-                    <div className="text-[12px] text-slate-300 italic py-2">No fit players available for training.</div>
-                  )}
-                </div>
-                <h2 className="text-[14px] font-bold tracking-[0.12em] mt-4 mb-1" style={{color: '#f07078'}}>
-                  IN TRAINING
-                </h2>
-                <div>
-                  {trainedPlayers.map((player) => (
-                    <div
-                      key={player.id}
-                      className="flex items-center justify-between gap-2 py-1.5 border-b border-white/15 text-[14px] font-bold">
-                      <span className="truncate">{player.name}</span>
-                      <button
-                        data-testid={`training-recall-${player.id}`}
-                        onClick={() => recallTraining(player)}
-                        className="px-2 py-1 text-[12px] font-bold uppercase border rounded-[2px] text-white shrink-0"
-                        style={{backgroundColor: '#bb2f38', borderColor: '#f07078'}}>
-                        Recall
-                      </button>
-                    </div>
-                  ))}
-                  {trainedPlayers.length === 0 && (
-                    <div className="flex items-center justify-between py-1.5 border-b border-white/15 text-[14px] font-bold">
-                      <span>No one yet</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
 
           {activeTab === 'CENTRAL' && !isTrainingOpen && (
             <div className="flex flex-col gap-4 py-2">
@@ -9342,8 +9087,6 @@ export default function App() {
                     data-testid="training-open-btn"
                     onClick={() => {
                       gameAudio.playCrispClick();
-                      setSelectedTrainingPlayerId(null);
-                      setTrainingHint('Tap one player to select him.');
                       setIsTrainingOpen(true);
                     }}
                     className="w-full min-h-[48px] px-4 py-2 text-sm font-black uppercase tracking-[0.14em] text-white border rounded-lg shadow flex items-center justify-center gap-2 active:scale-95 transition-all"
@@ -14184,5 +13927,24 @@ export default function App() {
         </aside>
       )}
     </div>
+    {isTrainingOpen && trainingRoster.length > 0 && (
+      <Suspense fallback={<div className="fixed inset-0 z-50 bg-[#14351f] flex items-center justify-center text-white font-black tracking-widest">LOADING TRAINING CAMP...</div>}>
+      <TrainingCamp
+        teamId={currentFederation === 'USA' ? 'usa' : 'nigeria'}
+        roster={trainingRoster}
+        playerOveralls={trainingOveralls}
+        playerStamina={trainingStamina}
+        playerRatingDeltas={trainingRatingDeltas}
+        sentIds={Object.keys(trainingSessions).filter((id) =>
+          trainingRoster.some((p) => p.id === id),
+        )}
+        onCompleteSession={handleTrainingComplete}
+        onRecall={handleTrainingRecall}
+        onRestSquad={handleTrainingRestSquad}
+        onClose={() => setIsTrainingOpen(false)}
+      />
+      </Suspense>
+    )}
+    </>
   );
 }

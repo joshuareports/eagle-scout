@@ -39,7 +39,7 @@ export interface CampaignSnapshot {
   chemistryTraining: Record<string, number>;
   weeklyTraining?: {
     week: number;
-    sessions: Record<string, {ovr: number; morale: number}>;
+    sessions: Record<string, {ovr: number; morale: number; fitness?: number; ratingDelta?: number}>;
   };
 }
 
