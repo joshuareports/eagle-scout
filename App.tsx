@@ -728,6 +728,7 @@ export function FifaPitchCard({
   slot,
   assets,
   currentFederation,
+  currentDate,
   isSelected,
   onClick,
   onBio,
@@ -739,7 +740,7 @@ export function FifaPitchCard({
     position: string;
     ovr: number;
     potential: number;
-    age: number;
+    dob: string;
     jerseyNumber: number;
     dualNations?: string;
     isCapLocked?: boolean;
@@ -754,6 +755,7 @@ export function FifaPitchCard({
   slot: string;
   assets: Record<string, HTMLImageElement | null>;
   currentFederation: 'Nigeria' | 'USA';
+  currentDate: string;
   isSelected: boolean;
   onClick: () => void;
   onBio?: () => void;
@@ -761,6 +763,7 @@ export function FifaPitchCard({
 }) {
   const theme = getCardTheme(player.ovr);
   const isInjured = Boolean(player.injuryWeeks && player.injuryWeeks > 0);
+  const age = ageOn(player.dob, currentDate);
   const lastName = player.name.split(' ').slice(-1)[0];
 
   const actualSlot = (player as any).assignedSlot as any;
@@ -845,7 +848,7 @@ export function FifaPitchCard({
         </div>
 
         <div className={`${compact ? 'mt-0 h-[12px] flex-nowrap overflow-hidden' : 'mt-1.5 flex-wrap'} flex items-center justify-center gap-1 min-h-[12px]`}>
-          {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
+          {currentFederation === 'USA' && (player.isOverage || age > 23) && (
             <span className={`${compact ? 'text-[10px] leading-tight' : 'text-[7px]'} font-black text-[#5a3a00] bg-[#ffd36a] border border-[#d8a93a] px-1 rounded-[2px]`}>24+</span>
           )}
           {!player.isCapLocked && (
@@ -870,6 +873,7 @@ export function FifaRosterCard({
   roleLabel,
   assets,
   currentFederation,
+  currentDate,
   isSelected,
   onSelect,
   onBio,
@@ -883,7 +887,7 @@ export function FifaRosterCard({
     position: string;
     ovr: number;
     potential: number;
-    age: number;
+    dob: string;
     jerseyNumber: number;
     club: string;
     dualNations?: string;
@@ -898,6 +902,7 @@ export function FifaRosterCard({
   roleLabel: string;
   assets: Record<string, HTMLImageElement | null>;
   currentFederation: 'Nigeria' | 'USA';
+  currentDate: string;
   isSelected: boolean;
   onSelect: () => void;
   onBio?: () => void;
@@ -908,6 +913,7 @@ export function FifaRosterCard({
   const theme = getCardTheme(player.ovr);
   const isInjured = Boolean(player.injuryWeeks && player.injuryWeeks > 0);
   const isGK = player.position === 'GK';
+  const age = ageOn(player.dob, currentDate);
 
   return (
     <div
@@ -1006,7 +1012,7 @@ export function FifaRosterCard({
               {player.name}
             </div>
             <div className="text-[10px] font-semibold opacity-80 truncate">
-              {player.club} • Age {player.age}
+              {player.club} • Age {age}
             </div>
           </div>
         </div>
@@ -1029,7 +1035,7 @@ export function FifaRosterCard({
 
         {/* Player Status Badges */}
         <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-          {currentFederation === 'USA' && (player.isOverage || player.age > 23) && (
+          {currentFederation === 'USA' && (player.isOverage || age > 23) && (
             <span className={`${compact ? 'text-[10px]' : 'text-[8px]'} font-black bg-blue-950 text-yellow-300 border border-yellow-400/90 px-1.5 py-0.5 rounded shadow-sm`}>
               OVERAGE [24+]
             </span>
@@ -1336,7 +1342,7 @@ export interface PlayerData {
   assignedSlot?: FormationPosition | 'BENCH' | 'RESERVE' | 'STANDBY';
   ovr: number;
   potential: number;
-  age: number;
+  dob: string;
   jerseyNumber: number;
   dualNations: string;
   allConnectedCountries?: string[];
@@ -1585,7 +1591,7 @@ export interface Prospect {
   position: 'GK' | 'LB' | 'CB' | 'RB' | 'CDM' | 'CM' | 'LW' | 'ST' | 'RW';
   alternatePositions?: string[];
   preferredSlot: FormationPosition;
-  age: number;
+  dob: string;
   ovr: number;
   potential: number;
   dualNations: string;
@@ -1714,6 +1720,19 @@ const SEASON_START_DATE = '2026-06-01';
 const RECRUITMENT_CUTOFF_DATE = '2026-07-01';
 const FIXTURE_DAY_OFFSETS = [0, 3, 7, 10, 14, 17, 21, 24];
 
+function ageOn(dob: string, today: string): number {
+  const [birthYear, birthMonth, birthDay] = (dob || '').split('-').map(Number);
+  const [year, month, day] = (today || '').split('-').map(Number);
+  if (!birthYear || !birthMonth || !birthDay || !year || !month || !day) {
+    return 0;
+  }
+  let age = year - birthYear;
+  if (month < birthMonth || (month === birthMonth && day < birthDay)) {
+    age -= 1;
+  }
+  return Math.max(0, age);
+}
+
 function getDateOrdinal(dateKey: string): number {
   const [year, month, day] = dateKey.split('-').map(Number);
   return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
@@ -1814,50 +1833,50 @@ export interface OfficeDilemma {
 
 // Initial Starting XI (4-3-3 System) with Updated Ratings & Potentials
 const INITIAL_STARTING_XI: PlayerData[] = [
-  {id: 'p_gk', name: 'Stanley Nwabali', position: 'GK', assignedSlot: 'GK', ovr: 69, potential: 74, age: 27, jerseyNumber: 1, dualNations: 'Nigeria', club: 'Chippa United', morale: 85, caps: 15, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_lb', name: 'Zaidu Sanusi', position: 'LB', assignedSlot: 'LB', ovr: 70, potential: 73, age: 26, jerseyNumber: 3, dualNations: 'Nigeria', club: 'Porto', morale: 80, caps: 22, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_cb1', name: 'Calvin Bassey', position: 'CB', assignedSlot: 'CB1', ovr: 79, potential: 84, age: 24, jerseyNumber: 21, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fulham', morale: 90, caps: 25, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_cb2', name: 'Emmanuel Fernandez', position: 'CB', assignedSlot: 'CB2', ovr: 76, potential: 79, age: 23, jerseyNumber: 5, dualNations: 'Nigeria', club: 'Rangers', morale: 82, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_rb', name: 'Ola Aina', position: 'RB', assignedSlot: 'RB', ovr: 81, potential: 81, age: 27, jerseyNumber: 2, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Nottingham Forest', morale: 88, caps: 40, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_cdm', name: 'Wilfred Ndidi', position: 'CDM', assignedSlot: 'CDM', ovr: 77, potential: 77, age: 27, jerseyNumber: 4, dualNations: 'Nigeria', club: 'Beşiktaş', morale: 85, caps: 58, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_cm1', name: 'Alex Iwobi', position: 'CM', assignedSlot: 'CM1', ovr: 80, potential: 80, age: 28, jerseyNumber: 10, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fulham', morale: 89, caps: 80, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_cm2', name: 'Frank Onyeka', position: 'CM', assignedSlot: 'CM2', ovr: 76, potential: 77, age: 26, jerseyNumber: 8, dualNations: 'Nigeria', club: 'Coventry City', morale: 80, caps: 24, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_lw', name: 'Ademola Lookman', position: 'LW', assignedSlot: 'LW', ovr: 84, potential: 85, age: 26, jerseyNumber: 11, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Atalanta', morale: 92, caps: 26, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_st', name: 'Victor Osimhen', position: 'ST', assignedSlot: 'ST', ovr: 87, potential: 87, age: 25, jerseyNumber: 9, dualNations: 'Nigeria', club: 'Galatasaray', morale: 95, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'p_rw', name: 'Samuel Chukwueze', position: 'RW', assignedSlot: 'RW', ovr: 78, potential: 81, age: 25, jerseyNumber: 7, dualNations: 'Nigeria', club: 'AC Milan', morale: 84, caps: 38, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_gk', name: 'Stanley Nwabali', position: 'GK', assignedSlot: 'GK', ovr: 69, potential: 74, dob: '1996-06-10', jerseyNumber: 1, dualNations: 'Nigeria', club: 'Chippa United', morale: 85, caps: 15, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_lb', name: 'Zaidu Sanusi', position: 'LB', assignedSlot: 'LB', ovr: 70, potential: 73, dob: '1997-06-13', jerseyNumber: 3, dualNations: 'Nigeria', club: 'Porto', morale: 80, caps: 22, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cb1', name: 'Calvin Bassey', position: 'CB', assignedSlot: 'CB1', ovr: 79, potential: 84, dob: '1999-12-31', jerseyNumber: 21, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fulham', morale: 90, caps: 25, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cb2', name: 'Emmanuel Fernandez', position: 'CB', assignedSlot: 'CB2', ovr: 76, potential: 79, dob: '2001-07-17', jerseyNumber: 5, dualNations: 'Nigeria', club: 'Rangers', morale: 82, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_rb', name: 'Ola Aina', position: 'RB', assignedSlot: 'RB', ovr: 81, potential: 81, dob: '1996-10-08', jerseyNumber: 2, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Nottingham Forest', morale: 88, caps: 40, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cdm', name: 'Wilfred Ndidi', position: 'CDM', assignedSlot: 'CDM', ovr: 77, potential: 77, dob: '1996-12-16', jerseyNumber: 4, dualNations: 'Nigeria', club: 'Beşiktaş', morale: 85, caps: 58, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cm1', name: 'Alex Iwobi', position: 'CM', assignedSlot: 'CM1', ovr: 80, potential: 80, dob: '1996-05-03', jerseyNumber: 10, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fulham', morale: 89, caps: 80, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_cm2', name: 'Frank Onyeka', position: 'CM', assignedSlot: 'CM2', ovr: 76, potential: 77, dob: '1998-01-01', jerseyNumber: 8, dualNations: 'Nigeria', club: 'Coventry City', morale: 80, caps: 24, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_lw', name: 'Ademola Lookman', position: 'LW', assignedSlot: 'LW', ovr: 84, potential: 85, dob: '1997-10-20', jerseyNumber: 11, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Atalanta', morale: 92, caps: 26, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_st', name: 'Victor Osimhen', position: 'ST', assignedSlot: 'ST', ovr: 87, potential: 87, dob: '1998-12-29', jerseyNumber: 9, dualNations: 'Nigeria', club: 'Galatasaray', morale: 95, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'p_rw', name: 'Samuel Chukwueze', position: 'RW', assignedSlot: 'RW', ovr: 78, potential: 81, dob: '1999-05-22', jerseyNumber: 7, dualNations: 'Nigeria', club: 'AC Milan', morale: 84, caps: 38, isCapLocked: true, fitness: 100, injuryWeeks: 0},
 ];
 
 // Initial Bench & Reserves (Strict 26-Man Squad: 11 Starters + 9 Bench + 6 Reserves = 26 Total)
 // Includes Mandatory Backup Goalkeeper on the Bench!
 const INITIAL_BENCH_PLAYERS: PlayerData[] = [
   // 9 Bench Substitutes (Active Matchday Bench - Must include at least 1 GK!)
-  {id: 'sb_okoye', name: 'Maduka Okoye', position: 'GK', assignedSlot: 'BENCH', ovr: 76, potential: 81, age: 24, jerseyNumber: 26, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'Germany'], club: 'Udinese', morale: 85, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
-  {id: 'b_akor_adams', name: 'Akor Adams', position: 'ST', assignedSlot: 'BENCH', ovr: 77, potential: 79, age: 26, jerseyNumber: 29, dualNations: 'Nigeria', club: 'Venezia FC', morale: 82, caps: 3, isCapLocked: true, isRecruit: false, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
-  {id: 'b_fredrick', name: 'Benjamin Fredrick', position: 'CB', assignedSlot: 'BENCH', ovr: 73, potential: 84, age: 21, jerseyNumber: 27, dualNations: 'Nigeria', club: 'Brentford', morale: 80, caps: 5, isCapLocked: true, isRecruit: false, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
-  {id: 'b_orban', name: 'Bright Orban', position: 'ST', assignedSlot: 'BENCH', ovr: 76, potential: 82, age: 22, jerseyNumber: 28, dualNations: 'Togo / Nigeria', club: 'Hoffenheim', morale: 78, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'Togo', fitness: 100, injuryWeeks: 0},
-  {id: 'b1', name: 'Terem Moffi', position: 'ST', assignedSlot: 'BENCH', ovr: 78, potential: 81, age: 25, jerseyNumber: 19, dualNations: 'Nigeria', club: 'Nice', morale: 72, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b2', name: 'Moses Simon', position: 'LW', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 28, jerseyNumber: 15, dualNations: 'Nigeria', club: 'Nantes', morale: 75, caps: 72, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b4', name: 'Joe Aribo', position: 'CM', assignedSlot: 'BENCH', ovr: 75, potential: 77, age: 27, jerseyNumber: 18, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Southampton', morale: 74, caps: 34, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b5', name: 'Raphael Onyedika', position: 'CDM', assignedSlot: 'BENCH', ovr: 78, potential: 84, age: 23, jerseyNumber: 16, dualNations: 'Nigeria', club: 'Club Brugge', morale: 82, caps: 9, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b6', name: 'Bright Osayi-Samuel', position: 'RB', assignedSlot: 'BENCH', ovr: 77, potential: 77, age: 26, jerseyNumber: 12, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fenerbahçe', morale: 79, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b_arthur_okonkwo', name: 'Arthur Okonkwo', position: 'GK', assignedSlot: 'BENCH', ovr: 70, potential: 76, age: 24, jerseyNumber: 35, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Wrexham', morale: 82, caps: 3, isCapLocked: true, isRecruit: false, birthCountry: 'England', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_arthur_okonkwo'},
+  {id: 'sb_okoye', name: 'Maduka Okoye', position: 'GK', assignedSlot: 'BENCH', ovr: 76, potential: 81, dob: '1999-08-28', jerseyNumber: 26, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'Germany'], club: 'Udinese', morale: 85, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'b_akor_adams', name: 'Akor Adams', position: 'ST', assignedSlot: 'BENCH', ovr: 77, potential: 79, dob: '2000-01-29', jerseyNumber: 29, dualNations: 'Nigeria', club: 'Venezia FC', morale: 82, caps: 3, isCapLocked: true, isRecruit: false, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
+  {id: 'b_fredrick', name: 'Benjamin Fredrick', position: 'CB', assignedSlot: 'BENCH', ovr: 73, potential: 84, dob: '2005-05-28', jerseyNumber: 27, dualNations: 'Nigeria', club: 'Brentford', morale: 80, caps: 5, isCapLocked: true, isRecruit: false, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
+  {id: 'b_orban', name: 'Bright Orban', position: 'ST', assignedSlot: 'BENCH', ovr: 76, potential: 82, dob: '2002-07-17', jerseyNumber: 28, dualNations: 'Togo / Nigeria', club: 'Hoffenheim', morale: 78, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'Togo', fitness: 100, injuryWeeks: 0},
+  {id: 'b1', name: 'Terem Moffi', position: 'ST', assignedSlot: 'BENCH', ovr: 78, potential: 81, dob: '1999-05-25', jerseyNumber: 19, dualNations: 'Nigeria', club: 'Nice', morale: 72, caps: 16, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b2', name: 'Moses Simon', position: 'LW', assignedSlot: 'BENCH', ovr: 77, potential: 77, dob: '1995-07-12', jerseyNumber: 15, dualNations: 'Nigeria', club: 'Nantes', morale: 75, caps: 72, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b4', name: 'Joe Aribo', position: 'CM', assignedSlot: 'BENCH', ovr: 75, potential: 77, dob: '1996-07-21', jerseyNumber: 18, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Southampton', morale: 74, caps: 34, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b5', name: 'Raphael Onyedika', position: 'CDM', assignedSlot: 'BENCH', ovr: 78, potential: 84, dob: '2001-04-19', jerseyNumber: 16, dualNations: 'Nigeria', club: 'Club Brugge', morale: 82, caps: 9, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b6', name: 'Bright Osayi-Samuel', position: 'RB', assignedSlot: 'BENCH', ovr: 77, potential: 77, dob: '1997-12-31', jerseyNumber: 12, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Fenerbahçe', morale: 79, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b_arthur_okonkwo', name: 'Arthur Okonkwo', position: 'GK', assignedSlot: 'BENCH', ovr: 70, potential: 76, dob: '2001-09-09', jerseyNumber: 35, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Wrexham', morale: 82, caps: 3, isCapLocked: true, isRecruit: false, birthCountry: 'England', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_arthur_okonkwo'},
   // 6 Tournament Reserves (Completes 26-Man Squad)
-  {id: 'sb_uzoho', name: 'Francis Uzoho', position: 'GK', assignedSlot: 'RESERVE', ovr: 72, potential: 75, age: 25, jerseyNumber: 23, dualNations: 'Nigeria', club: 'Omonia', morale: 74, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
-  {id: 'b7', name: 'Semi Ajayi', position: 'CB', assignedSlot: 'RESERVE', ovr: 74, potential: 77, age: 30, jerseyNumber: 6, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'West Brom', morale: 81, caps: 39, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'b8', name: 'Bruno Onyemaechi', position: 'LB', assignedSlot: 'RESERVE', ovr: 75, potential: 77, age: 25, jerseyNumber: 13, dualNations: 'Nigeria', club: 'Boavista', morale: 76, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'r1', name: 'Chidozie Awaziem', position: 'CB', assignedSlot: 'RESERVE', ovr: 73, potential: 75, age: 27, jerseyNumber: 20, dualNations: 'Nigeria', club: 'Cincinnati', morale: 75, caps: 32, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'r2', name: 'Alhassan Yusuf', position: 'CM', assignedSlot: 'RESERVE', ovr: 73, potential: 79, age: 23, jerseyNumber: 24, dualNations: 'Nigeria', club: 'New England', morale: 77, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'r3', name: 'Nathan Tella', position: 'RW', assignedSlot: 'RESERVE', ovr: 78, potential: 82, age: 25, jerseyNumber: 17, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Leverkusen', morale: 80, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0},
-  {id: 'r_akpe_victory', name: 'Victory Akpe', position: 'CB', assignedSlot: 'RESERVE', ovr: 69, potential: 81, age: 20, jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Basel', morale: 76, caps: 0, isCapLocked: false, fitness: 100, injuryWeeks: 0, assetKey: 'avatar_akpe_victory'},
-  {id: 'r_femi_azeez', name: 'Femi Azeez', position: 'RW', alternatePositions: ['LW'], assignedSlot: 'RESERVE', ovr: 75, potential: 80, age: 25, jerseyNumber: 25, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Brighton & Hove Albion', morale: 82, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_femi_azeez'},
+  {id: 'sb_uzoho', name: 'Francis Uzoho', position: 'GK', assignedSlot: 'RESERVE', ovr: 72, potential: 75, dob: '1998-10-28', jerseyNumber: 23, dualNations: 'Nigeria', club: 'Omonia', morale: 74, caps: 35, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'b7', name: 'Semi Ajayi', position: 'CB', assignedSlot: 'RESERVE', ovr: 74, potential: 77, dob: '1993-11-09', jerseyNumber: 6, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'West Brom', morale: 81, caps: 39, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'b8', name: 'Bruno Onyemaechi', position: 'LB', assignedSlot: 'RESERVE', ovr: 75, potential: 77, dob: '1999-04-03', jerseyNumber: 13, dualNations: 'Nigeria', club: 'Boavista', morale: 76, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'r1', name: 'Chidozie Awaziem', position: 'CB', assignedSlot: 'RESERVE', ovr: 73, potential: 75, dob: '1997-01-01', jerseyNumber: 20, dualNations: 'Nigeria', club: 'Cincinnati', morale: 75, caps: 32, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'r2', name: 'Alhassan Yusuf', position: 'CM', assignedSlot: 'RESERVE', ovr: 73, potential: 79, dob: '2000-07-20', jerseyNumber: 24, dualNations: 'Nigeria', club: 'New England', morale: 77, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'r3', name: 'Nathan Tella', position: 'RW', assignedSlot: 'RESERVE', ovr: 78, potential: 82, dob: '1999-07-05', jerseyNumber: 17, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Leverkusen', morale: 80, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0},
+  {id: 'r_akpe_victory', name: 'Victory Akpe', position: 'CB', assignedSlot: 'RESERVE', ovr: 69, potential: 81, dob: '2006-07-19', jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Basel', morale: 76, caps: 0, isCapLocked: false, fitness: 100, injuryWeeks: 0, assetKey: 'avatar_akpe_victory'},
+  {id: 'r_femi_azeez', name: 'Femi Azeez', position: 'RW', alternatePositions: ['LW'], assignedSlot: 'RESERVE', ovr: 75, potential: 80, dob: '2001-06-05', jerseyNumber: 25, dualNations: 'England / Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Brighton & Hove Albion', morale: 82, caps: 1, isCapLocked: false, isRecruit: true, birthCountry: 'England', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_femi_azeez'},
 ];
 
 // Standby / Unregistered Pool (Stored separately away from active 26 squad)
 const INITIAL_STANDBY_PLAYERS: PlayerData[] = [
-  {id: 'b3', name: 'Kelechi Iheanacho', position: 'ST', assignedSlot: 'STANDBY', ovr: 74, potential: 76, age: 27, jerseyNumber: 14, dualNations: 'Nigeria', club: 'Sevilla', morale: 68, caps: 55, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
-  {id: 'r4', name: 'Umar Sadiq', position: 'ST', assignedSlot: 'STANDBY', ovr: 75, potential: 77, age: 27, jerseyNumber: 22, dualNations: 'Nigeria', club: 'Real Sociedad', morale: 70, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
-  {id: 'sb_abubakar', name: 'Umar Abubakar', position: 'ST', assignedSlot: 'STANDBY', ovr: 70, potential: 80, age: 20, jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Famalicão', morale: 88, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
-  {id: 'sb_zadok', name: 'Zadok Yohanna', position: 'RW', assignedSlot: 'STANDBY', ovr: 70, potential: 84, age: 19, jerseyNumber: 31, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Brighton & Hove Albion', morale: 90, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'b3', name: 'Kelechi Iheanacho', position: 'ST', assignedSlot: 'STANDBY', ovr: 74, potential: 76, dob: '1996-10-03', jerseyNumber: 14, dualNations: 'Nigeria', club: 'Sevilla', morale: 68, caps: 55, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'r4', name: 'Umar Sadiq', position: 'ST', assignedSlot: 'STANDBY', ovr: 75, potential: 77, dob: '1997-02-02', jerseyNumber: 22, dualNations: 'Nigeria', club: 'Real Sociedad', morale: 70, caps: 11, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'sb_abubakar', name: 'Umar Abubakar', position: 'ST', assignedSlot: 'STANDBY', ovr: 70, potential: 80, dob: '2006-02-15', jerseyNumber: 30, dualNations: 'Nigeria', club: 'FC Famalicão', morale: 88, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
+  {id: 'sb_zadok', name: 'Zadok Yohanna', position: 'RW', assignedSlot: 'STANDBY', ovr: 70, potential: 84, dob: '2007-06-29', jerseyNumber: 31, dualNations: 'Nigeria', allConnectedCountries: ['Nigeria', 'England'], club: 'Brighton & Hove Albion', morale: 90, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0, birthCountry: 'Nigeria'},
 ];
 
 // Dual-National Prospects Database:
@@ -1874,7 +1893,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Noah Atubolu',
     position: 'GK',
     preferredSlot: 'GK',
-    age: 23,
+    dob: '2002-05-25',
     ovr: 81,
     potential: 89,
     dualNations: 'Germany / Nigeria',
@@ -1896,7 +1915,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Ethan Nwaneri',
     position: 'RW',
     preferredSlot: 'RW',
-    age: 19,
+    dob: '2007-03-21',
     ovr: 80,
     potential: 86,
     dualNations: 'England / Nigeria',
@@ -1918,7 +1937,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Tyrique George',
     position: 'RW',
     preferredSlot: 'RW',
-    age: 19,
+    dob: '2006-02-04',
     ovr: 79,
     potential: 85,
     dualNations: 'England / Nigeria',
@@ -1940,7 +1959,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Nnamdi Collins',
     position: 'CB',
     preferredSlot: 'CB1',
-    age: 22,
+    dob: '2004-01-10',
     ovr: 79,
     potential: 85,
     dualNations: 'Germany / Nigeria',
@@ -1962,7 +1981,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Alessandro Marcandalli',
     position: 'CB',
     preferredSlot: 'CB1',
-    age: 23,
+    dob: '2002-10-25',
     ovr: 72,
     potential: 79,
     dualNations: 'Italy / Nigeria',
@@ -1984,7 +2003,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Tosin Adarabioyo',
     position: 'CB',
     preferredSlot: 'CB2',
-    age: 29,
+    dob: '1997-09-24',
     ovr: 78,
     potential: 81,
     dualNations: 'England / Nigeria',
@@ -2006,7 +2025,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Tim Iroegbunam',
     position: 'CDM',
     preferredSlot: 'CDM',
-    age: 23,
+    dob: '2003-06-30',
     ovr: 78,
     potential: 84,
     dualNations: 'England / Nigeria',
@@ -2028,7 +2047,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Samu Aghehowa',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 22,
+    dob: '2004-05-05',
     ovr: 77,
     potential: 87,
     dualNations: 'Spain / Nigeria',
@@ -2050,7 +2069,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Honest Ahanor',
     position: 'CB',
     preferredSlot: 'CB2',
-    age: 18,
+    dob: '2008-02-23',
     ovr: 77,
     potential: 87,
     dualNations: 'Italy / Nigeria',
@@ -2072,7 +2091,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Destiny Udogie',
     position: 'LB',
     preferredSlot: 'LB',
-    age: 22,
+    dob: '2002-11-28',
     ovr: 77,
     potential: 88,
     dualNations: 'Italy / Nigeria',
@@ -2094,7 +2113,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Carney Chukwuemeka',
     position: 'CM',
     preferredSlot: 'CM2',
-    age: 21,
+    dob: '2003-10-20',
     ovr: 77,
     potential: 83,
     dualNations: 'England / Austria / Nigeria',
@@ -2116,7 +2135,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Lesley Ugochukwu',
     position: 'CDM',
     preferredSlot: 'CDM',
-    age: 22,
+    dob: '2004-03-26',
     ovr: 76,
     potential: 84,
     dualNations: 'France / Nigeria',
@@ -2138,7 +2157,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Michael Kayode',
     position: 'RB',
     preferredSlot: 'RB',
-    age: 20,
+    dob: '2004-07-10',
     ovr: 76,
     potential: 84,
     dualNations: 'Italy / Nigeria',
@@ -2160,7 +2179,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Jeff Ekhator',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 19,
+    dob: '2006-11-11',
     ovr: 76,
     potential: 83,
     dualNations: 'Italy / Nigeria',
@@ -2182,7 +2201,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Francis Onyeka',
     position: 'CM',
     preferredSlot: 'CM1',
-    age: 19,
+    dob: '2007-04-29',
     ovr: 75,
     potential: 83,
     dualNations: 'Germany / Nigeria',
@@ -2204,7 +2223,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'George Ilenikhena',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 19,
+    dob: '2006-08-16',
     ovr: 74,
     potential: 85,
     dualNations: 'France / Nigeria',
@@ -2226,7 +2245,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Prosper Peter',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 19,
+    dob: '2007-08-09',
     ovr: 70,
     potential: 87,
     dualNations: 'France / Nigeria',
@@ -2248,7 +2267,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Wisdom Mike',
     position: 'LW',
     preferredSlot: 'LW',
-    age: 19,
+    dob: '2008-09-24',
     ovr: 69,
     potential: 86,
     dualNations: 'Germany / Nigeria',
@@ -2270,7 +2289,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'David Otorbi',
     position: 'LW',
     preferredSlot: 'LW',
-    age: 19,
+    dob: '2007-10-16',
     ovr: 68,
     potential: 81,
     dualNations: 'Spain / Nigeria',
@@ -2292,7 +2311,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Callum Olusesi',
     position: 'CM',
     preferredSlot: 'CM2',
-    age: 19,
+    dob: '2007-03-11',
     ovr: 66,
     potential: 85,
     dualNations: 'England / Nigeria',
@@ -2314,7 +2333,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Luca Koleosho',
     position: 'LW',
     preferredSlot: 'LW',
-    age: 22,
+    dob: '2004-09-15',
     ovr: 75,
     potential: 84,
     dualNations: 'Italy / Nigeria / USA',
@@ -2336,7 +2355,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Landon Emenalo',
     position: 'LB',
     preferredSlot: 'LB',
-    age: 18,
+    dob: '2008-01-18',
     ovr: 70,
     potential: 85,
     dualNations: 'England / USA / Nigeria',
@@ -2358,7 +2377,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Samuel Adeniran',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 28,
+    dob: '1998-09-30',
     ovr: 73,
     potential: 77,
     dualNations: 'Nigeria / USA',
@@ -2367,7 +2386,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     assetKey: 'avatar_ruffin',
     venue: 'pitch',
     preferredJersey: 19,
-    demands: 'Eligible for Nigeria 🇳🇬 and USA 🇺🇸. Age 28 physical striker with clear international pathway.',
+    demands: 'Eligible for Nigeria 🇳🇬 and USA 🇺🇸. Physical striker with clear international pathway.',
     personality: 'Physical Austrian Bundesliga striker boasting sharp instincts in the box and relentless pressing.',
     interest: 42,
     status: 'AVAILABLE',
@@ -2380,7 +2399,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Wesley Okoduwa',
     position: 'RB',
     preferredSlot: 'RB',
-    age: 17,
+    dob: '2008-05-12',
     ovr: 59,
     potential: 83,
     dualNations: 'England / USA / Nigeria',
@@ -2402,7 +2421,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Jeremiaha Maluze',
     position: 'CB',
     preferredSlot: 'CB1',
-    age: 22,
+    dob: '2004-11-11',
     ovr: 68,
     potential: 77,
     dualNations: 'Germany / Nigeria',
@@ -2425,7 +2444,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     position: 'LW',
     alternatePositions: ['RW', 'CAM'],
     preferredSlot: 'LW',
-    age: 18,
+    dob: '2007-07-23',
     ovr: 68,
     potential: 84,
     dualNations: 'Netherlands / Nigeria / Croatia',
@@ -2447,7 +2466,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Noah Adedeji-Sternberg',
     position: 'LW',
     preferredSlot: 'LW',
-    age: 21,
+    dob: '2005-06-19',
     ovr: 70,
     potential: 84,
     dualNations: 'Belgium / Nigeria / Germany',
@@ -2469,7 +2488,7 @@ const INITIAL_PROSPECTS: Prospect[] = [
     name: 'Tobi Oluwayemi',
     position: 'GK',
     preferredSlot: 'GK',
-    age: 23,
+    dob: '2003-05-08',
     ovr: 63,
     potential: 75,
     dualNations: 'England / Nigeria',
@@ -2594,55 +2613,55 @@ const FRIENDLY_OPPONENTS: FriendlyOpponent[] = [
 // Rule: Max 3 Overage Players (Age > 23) in 26-man tournament roster!
 // =========================================================================
 const INITIAL_STARTING_XI_USA: PlayerData[] = [
-  {id: 'us_gk', name: 'Matt Turner', position: 'GK', assignedSlot: 'GK', ovr: 76, potential: 76, age: 31, isOverage: true, jerseyNumber: 1, dualNations: 'USA', club: 'Crystal Palace', morale: 88, caps: 45, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_miller', name: 'Peyton Miller', position: 'LB', assignedSlot: 'LB', ovr: 72, potential: 84, age: 17, jerseyNumber: 12, dualNations: 'USA', club: 'New England Revolution', morale: 86, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'us_cb1', name: 'Neil Pierre', position: 'CB', assignedSlot: 'CB1', ovr: 70, potential: 83, age: 17, jerseyNumber: 4, dualNations: 'USA', club: 'Philadelphia Union', morale: 92, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0, assetKey: 'avatar_niel_pierre'},
-  {id: 'us_cb2', name: 'Josh Wynder', position: 'CB', assignedSlot: 'CB2', ovr: 71, potential: 80, age: 19, jerseyNumber: 5, dualNations: 'USA', club: 'New England Revolution', morale: 85, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'us_rb', name: 'Frankie Westfield', position: 'RB', assignedSlot: 'RB', ovr: 68, potential: 80, age: 19, jerseyNumber: 2, dualNations: 'USA', club: 'Philadelphia Union', morale: 84, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'us_cdm', name: 'Benjamin Cremaschi', position: 'CDM', assignedSlot: 'CDM', ovr: 71, potential: 81, age: 19, jerseyNumber: 6, dualNations: 'Argentina / USA', club: 'Parma', morale: 88, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'us_cm1', name: 'Weston McKennie', position: 'CM', assignedSlot: 'CM1', ovr: 82, potential: 82, age: 27, isOverage: true, jerseyNumber: 8, dualNations: 'USA', club: 'Juventus', morale: 92, caps: 56, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'us_cm2', name: 'Rokas Pukstas', position: 'CM', assignedSlot: 'CM2', ovr: 74, potential: 82, age: 21, jerseyNumber: 16, dualNations: 'Lithuania / USA', club: 'Hajduk Split', morale: 88, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'us_lw', name: 'Christian Pulisic', position: 'LW', assignedSlot: 'LW', ovr: 83, potential: 85, age: 27, isOverage: true, jerseyNumber: 10, dualNations: 'Croatia / USA', club: 'AC Milan', morale: 95, caps: 73, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'us_st', name: 'Justin Ellis', position: 'ST', assignedSlot: 'ST', ovr: 69, potential: 83, age: 18, jerseyNumber: 9, dualNations: 'USA', club: 'Orlando City', morale: 86, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
-  {id: 'us_rw', name: 'Cavan Sullivan', position: 'RW', assignedSlot: 'RW', ovr: 70, potential: 88, age: 16, jerseyNumber: 7, dualNations: 'Germany / USA', club: 'Philadelphia Union', morale: 94, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_gk', name: 'Matt Turner', position: 'GK', assignedSlot: 'GK', ovr: 76, potential: 76, dob: '1994-06-24', isOverage: true, jerseyNumber: 1, dualNations: 'USA', club: 'Crystal Palace', morale: 88, caps: 45, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_miller', name: 'Peyton Miller', position: 'LB', assignedSlot: 'LB', ovr: 72, potential: 84, dob: '2007-11-08', jerseyNumber: 12, dualNations: 'USA', club: 'New England Revolution', morale: 86, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cb1', name: 'Neil Pierre', position: 'CB', assignedSlot: 'CB1', ovr: 70, potential: 83, dob: '2007-10-19', jerseyNumber: 4, dualNations: 'USA', club: 'Philadelphia Union', morale: 92, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0, assetKey: 'avatar_niel_pierre'},
+  {id: 'us_cb2', name: 'Josh Wynder', position: 'CB', assignedSlot: 'CB2', ovr: 71, potential: 80, dob: '2005-05-02', jerseyNumber: 5, dualNations: 'USA', club: 'New England Revolution', morale: 85, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_rb', name: 'Frankie Westfield', position: 'RB', assignedSlot: 'RB', ovr: 68, potential: 80, dob: '2005-12-09', jerseyNumber: 2, dualNations: 'USA', club: 'Philadelphia Union', morale: 84, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cdm', name: 'Benjamin Cremaschi', position: 'CDM', assignedSlot: 'CDM', ovr: 71, potential: 81, dob: '2005-03-02', jerseyNumber: 6, dualNations: 'Argentina / USA', club: 'Parma', morale: 88, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cm1', name: 'Weston McKennie', position: 'CM', assignedSlot: 'CM1', ovr: 82, potential: 82, dob: '1998-08-28', isOverage: true, jerseyNumber: 8, dualNations: 'USA', club: 'Juventus', morale: 92, caps: 56, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_cm2', name: 'Rokas Pukstas', position: 'CM', assignedSlot: 'CM2', ovr: 74, potential: 82, dob: '2004-08-25', jerseyNumber: 16, dualNations: 'Lithuania / USA', club: 'Hajduk Split', morale: 88, caps: 4, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_lw', name: 'Christian Pulisic', position: 'LW', assignedSlot: 'LW', ovr: 83, potential: 85, dob: '1998-09-18', isOverage: true, jerseyNumber: 10, dualNations: 'Croatia / USA', club: 'AC Milan', morale: 95, caps: 73, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_st', name: 'Justin Ellis', position: 'ST', assignedSlot: 'ST', ovr: 69, potential: 83, dob: '2007-05-14', jerseyNumber: 9, dualNations: 'USA', club: 'Orlando City', morale: 86, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'us_rw', name: 'Cavan Sullivan', position: 'RW', assignedSlot: 'RW', ovr: 70, potential: 88, dob: '2009-09-28', jerseyNumber: 7, dualNations: 'Germany / USA', club: 'Philadelphia Union', morale: 94, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
 ];
 
 const INITIAL_BENCH_PLAYERS_USA: PlayerData[] = [
   // 9 Bench Substitutes (Contains Mandatory Backup GK Chris Brady at Chicago Fire - all U-23)
-  {id: 'usb_brady', name: 'Chris Brady', position: 'GK', assignedSlot: 'BENCH', ovr: 69, potential: 76, age: 20, jerseyNumber: 25, dualNations: 'USA', club: 'Chicago Fire', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_albert', name: 'Mathis Albert', position: 'LW', assignedSlot: 'BENCH', ovr: 68, potential: 88, age: 16, jerseyNumber: 21, dualNations: 'USA', club: 'Borussia Dortmund', morale: 84, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_campbell', name: 'Cole Campbell', position: 'RW', assignedSlot: 'BENCH', ovr: 72, potential: 82, age: 19, jerseyNumber: 17, dualNations: 'Iceland / USA', club: 'SV Elversberg', morale: 86, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_hall', name: 'Julian Hall', position: 'ST', assignedSlot: 'BENCH', ovr: 67, potential: 84, age: 17, jerseyNumber: 11, dualNations: 'USA', club: 'New York Red Bulls', morale: 84, caps: 2, isCapLocked: false, isRecruit: false, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_gozo', name: 'Zavier Gozo', position: 'RW', assignedSlot: 'BENCH', ovr: 70, potential: 82, age: 18, jerseyNumber: 13, dualNations: 'USA', club: 'Crystal Palace', morale: 82, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'us_lb', name: 'Caleb Wiley', position: 'LB', assignedSlot: 'BENCH', ovr: 69, potential: 77, age: 20, jerseyNumber: 3, dualNations: 'USA', club: 'Preston North End', morale: 84, caps: 5, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_mehmeti', name: 'Adri Mehmeti', position: 'CM', assignedSlot: 'BENCH', ovr: 67, potential: 86, age: 16, jerseyNumber: 23, dualNations: 'USA', club: 'New York Red Bulls', morale: 82, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_harbor_miller', name: 'Harbor Miller', position: 'RB', assignedSlot: 'BENCH', ovr: 70, potential: 79, age: 19, jerseyNumber: 28, dualNations: 'USA', club: 'LA Galaxy', morale: 86, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_hawkins', name: 'Stuart Hawkins', position: 'CB', assignedSlot: 'BENCH', ovr: 67, potential: 80, age: 19, jerseyNumber: 30, dualNations: 'USA', club: 'Seattle Sounders', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_brady', name: 'Chris Brady', position: 'GK', assignedSlot: 'BENCH', ovr: 69, potential: 76, dob: '2004-03-03', jerseyNumber: 25, dualNations: 'USA', club: 'Chicago Fire', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_albert', name: 'Mathis Albert', position: 'LW', assignedSlot: 'BENCH', ovr: 68, potential: 88, dob: '2009-05-21', jerseyNumber: 21, dualNations: 'USA', club: 'Borussia Dortmund', morale: 84, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_campbell', name: 'Cole Campbell', position: 'RW', assignedSlot: 'BENCH', ovr: 72, potential: 82, dob: '2006-02-20', jerseyNumber: 17, dualNations: 'Iceland / USA', club: 'SV Elversberg', morale: 86, caps: 3, isCapLocked: true, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_hall', name: 'Julian Hall', position: 'ST', assignedSlot: 'BENCH', ovr: 67, potential: 84, dob: '2008-03-24', jerseyNumber: 11, dualNations: 'USA', club: 'New York Red Bulls', morale: 84, caps: 2, isCapLocked: false, isRecruit: false, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_gozo', name: 'Zavier Gozo', position: 'RW', assignedSlot: 'BENCH', ovr: 70, potential: 82, dob: '2007-03-22', jerseyNumber: 13, dualNations: 'USA', club: 'Crystal Palace', morale: 82, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'us_lb', name: 'Caleb Wiley', position: 'LB', assignedSlot: 'BENCH', ovr: 69, potential: 77, dob: '2004-12-22', jerseyNumber: 3, dualNations: 'USA', club: 'Preston North End', morale: 84, caps: 5, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_mehmeti', name: 'Adri Mehmeti', position: 'CM', assignedSlot: 'BENCH', ovr: 67, potential: 86, dob: '2009-04-06', jerseyNumber: 23, dualNations: 'USA', club: 'New York Red Bulls', morale: 82, caps: 1, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_harbor_miller', name: 'Harbor Miller', position: 'RB', assignedSlot: 'BENCH', ovr: 70, potential: 79, dob: '2007-06-21', jerseyNumber: 28, dualNations: 'USA', club: 'LA Galaxy', morale: 86, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_hawkins', name: 'Stuart Hawkins', position: 'CB', assignedSlot: 'BENCH', ovr: 67, potential: 80, dob: '2006-09-18', jerseyNumber: 30, dualNations: 'USA', club: 'Seattle Sounders', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
 
   // 6 Tournament Reserves (Completes 26-Man Squad - all U-23)
-  {id: 'usb_kochen', name: 'Diego Kochen', position: 'GK', assignedSlot: 'RESERVE', ovr: 69, potential: 87, age: 18, jerseyNumber: 24, dualNations: 'USA / Spain / Peru', club: 'Lyngby (on loan from Barcelona)', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_pepi', name: 'Ricardo Pepi', position: 'ST', assignedSlot: 'RESERVE', ovr: 77, potential: 82, age: 21, jerseyNumber: 19, dualNations: 'Mexico / USA', club: 'PSV Eindhoven', morale: 84, caps: 30, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_balogun', name: 'Folarin Balogun', position: 'ST', assignedSlot: 'RESERVE', ovr: 80, potential: 84, age: 23, jerseyNumber: 18, dualNations: 'England / Nigeria / USA', club: 'AS Monaco', morale: 85, caps: 17, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'usb_bombino', name: 'Luca Bombino', position: 'LB', assignedSlot: 'RESERVE', ovr: 69, potential: 78, age: 19, jerseyNumber: 35, dualNations: 'USA / Italy', club: 'Stoke City', morale: 78, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Italy', fitness: 100, injuryWeeks: 0},
-  {id: 'usb_sanchez', name: 'Cooper Sanchez', position: 'CM', assignedSlot: 'RESERVE', ovr: 64, potential: 81, age: 17, jerseyNumber: 31, dualNations: 'USA / Mexico', club: 'Atlanta United', morale: 75, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Mexico', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_sanchez'},
-  {id: 'usb_torres', name: 'Ervin Torres', position: 'CM', assignedSlot: 'RESERVE', ovr: 63, potential: 80, age: 17, jerseyNumber: 32, dualNations: 'USA / Mexico', club: 'Austin FC', morale: 75, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Mexico', fitness: 100, injuryWeeks: 0},
+  {id: 'usb_kochen', name: 'Diego Kochen', position: 'GK', assignedSlot: 'RESERVE', ovr: 69, potential: 87, dob: '2006-03-19', jerseyNumber: 24, dualNations: 'USA / Spain / Peru', club: 'Lyngby (on loan from Barcelona)', morale: 85, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_pepi', name: 'Ricardo Pepi', position: 'ST', assignedSlot: 'RESERVE', ovr: 77, potential: 82, dob: '2003-01-09', jerseyNumber: 19, dualNations: 'Mexico / USA', club: 'PSV Eindhoven', morale: 84, caps: 30, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_balogun', name: 'Folarin Balogun', position: 'ST', assignedSlot: 'RESERVE', ovr: 80, potential: 84, dob: '2001-07-03', jerseyNumber: 18, dualNations: 'England / Nigeria / USA', club: 'AS Monaco', morale: 85, caps: 17, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'usb_bombino', name: 'Luca Bombino', position: 'LB', assignedSlot: 'RESERVE', ovr: 69, potential: 78, dob: '2006-07-10', jerseyNumber: 35, dualNations: 'USA / Italy', club: 'Stoke City', morale: 78, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Italy', fitness: 100, injuryWeeks: 0},
+  {id: 'usb_sanchez', name: 'Cooper Sanchez', position: 'CM', assignedSlot: 'RESERVE', ovr: 64, potential: 81, dob: '2008-03-26', jerseyNumber: 31, dualNations: 'USA / Mexico', club: 'Atlanta United', morale: 75, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Mexico', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_sanchez'},
+  {id: 'usb_torres', name: 'Ervin Torres', position: 'CM', assignedSlot: 'RESERVE', ovr: 63, potential: 80, dob: '2007-11-14', jerseyNumber: 32, dualNations: 'USA / Mexico', club: 'Austin FC', morale: 75, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Mexico', fitness: 100, injuryWeeks: 0},
 ];
 
 const INITIAL_STANDBY_PLAYERS_USA: PlayerData[] = [
   // Standby Cut-List: Contains already recruited Giorgio De Marzi (0 caps, Italy flight risk), overage stars and standby depth (Total Active = exactly 3 overage: Pulisic, McKennie, Turner)
-  {id: 'ussb_demarzi', name: 'Giorgio De Marzi', position: 'GK', assignedSlot: 'STANDBY', ovr: 59, potential: 82, age: 19, jerseyNumber: 38, dualNations: 'USA / Italy', club: 'AS Roma', morale: 80, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Italy', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_demarzi'},
-  {id: 'ussb_cardoso', name: 'Johnny Cardoso', position: 'CDM', assignedSlot: 'STANDBY', ovr: 81, potential: 84, age: 24, isOverage: true, jerseyNumber: 26, dualNations: 'USA', club: 'Real Betis', morale: 80, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_tolkin', name: 'John Tolkin', position: 'LB', assignedSlot: 'STANDBY', ovr: 75, potential: 77, age: 24, isOverage: true, jerseyNumber: 14, dualNations: 'USA', club: 'New York Red Bulls', morale: 80, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_luna', name: 'Diego Luna', position: 'CM', assignedSlot: 'STANDBY', ovr: 75, potential: 79, age: 24, isOverage: true, jerseyNumber: 20, dualNations: 'USA', club: 'Real Salt Lake', morale: 80, caps: 5, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_busio', name: 'Gianluca Busio', position: 'CM', assignedSlot: 'STANDBY', ovr: 75, potential: 80, age: 24, isOverage: true, jerseyNumber: 22, dualNations: 'Italy / USA', club: 'Venezia', morale: 80, caps: 13, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_mcglynn', name: 'Jack McGlynn', position: 'CM', assignedSlot: 'STANDBY', ovr: 72, potential: 80, age: 24, isOverage: true, jerseyNumber: 15, dualNations: 'USA', club: 'Stoke City', morale: 78, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_morris', name: 'Aidan Morris', position: 'CM', assignedSlot: 'STANDBY', ovr: 76, potential: 82, age: 24, isOverage: true, jerseyNumber: 27, dualNations: 'USA', club: 'Middlesbrough', morale: 80, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_aaronson', name: 'Paxten Aaronson', position: 'CM', assignedSlot: 'STANDBY', ovr: 73, potential: 81, age: 24, isOverage: true, jerseyNumber: 36, dualNations: 'USA', club: 'Colorado Rapids', morale: 78, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_arobinson', name: 'Antonee Robinson', position: 'LB', assignedSlot: 'STANDBY', ovr: 82, potential: 82, age: 27, isOverage: true, jerseyNumber: 33, dualNations: 'England / USA', club: 'Fulham', morale: 82, caps: 48, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_adams', name: 'Tyler Adams', position: 'CDM', assignedSlot: 'STANDBY', ovr: 80, potential: 81, age: 25, isOverage: true, jerseyNumber: 44, dualNations: 'USA', club: 'Bournemouth', morale: 80, caps: 42, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_dest', name: 'Sergiño Dest', position: 'RB', assignedSlot: 'STANDBY', ovr: 79, potential: 80, age: 24, isOverage: true, jerseyNumber: 37, dualNations: 'Netherlands / USA', club: 'PSV Eindhoven', morale: 80, caps: 33, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_richards', name: 'Chris Richards', position: 'CB', assignedSlot: 'STANDBY', ovr: 78, potential: 82, age: 24, isOverage: true, jerseyNumber: 29, dualNations: 'USA', club: 'Crystal Palace', morale: 80, caps: 23, isCapLocked: true, fitness: 100, injuryWeeks: 0},
-  {id: 'ussb_akinmboni', name: 'Matai Akinmboni', position: 'CB', assignedSlot: 'STANDBY', ovr: 59, potential: 80, age: 18, jerseyNumber: 34, dualNations: 'USA / Nigeria', club: 'Dundee United (on loan from Bournemouth)', morale: 65, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_demarzi', name: 'Giorgio De Marzi', position: 'GK', assignedSlot: 'STANDBY', ovr: 59, potential: 82, dob: '2007-04-18', jerseyNumber: 38, dualNations: 'USA / Italy', club: 'AS Roma', morale: 80, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Italy', fitness: 100, injuryWeeks: 0, assetKey: 'avatar_demarzi'},
+  {id: 'ussb_cardoso', name: 'Johnny Cardoso', position: 'CDM', assignedSlot: 'STANDBY', ovr: 81, potential: 84, dob: '2001-09-20', isOverage: true, jerseyNumber: 26, dualNations: 'USA', club: 'Real Betis', morale: 80, caps: 18, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_tolkin', name: 'John Tolkin', position: 'LB', assignedSlot: 'STANDBY', ovr: 75, potential: 77, dob: '2002-07-31', isOverage: true, jerseyNumber: 14, dualNations: 'USA', club: 'New York Red Bulls', morale: 80, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_luna', name: 'Diego Luna', position: 'CM', assignedSlot: 'STANDBY', ovr: 75, potential: 79, dob: '2003-09-07', isOverage: true, jerseyNumber: 20, dualNations: 'USA', club: 'Real Salt Lake', morale: 80, caps: 5, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_busio', name: 'Gianluca Busio', position: 'CM', assignedSlot: 'STANDBY', ovr: 75, potential: 80, dob: '2002-05-28', isOverage: true, jerseyNumber: 22, dualNations: 'Italy / USA', club: 'Venezia', morale: 80, caps: 13, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_mcglynn', name: 'Jack McGlynn', position: 'CM', assignedSlot: 'STANDBY', ovr: 72, potential: 80, dob: '2003-07-07', isOverage: true, jerseyNumber: 15, dualNations: 'USA', club: 'Stoke City', morale: 78, caps: 3, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_morris', name: 'Aidan Morris', position: 'CM', assignedSlot: 'STANDBY', ovr: 76, potential: 82, dob: '2001-11-16', isOverage: true, jerseyNumber: 27, dualNations: 'USA', club: 'Middlesbrough', morale: 80, caps: 7, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_aaronson', name: 'Paxten Aaronson', position: 'CM', assignedSlot: 'STANDBY', ovr: 73, potential: 81, dob: '2003-08-26', isOverage: true, jerseyNumber: 36, dualNations: 'USA', club: 'Colorado Rapids', morale: 78, caps: 2, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_arobinson', name: 'Antonee Robinson', position: 'LB', assignedSlot: 'STANDBY', ovr: 82, potential: 82, dob: '1997-08-08', isOverage: true, jerseyNumber: 33, dualNations: 'England / USA', club: 'Fulham', morale: 82, caps: 48, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_adams', name: 'Tyler Adams', position: 'CDM', assignedSlot: 'STANDBY', ovr: 80, potential: 81, dob: '1999-02-14', isOverage: true, jerseyNumber: 44, dualNations: 'USA', club: 'Bournemouth', morale: 80, caps: 42, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_dest', name: 'Sergiño Dest', position: 'RB', assignedSlot: 'STANDBY', ovr: 79, potential: 80, dob: '2000-11-03', isOverage: true, jerseyNumber: 37, dualNations: 'Netherlands / USA', club: 'PSV Eindhoven', morale: 80, caps: 33, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_richards', name: 'Chris Richards', position: 'CB', assignedSlot: 'STANDBY', ovr: 78, potential: 82, dob: '2000-03-28', isOverage: true, jerseyNumber: 29, dualNations: 'USA', club: 'Crystal Palace', morale: 80, caps: 23, isCapLocked: true, fitness: 100, injuryWeeks: 0},
+  {id: 'ussb_akinmboni', name: 'Matai Akinmboni', position: 'CB', assignedSlot: 'STANDBY', ovr: 59, potential: 80, dob: '2006-10-17', jerseyNumber: 34, dualNations: 'USA / Nigeria', club: 'Dundee United (on loan from Bournemouth)', morale: 65, caps: 0, isCapLocked: false, isRecruit: true, birthCountry: 'Nigeria', fitness: 100, injuryWeeks: 0},
 ];
 
 // USA Dual-National Prospects Database
@@ -2659,7 +2678,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Brandon Nozawa',
     position: 'GK',
     preferredSlot: 'GK',
-    age: 20,
+    dob: '2006-01-01',
     ovr: 75,
     potential: 84,
     dualNations: 'USA / Japan',
@@ -2681,7 +2700,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Giorgio De Marzi',
     position: 'GK',
     preferredSlot: 'GK',
-    age: 19,
+    dob: '2007-04-18',
     ovr: 59,
     potential: 82,
     dualNations: 'USA / Italy',
@@ -2703,7 +2722,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Leonard Prescott',
     position: 'GK',
     preferredSlot: 'GK',
-    age: 16,
+    dob: '2009-09-23',
     ovr: 62,
     potential: 88,
     dualNations: 'USA / Germany',
@@ -2725,7 +2744,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Luca Koleosho',
     position: 'LW',
     preferredSlot: 'LW',
-    age: 22,
+    dob: '2004-09-15',
     ovr: 75,
     potential: 84,
     dualNations: 'Italy / Nigeria / USA',
@@ -2747,7 +2766,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Jalen Blesa',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 25,
+    dob: '2001-02-24',
     ovr: 73,
     potential: 77,
     dualNations: 'Spain / USA',
@@ -2756,7 +2775,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_lightskin_short',
     venue: 'pitch',
     preferredJersey: 9,
-    demands: 'Eligible for Spain 🇪🇸 & USA 🇺🇸. Age 25 (overage player). Demands starting striker competition and clear Olympic role.',
+    demands: 'Eligible for Spain 🇪🇸 & USA 🇺🇸. Overage player. Demands starting striker competition and clear Olympic role.',
     personality: 'Dynamic center-forward playing in Portugal Primeira Liga with lethal finishing, physical box presence, and smart positioning.',
     interest: 40,
     status: 'AVAILABLE',
@@ -2769,7 +2788,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Samuel Adeniran',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 28,
+    dob: '1998-09-30',
     ovr: 73,
     potential: 77,
     dualNations: 'Nigeria / USA',
@@ -2778,7 +2797,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     assetKey: 'avatar_ruffin',
     venue: 'pitch',
     preferredJersey: 19,
-    demands: 'Eligible for Nigeria 🇳🇬 & USA 🇺🇸. Age 28 (overage player). Wants senior Olympic striking minutes and clear international pathway.',
+    demands: 'Eligible for Nigeria 🇳🇬 & USA 🇺🇸. Overage player. Wants senior Olympic striking minutes and clear international pathway.',
     personality: 'Powerful striker at LASK in the Austrian Bundesliga with imposing hold-up play, speed, and clinical box finishing.',
     interest: 40,
     status: 'AVAILABLE',
@@ -2791,7 +2810,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Montrell Culbreath',
     position: 'RW',
     preferredSlot: 'RW',
-    age: 19,
+    dob: '2007-08-29',
     ovr: 72,
     potential: 84,
     dualNations: 'USA / Germany',
@@ -2813,7 +2832,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Landon Emenalo',
     position: 'LB',
     preferredSlot: 'LB',
-    age: 18,
+    dob: '2008-01-18',
     ovr: 70,
     potential: 85,
     dualNations: 'USA / England / Nigeria',
@@ -2835,7 +2854,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Anrie Chase',
     position: 'CB',
     preferredSlot: 'CB1',
-    age: 22,
+    dob: '2004-03-24',
     ovr: 69,
     potential: 78,
     dualNations: 'USA / Japan',
@@ -2857,7 +2876,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Noa Ojea',
     position: 'LW',
     preferredSlot: 'LW',
-    age: 18,
+    dob: '2009-08-10',
     ovr: 62,
     potential: 87,
     dualNations: 'USA / Belgium / Spain',
@@ -2879,7 +2898,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Alexander Staff',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 18,
+    dob: '2008-06-12',
     ovr: 64,
     potential: 82,
     dualNations: 'USA / Germany',
@@ -2901,7 +2920,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Paxon Ruffin',
     position: 'RW',
     preferredSlot: 'RW',
-    age: 16,
+    dob: '2010-01-28',
     ovr: 64,
     potential: 85,
     dualNations: 'USA / Mexico',
@@ -2923,7 +2942,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Christian McFarlane',
     position: 'LB',
     preferredSlot: 'LB',
-    age: 19,
+    dob: '2007-01-25',
     ovr: 63,
     potential: 83,
     dualNations: 'USA / England',
@@ -2945,7 +2964,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Lukka Bentt',
     position: 'CM',
     preferredSlot: 'CM2',
-    age: 19,
+    dob: '2007-01-01',
     ovr: 62,
     potential: 79,
     dualNations: 'Belgium / USA',
@@ -2967,7 +2986,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Liam West',
     position: 'RW',
     preferredSlot: 'RW',
-    age: 18,
+    dob: '2008-01-01',
     ovr: 61,
     potential: 78,
     dualNations: 'USA / Norway',
@@ -2989,7 +3008,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Isaiah Skovsgaard',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 15,
+    dob: '2011-01-23',
     ovr: 60,
     potential: 87,
     dualNations: 'USA / Norway',
@@ -3011,7 +3030,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Wesley Okoduwa',
     position: 'RB',
     preferredSlot: 'RB',
-    age: 17,
+    dob: '2008-05-12',
     ovr: 59,
     potential: 83,
     dualNations: 'USA / England / Nigeria',
@@ -3033,7 +3052,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Jykese Fields',
     position: 'ST',
     preferredSlot: 'ST',
-    age: 19,
+    dob: '2007-06-14',
     ovr: 58,
     potential: 80,
     dualNations: 'USA / Germany',
@@ -3055,7 +3074,7 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     name: 'Marvin Dills',
     position: 'RW',
     preferredSlot: 'RW',
-    age: 19,
+    dob: '2007-04-25',
     ovr: 57,
     potential: 80,
     dualNations: 'USA / Germany',
@@ -3073,6 +3092,53 @@ const INITIAL_PROSPECTS_USA: Prospect[] = [
     tier: 'standard',
   },
 ];
+
+// Legacy save migration: map saved players/prospects that predate stored DOBs
+// back to known birth dates, or synthesize a date preserving their saved age.
+const KNOWN_DOBS_BY_ID: Record<string, string> = {};
+const KNOWN_DOBS_BY_NAME: Record<string, string> = {};
+[
+  ...INITIAL_STARTING_XI,
+  ...INITIAL_BENCH_PLAYERS,
+  ...INITIAL_STANDBY_PLAYERS,
+  ...INITIAL_PROSPECTS,
+  ...INITIAL_STARTING_XI_USA,
+  ...INITIAL_BENCH_PLAYERS_USA,
+  ...INITIAL_STANDBY_PLAYERS_USA,
+  ...INITIAL_PROSPECTS_USA,
+].forEach((entry) => {
+  KNOWN_DOBS_BY_ID[entry.id] = entry.dob;
+  if (!KNOWN_DOBS_BY_NAME[entry.name]) {
+    KNOWN_DOBS_BY_NAME[entry.name] = entry.dob;
+  }
+});
+
+function legacyDobForAge(age: number, referenceDate: string): string {
+  const [referenceYear] = (referenceDate || SEASON_START_DATE).split('-').map(Number);
+  const safeYear = Number.isFinite(referenceYear) ? referenceYear : 2026;
+  const safeAge = Number.isFinite(age) ? Math.max(0, Math.floor(age)) : 0;
+  return `${String(safeYear - safeAge).padStart(4, '0')}-01-01`;
+}
+
+function migrateRecordDob<
+  T extends {id?: string; name?: string; dob?: string; age?: number},
+>(record: T, referenceDate: string): Omit<T, 'age'> & {dob: string} {
+  const {age: legacyAge, ...rest} = record;
+  if (rest.dob) {
+    return rest as Omit<T, 'age'> & {dob: string};
+  }
+  const dob =
+    (rest.id && KNOWN_DOBS_BY_ID[rest.id]) ||
+    (rest.name && KNOWN_DOBS_BY_NAME[rest.name]) ||
+    legacyDobForAge(legacyAge ?? 0, referenceDate);
+  return {...rest, dob} as Omit<T, 'age'> & {dob: string};
+}
+
+function migrateSquadDobs<
+  T extends {id?: string; name?: string; dob?: string; age?: number},
+>(players: T[] | undefined, referenceDate: string): Array<Omit<T, 'age'> & {dob: string}> {
+  return (players || []).map((record) => migrateRecordDob(record, referenceDate));
+}
 
 const FRIENDLY_OPPONENTS_USA: FriendlyOpponent[] = [
   {
@@ -3465,14 +3531,15 @@ export default function App() {
     const savedNigeria = saveIndexState.autosaves.NIGERIA;
     const savedUsa = saveIndexState.autosaves.USA;
     if (savedNigeria) {
+      const savedDate = savedNigeria.snapshot.currentDate || SEASON_START_DATE;
       campaignsRef.current.NIGERIA = {
         ...campaignsRef.current.NIGERIA,
-        startingSquad: savedNigeria.snapshot.startingSquad,
-        benchSquad: savedNigeria.snapshot.benchSquad,
-        standbySquad: savedNigeria.snapshot.standbySquad,
-        prospects: savedNigeria.snapshot.prospects,
+        startingSquad: migrateSquadDobs(savedNigeria.snapshot.startingSquad, savedDate) as PlayerData[],
+        benchSquad: migrateSquadDobs(savedNigeria.snapshot.benchSquad, savedDate) as PlayerData[],
+        standbySquad: migrateSquadDobs(savedNigeria.snapshot.standbySquad, savedDate) as PlayerData[],
+        prospects: migrateSquadDobs(savedNigeria.snapshot.prospects, savedDate) as Prospect[],
         currentWeek: savedNigeria.snapshot.currentWeek,
-        currentDate: savedNigeria.snapshot.currentDate,
+        currentDate: savedDate,
         playedFixtureIds: savedNigeria.snapshot.playedFixtureIds,
         playedFixtureResults: savedNigeria.snapshot.playedFixtureResults,
         developmentHighlights: savedNigeria.snapshot.developmentHighlights,
@@ -3494,14 +3561,15 @@ export default function App() {
       }));
     }
     if (savedUsa) {
+      const savedDate = savedUsa.snapshot.currentDate || SEASON_START_DATE;
       campaignsRef.current.USA = {
         ...campaignsRef.current.USA,
-        startingSquad: savedUsa.snapshot.startingSquad,
-        benchSquad: savedUsa.snapshot.benchSquad,
-        standbySquad: savedUsa.snapshot.standbySquad,
-        prospects: savedUsa.snapshot.prospects,
+        startingSquad: migrateSquadDobs(savedUsa.snapshot.startingSquad, savedDate) as PlayerData[],
+        benchSquad: migrateSquadDobs(savedUsa.snapshot.benchSquad, savedDate) as PlayerData[],
+        standbySquad: migrateSquadDobs(savedUsa.snapshot.standbySquad, savedDate) as PlayerData[],
+        prospects: migrateSquadDobs(savedUsa.snapshot.prospects, savedDate) as Prospect[],
         currentWeek: savedUsa.snapshot.currentWeek,
-        currentDate: savedUsa.snapshot.currentDate,
+        currentDate: savedDate,
         playedFixtureIds: savedUsa.snapshot.playedFixtureIds,
         playedFixtureResults: savedUsa.snapshot.playedFixtureResults,
         developmentHighlights: savedUsa.snapshot.developmentHighlights,
@@ -3638,8 +3706,8 @@ export default function App() {
   const overageCount = useMemo(() => {
     if (currentFederation !== 'USA') return 0;
     const activeSquad = [...startingSquad, ...benchSquad];
-    return activeSquad.filter((p) => p.isOverage || p.age > 23).length;
-  }, [currentFederation, startingSquad, benchSquad]);
+    return activeSquad.filter((p) => p.isOverage || ageOn(p.dob, currentDate) > 23).length;
+  }, [currentFederation, startingSquad, benchSquad, currentDate]);
 
   // Squad Harmony Score (0 - 100)
   const [squadHarmony, setSquadHarmony] = useState<number>(85);
@@ -3864,13 +3932,13 @@ export default function App() {
     if (!activePlayer || !standbyPlayer) return;
 
     const activeOverage =
-      activePlayer.isOverage || activePlayer.age > 23 ? 1 : 0;
+      activePlayer.isOverage || ageOn(activePlayer.dob, currentDate) > 23 ? 1 : 0;
     const standbyOverage =
-      standbyPlayer.isOverage || standbyPlayer.age > 23 ? 1 : 0;
+      standbyPlayer.isOverage || ageOn(standbyPlayer.dob, currentDate) > 23 ? 1 : 0;
     const currentDraftOverage = [
       ...standbyPoolDraft.startingSquad,
       ...standbyPoolDraft.benchSquad,
-    ].filter((player) => player.isOverage || player.age > 23).length;
+    ].filter((player) => player.isOverage || ageOn(player.dob, currentDate) > 23).length;
     if (
       currentFederation === 'USA' &&
       currentDraftOverage - activeOverage + standbyOverage > 3
@@ -4590,7 +4658,7 @@ export default function App() {
         return b.potential - a.potential;
       }
       if (scoutingSort === 'AGE_ASC') {
-        return a.age - b.age;
+        return ageOn(a.dob, currentDate) - ageOn(b.dob, currentDate);
       }
       if (scoutingSort === 'APPROACHED') {
         const aMeetings = meetingHistory[a.id]?.meetings || 0;
@@ -4606,7 +4674,7 @@ export default function App() {
     });
 
     return list;
-  }, [prospects, scoutingSort, scoutingFilter, meetingHistory]);
+  }, [prospects, scoutingSort, scoutingFilter, meetingHistory, currentDate]);
 
   // Calculate Starting XI Average Overall Rating
   const squadRating = useMemo(() => {
@@ -5303,11 +5371,19 @@ export default function App() {
   const applyCampaignSnapshot = (snap: CampaignSnapshot, slotId?: SlotId) => {
     stopCalendarAutoSkip();
     const fed: 'NIGERIA' | 'USA' = snap.federation === 'USA' ? 'USA' : 'NIGERIA';
+    const snapshotDate = snap.currentDate || SEASON_START_DATE;
     const training = snap.chemistryTraining || {};
     const hydrateSquad = (players: any[] = []) =>
-      players.map((p) =>
+      migrateSquadDobs(players, snapshotDate).map((p) =>
         p.chemistryTraining ? p : {...p, chemistryTraining: {...training}},
-      );
+      ) as PlayerData[];
+    const hydratedStarting = hydrateSquad(snap.startingSquad);
+    const hydratedBench = hydrateSquad(snap.benchSquad);
+    const hydratedStandby = hydrateSquad(snap.standbySquad);
+    const hydratedProspects = migrateSquadDobs(
+      snap.prospects || [],
+      snapshotDate,
+    ) as Prospect[];
 
     setCurrentFederation(fed);
     setManagerProfiles((prev) => ({
@@ -5323,12 +5399,12 @@ export default function App() {
         : '4-3-3') as FormationId,
     );
     setSelectedTactic(snap.selectedTactic || 'PRESS');
-    setStartingSquad(hydrateSquad(snap.startingSquad));
-    setBenchSquad(hydrateSquad(snap.benchSquad));
-    setStandbySquad(hydrateSquad(snap.standbySquad));
-    setProspects(snap.prospects || []);
+    setStartingSquad(hydratedStarting);
+    setBenchSquad(hydratedBench);
+    setStandbySquad(hydratedStandby);
+    setProspects(hydratedProspects);
     setCurrentWeek(snap.currentWeek || 1);
-    setCurrentDate(snap.currentDate || SEASON_START_DATE);
+    setCurrentDate(snapshotDate);
     setPlayedFixtureIds(snap.playedFixtureIds || []);
     setPlayedFixtureResults(snap.playedFixtureResults || {});
     setDevelopmentHighlights(snap.developmentHighlights || []);
@@ -5375,7 +5451,7 @@ export default function App() {
     setIsSaveMenuOpen(false);
     setPendingFederation(null);
 
-    const squad = snap.startingSquad || [];
+    const squad = hydratedStarting;
     const score =
       squad.length > 0
         ? Math.round(
@@ -5388,12 +5464,12 @@ export default function App() {
 
     campaignsRef.current[fed] = {
       ...campaignsRef.current[fed],
-      startingSquad: snap.startingSquad || [],
-      benchSquad: snap.benchSquad || [],
-      standbySquad: snap.standbySquad || [],
-      prospects: snap.prospects || [],
+      startingSquad: hydratedStarting,
+      benchSquad: hydratedBench,
+      standbySquad: hydratedStandby,
+      prospects: hydratedProspects,
       currentWeek: snap.currentWeek || 1,
-      currentDate: snap.currentDate || SEASON_START_DATE,
+      currentDate: snapshotDate,
       playedFixtureIds: snap.playedFixtureIds || [],
       playedFixtureResults: snap.playedFixtureResults || {},
       developmentHighlights: snap.developmentHighlights || [],
@@ -5972,7 +6048,7 @@ export default function App() {
   const isEligibleConflictCandidate = useCallback((p: PlayerData) => {
     if (currentFederation === 'USA') {
       // In USA Olympic mode, U-23 players fighting for spots have high sensitivity
-      if (!p.isOverage && p.age <= 23) return true;
+      if (!p.isOverage && ageOn(p.dob, currentDate) <= 23) return true;
       // Senior overage veterans (age > 23) are seasoned and rarely initiate playing time complaints unless morale is critically low (<40)
       return p.morale < 40;
     }
@@ -5981,7 +6057,7 @@ export default function App() {
     const homeNation = 'Nigeria';
     if (!p.isCapLocked && p.caps < 3 && p.birthCountry && p.birthCountry !== homeNation) return true;
     return false;
-  }, [currentFederation]);
+  }, [currentFederation, currentDate]);
 
   // =========================================================================
   // NARRATIVE OFFICE CONFLICT ENGINE (Dilemma Generation & Resolution)
@@ -6112,7 +6188,7 @@ export default function App() {
                 ? `"Coach, I came from AS Roma ready to fight for an Olympic goalkeeper spot. I have 0 caps with USA. The Italian FIGC is closely monitoring my situation in Rome! If I remain stranded on the Standby cut-list, my agent will execute my FIFA switch to Italy 🇮🇹 immediately!"`
                 : !player.isCapLocked && player.caps === 0
                 ? `"Coach, this is the Olympic Games—the greatest showcase of our young careers! Leaving me on the Standby cut-list is crushing. I have 0 caps with USA! If I don't get Olympic minutes, my agent is filing my one-time switch to ${birth}!"`
-                : player.age <= 23
+                : ageOn(player.dob, currentDate) <= 23
                 ? `"Coach, every young player in America dreams of representing our country at the Olympic Games. Being relegated to Standby breaks my heart and hurts my career. I need to be on that 26-man tournament roster!"`
                 : `"Coach, I am a seasoned senior professional at ${player.club}. If I am on Standby, I expect a clear plan for tournament duty."`
               : `"Coach, you promised me a tournament spot! Leaving me off the 26-man roster ruffles my feathers and embarrasses me before the whole football world. At ${player.club} I am a key starter. If I am not registered in the 26, why am I here? ${
@@ -6455,7 +6531,7 @@ export default function App() {
         };
       } else if (type === 'EGO_CLASH') {
         const isUSA = currentFederation === 'USA';
-        const leader = startingSquad.find((p) => p.age >= 26) || startingSquad[0];
+        const leader = startingSquad.find((p) => ageOn(p.dob, currentDate) >= 26) || startingSquad[0];
 
         if (isUSA) {
           dilemma = {
@@ -6463,7 +6539,7 @@ export default function App() {
             type: 'EGO_CLASH',
             title: `Olympic Leadership & Youth Hierarchy: ${leader.name}`,
             playerName: leader.name,
-            playerRole: `Senior Veteran Leader (${leader.club}) • Age ${leader.age}`,
+            playerRole: `Senior Veteran Leader (${leader.club}) • Age ${ageOn(leader.dob, currentDate)}`,
             assetKey: leader.assetKey || 'coach_usa',
             situation: `${leader.name} drops by your Chicago office to discuss the Olympic selection hierarchy. As an overage star, he understands his role isn't about personal minutes—it's about mentoring the U-23 kids to Olympic Gold.`,
             speech: `"Coach, us older guys have already played in the Premier League, Serie A, and the World Cup. Missing a friendly or rotation doesn't faze us at all. But these young U-23 prospects are under huge pressure fighting for Olympic spots. How do you want us senior players to guide the locker room hierarchy?"`,
@@ -6478,10 +6554,10 @@ export default function App() {
                 playerReaction: `"Say no more, Coach. We'll build a winning culture that carries this team all the way to the podium."`,
                 action: () => {
                   setStartingSquad((prev) =>
-                    prev.map((p) => (p.age <= 23 ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: Math.min(100, p.morale + 12)} : p)),
+                    prev.map((p) => (ageOn(p.dob, currentDate) <= 23 ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: Math.min(100, p.morale + 12)} : p)),
                   );
                   setBenchSquad((prev) =>
-                    prev.map((p) => (p.age <= 23 ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: Math.min(100, p.morale + 12)} : p)),
+                    prev.map((p) => (ageOn(p.dob, currentDate) <= 23 ? {...p, ovr: Math.min(p.potential, p.ovr + 1), morale: Math.min(100, p.morale + 12)} : p)),
                   );
                   setSquadHarmony((h) => Math.min(100, h + 15));
                   setNewsFeed((prev) => [
@@ -6532,7 +6608,7 @@ export default function App() {
                 playerReaction: `"Respect, Coach. That's the leadership that wins championships."`,
                 action: () => {
                   setStartingSquad((prev) =>
-                    prev.map((p) => (p.age >= 25 ? {...p, ovr: Math.min(94, p.ovr + 1), morale: 95} : p)),
+                    prev.map((p) => (ageOn(p.dob, currentDate) >= 25 ? {...p, ovr: Math.min(94, p.ovr + 1), morale: 95} : p)),
                   );
                   setSquadHarmony((h) => Math.min(100, h + 15));
                   setNewsFeed((prev) => [
@@ -6707,7 +6783,7 @@ export default function App() {
       // Young U-23 prospects fighting for Olympic spots lose significantly more morale (-14)
       const moraleDecay =
         currentFederation === 'USA'
-          ? p.isOverage || p.age > 23
+          ? p.isOverage || ageOn(p.dob, currentDate) > 23
             ? 2
             : 14
           : 8;
@@ -6748,7 +6824,7 @@ export default function App() {
 
     // Out-of-position complaints: higher-rated players (above XI avg) dislike being played out of position.
     const squadAvg = nextStarting.length ? nextStarting.reduce((s,p)=>s+p.ovr,0)/nextStarting.length : 0;
-    const oopComplainer = nextStarting.find((p) => p.age >= 21 && p.ovr > squadAvg + 0.5 && isPlayerOutOfPosition(p, p.assignedSlot) && !p.isNationalityWithdrawn);
+    const oopComplainer = nextStarting.find((p) => ageOn(p.dob, currentDate) >= 21 && p.ovr > squadAvg + 0.5 && isPlayerOutOfPosition(p, p.assignedSlot) && !p.isNationalityWithdrawn);
     if (oopComplainer && Math.random() < 0.45) {
       const slotLabel = getFormationSlotLabel((oopComplainer.assignedSlot as FormationPosition) || ('CM1' as FormationPosition), activeFormation);
       setSystemEmails((prev) => [{
@@ -7222,7 +7298,7 @@ export default function App() {
       assignedSlot: signedProspect.preferredSlot,
       ovr: signedProspect.ovr,
       potential: signedProspect.potential,
-      age: signedProspect.age,
+      dob: signedProspect.dob,
       jerseyNumber: signedProspect.preferredJersey,
       dualNations: signedProspect.dualNations,
       allConnectedCountries: getConnectedCountries(signedProspect),
@@ -7236,7 +7312,7 @@ export default function App() {
       injuryWeeks: 0,
       promisedMinutes: true,
       assetKey: signedProspect.assetKey,
-      isOverage: signedProspect.age > 23,
+      isOverage: ageOn(signedProspect.dob, currentDate) > 23,
     };
 
     setStandbySquad((previous) => [
@@ -7511,7 +7587,7 @@ export default function App() {
 
       const demoteMoraleDrop =
         currentFederation === 'USA'
-          ? (activePlayer.isOverage || activePlayer.age > 23)
+          ? (activePlayer.isOverage || ageOn(activePlayer.dob, currentDate) > 23)
             ? 5 // Senior veterans are unphased
             : 20 // U-23 prospects fighting for Olympic spots are hit hard
           : 15;
@@ -7676,7 +7752,7 @@ export default function App() {
 
     const demoteMoraleDrop =
       currentFederation === 'USA'
-        ? (player.isOverage || player.age > 23)
+        ? (player.isOverage || ageOn(player.dob, currentDate) > 23)
           ? 5 // Senior veterans are unphased
           : 22 // U-23 prospects fighting for Olympic spots are hit hard
         : 15;
@@ -7992,8 +8068,9 @@ export default function App() {
         const roomToGrow = player.potential - player.ovr;
 
         if (roomToGrow > 0) {
+          const playerAge = ageOn(player.dob, currentDate);
           const ageBonus =
-            player.age <= 19 ? 0.65 : player.age <= 22 ? 0.5 : player.age <= 25 ? 0.3 : 0.15;
+            playerAge <= 19 ? 0.65 : playerAge <= 22 ? 0.5 : playerAge <= 25 ? 0.3 : 0.15;
           const perfFactor =
             finalRating >= 8.5
               ? 0.7
@@ -8008,7 +8085,7 @@ export default function App() {
 
           if (Math.random() < devChance) {
             if (
-              (player.age <= 20 || finalRating >= 8.8) &&
+              (playerAge <= 20 || finalRating >= 8.8) &&
               roomToGrow >= 2 &&
               Math.random() < 0.45
             ) {
@@ -8065,7 +8142,7 @@ export default function App() {
         matchInjuries,
       };
     },
-    [squadRating, startingSquad, effectiveHarmony],
+    [squadRating, startingSquad, effectiveHarmony, currentDate],
   );
 
   // START LIVE MATCH SIMULATION
@@ -8317,7 +8394,7 @@ export default function App() {
       const nextInjuryWeeks = Math.max(0, (player.injuryWeeks || 0) - 1);
       const standbyDecay =
         currentFederation === 'USA'
-          ? player.age > 23
+          ? ageOn(player.dob, currentDate) > 23
             ? 2 // Seasoned overage veterans are unphased
             : 12 // Young U-23 prospects fighting for tournament spots lose more morale
           : 6;
@@ -9319,7 +9396,7 @@ export default function App() {
                             </div>
                             <div className="pool-player-identity">
                               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-600">
-                                {formatPositionName(poolPreviewPlayer.position)} · Age {poolPreviewPlayer.age}
+                                {formatPositionName(poolPreviewPlayer.position)} · Age {ageOn(poolPreviewPlayer.dob, currentDate)}
                               </div>
                               <h3 className="mt-1 truncate text-base font-bold leading-tight">
                                 {poolPreviewPlayer.name}
@@ -9907,7 +9984,7 @@ export default function App() {
                               />
                             </div>
                             <div className="mt-1 text-[10px] text-slate-300">
-                              Age {threadProspect.age} <span className="text-slate-500">•</span> {threadProspect.position} <span className="text-slate-500">•</span> {threadProspect.club}
+                              Age {ageOn(threadProspect.dob, currentDate)} <span className="text-slate-500">•</span> {threadProspect.position} <span className="text-slate-500">•</span> {threadProspect.club}
                             </div>
                             <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] font-mono">
                               <span className="text-yellow-300">Interest {thread.interest}%</span>
@@ -10159,7 +10236,7 @@ export default function App() {
                           }
                           return (
                             <div key={p.id} className="absolute z-[20]" style={cardStyle}>
-                              <FifaPitchCard player={p} slot={slotLabel} assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onClick={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} compact />
+                              <FifaPitchCard player={p} slot={slotLabel} assets={assets} currentFederation={currentFederation} currentDate={currentDate} isSelected={selectedSquadPlayerId === p.id} onClick={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} compact />
                             </div>
                           );
                         })}
@@ -10233,7 +10310,7 @@ export default function App() {
                     }
                     return (
                       <div key={p.id} className="absolute z-[20]" style={cardStyle}>
-                        <FifaPitchCard player={p} slot={slotLabel} assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onClick={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} />
+                        <FifaPitchCard player={p} slot={slotLabel} assets={assets} currentFederation={currentFederation} currentDate={currentDate} isSelected={selectedSquadPlayerId === p.id} onClick={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} />
                       </div>
                     );
                   })}
@@ -10352,7 +10429,7 @@ export default function App() {
                     </div>
                     <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-0.5 pt-2 space-y-2">
                       {squadSubTab !== 'STANDBY' && benchSquad.filter((p) => p.assignedSlot === (squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE')).map((p) => (
-                        <FifaRosterCard key={p.id} player={p} roleLabel={squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE'} assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onSelect={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} compact footer={<>
+                        <FifaRosterCard key={p.id} player={p} roleLabel={squadSubTab === 'BENCH' ? 'BENCH' : 'RESERVE'} assets={assets} currentFederation={currentFederation} currentDate={currentDate} isSelected={selectedSquadPlayerId === p.id} onSelect={() => handlePlayerSlotClick(p)} onBio={() => openPlayerBio(p)} compact footer={<>
                           <button onClick={() => handleToggleBenchReserve(p)} className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[10px] font-bold active:scale-95 transition-all">{p.assignedSlot === 'BENCH' ? 'To Reserves' : 'To Bench'}</button>
                           {currentDate < RECRUITMENT_CUTOFF_DATE && <button onClick={() => handleMoveToStandby(p)} className="px-2 py-1 bg-red-950/60 hover:bg-red-900/70 text-red-200 border border-red-800/60 rounded text-[10px] font-bold active:scale-95 transition-all">To Standby</button>}
                         </>} />
@@ -10360,7 +10437,7 @@ export default function App() {
                       {currentDate < RECRUITMENT_CUTOFF_DATE && squadSubTab === 'STANDBY' && (
                         <>
                           {standbySquad.map((p) => (
-                            <FifaRosterCard key={p.id} player={p} roleLabel="STANDBY" assets={assets} currentFederation={currentFederation} isSelected={selectedSquadPlayerId === p.id} onSelect={() => openPlayerBio(p)} onBio={() => openPlayerBio(p)} compact footer={<>
+                            <FifaRosterCard key={p.id} player={p} roleLabel="STANDBY" assets={assets} currentFederation={currentFederation} currentDate={currentDate} isSelected={selectedSquadPlayerId === p.id} onSelect={() => openPlayerBio(p)} onBio={() => openPlayerBio(p)} compact footer={<>
                               <button onClick={() => handlePromoteStandby(p, 'BENCH')} className="px-2 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-200 border border-emerald-800 rounded text-[10px] font-bold active:scale-95 transition-all">To Bench</button>
                               <button onClick={() => handlePromoteStandby(p, 'RESERVE')} className="px-2 py-1 bg-teal-950 hover:bg-teal-900 text-teal-200 border border-teal-800 rounded text-[10px] font-bold active:scale-95 transition-all">To Reserves</button>
                             </>} />
@@ -10602,7 +10679,7 @@ export default function App() {
                               {prospect.position}
                             </span>
                             <span className={`text-[10px] ${currentFederation === 'USA' ? 'text-blue-300' : 'text-emerald-300'} font-mono`}>
-                              Age {prospect.age}
+                              Age {ageOn(prospect.dob, currentDate)}
                             </span>
                             {isElite && potKnown && (
                               <span className="text-[9px] font-black bg-yellow-400 text-black px-1.5 py-0.5 rounded uppercase">
@@ -11587,7 +11664,7 @@ export default function App() {
                       {[
                         ['Full Name', bioPlayer.name],
                         ['Position', formatPositionName(bioPlayer.position)],
-                        ['Age', `${bioPlayer.age}`],
+                        ['Age', `${ageOn(bioPlayer.dob, currentDate)}`],
                         ['Club', bioPlayer.club],
                         ['Squad Role', bioPlayer.assignedSlot || '—'],
                         ['Jersey', `#${bioPlayer.jerseyNumber}`],

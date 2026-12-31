@@ -118,6 +118,53 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
     await expect(page.getByTestId('menu-toggle-btn')).toBeVisible();
   });
 
+  test('legacy age-only saves migrate to DOB and ages follow the game date', async ({page}) => {
+    await page.goto('/');
+    await page.getByTestId('start-game-btn').click();
+    await page.getByTestId('career-new-btn').click();
+    await page.getByTestId('nation-select-cta').click();
+    await page.getByTestId('manager-name-input').fill('Coach Legacy');
+    await page.getByTestId('manager-confirm-btn').click();
+    await expect(page.getByTestId('menu-toggle-btn')).toBeVisible();
+
+    // Write a manual save, then rewrite it into the legacy age-only format.
+    await page.getByTestId('menu-toggle-btn').click();
+    await page.getByTestId('save-load-btn').click();
+    await expect(page.getByTestId('save-load-modal')).toBeVisible();
+    await page.getByTestId('save-SLOT_1').click();
+    await expect(page.getByTestId('save-toast')).toContainText('SLOT 1');
+
+    const legacy = await page.evaluate(() => {
+      const key = 'eagle_scout_27_save_SLOT_1';
+      const save = JSON.parse(window.localStorage.getItem(key)!);
+      const toLegacy = (record: Record<string, unknown>) => {
+        const {dob: _dob, ...rest} = record;
+        return {...rest, age: 27};
+      };
+      save.snapshot.currentDate = '2026-06-10';
+      save.snapshot.startingSquad = save.snapshot.startingSquad.map(toLegacy);
+      save.snapshot.benchSquad = save.snapshot.benchSquad.map(toLegacy);
+      save.snapshot.standbySquad = save.snapshot.standbySquad.map(toLegacy);
+      save.snapshot.prospects = save.snapshot.prospects.map(toLegacy);
+      window.localStorage.setItem(key, JSON.stringify(save));
+      const first = save.snapshot.startingSquad[0];
+      return {hasDob: 'dob' in first, legacyAge: first.age};
+    });
+    expect(legacy).toEqual({hasDob: false, legacyAge: 27});
+
+    await page.getByTestId('load-SLOT_1').click();
+    await expect(page.getByTestId('save-load-modal')).toHaveCount(0);
+    await page.getByRole('button', {name: 'Squad', exact: true}).click();
+    await page.getByTestId('pitch-card-p_gk').click();
+    const modal = page.getByTestId('player-bio-modal');
+    await expect(modal).toBeVisible();
+    const ageCell = modal
+      .getByText('Age', {exact: true})
+      .locator('xpath=following-sibling::div');
+    // Stanley Nwabali was born 1996-06-10: he turns 30 on the saved game date.
+    await expect(ageCell).toHaveText('30');
+  });
+
   test('player bio shows abbreviated other positions', async ({page}) => {
     await page.goto('/');
     await page.getByTestId('start-game-btn').click();
@@ -155,7 +202,7 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
       .first();
     await expect(maluze).toBeVisible();
     await expect(maluze).toContainText('CB');
-    await expect(maluze).toContainText('Age 22');
+    await expect(maluze).toContainText('Age 21');
     await expect(maluze).toContainText('Eintracht Frankfurt');
 
     const portrait = maluze.locator('img').first();
@@ -200,7 +247,7 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
     await expect(azeez).toContainText('RW');
     await expect(azeez).toContainText('75');
     await expect(azeez).toContainText('80');
-    await expect(azeez).toContainText('Age 25');
+    await expect(azeez).toContainText('Age 24');
     await expect(azeez).toContainText('1/3 Caps');
 
     const portrait = azeez.locator('img').first();
@@ -285,7 +332,7 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
       .first();
     await expect(noah).toBeVisible();
     await expect(noah).toContainText('LW');
-    await expect(noah).toContainText('Age 21');
+    await expect(noah).toContainText('Age 20');
     await expect(noah).toContainText('KRC Genk');
 
     const portrait = noah.locator('img').first();
