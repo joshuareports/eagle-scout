@@ -35,7 +35,7 @@ test('Mid-week Training opens the exact Training List for the real squad and run
     }, selector);
   };
 
-  const runSession = async (playerId: string) => {
+  const runSession = async (playerId: string, verifyPauseExtras = false) => {
     await page.getByTestId(`training-card-${playerId}`).click();
     await expect(page.getByTestId('training-send-btn')).toContainText(
       'Send Benjamin Fredrick to Training',
@@ -45,8 +45,65 @@ test('Mid-week Training opens the exact Training List for the real squad and run
     // Real 3D drill gameplay mounts with the training HUD.
     await waitForSelector('[data-testid="menu-button"]');
     expect(await page.locator('canvas').count()).toBeGreaterThan(0);
-    await jsClick('[data-testid="menu-button"]');
-    await jsClick('[data-testid="training-conclude-btn"]');
+
+    if (verifyPauseExtras) {
+      // The Now Playing ribbon from the main game stays visible on the training ground.
+      await waitForSelector('[data-testid="now-playing-ribbon"]');
+      // Starting gameplay must clear any focused HUD button, and a synthetic
+      // click on a still-focused button must not open the menu mid-rally.
+      await page.waitForFunction(() => document.activeElement?.tagName !== 'BUTTON');
+      await page.evaluate(() => {
+        const btn = document.querySelector<HTMLButtonElement>(
+          '[data-testid="menu-button"]',
+        )!;
+        btn.focus();
+        btn.click(); // simulates gamepad A / keyboard activating the focused button
+      });
+      await page.waitForTimeout(300);
+      expect(await page.locator('[data-testid="training-conclude-btn"]').count()).toBe(0);
+
+      // Opening pause via the menu button still works, and audio options are present.
+      await page.evaluate(() => {
+        const btn = document.querySelector<HTMLButtonElement>(
+          '[data-testid="menu-button"]',
+        )!;
+        btn.blur();
+        btn.click();
+      });
+      await waitForSelector('[data-testid="training-conclude-btn"]');
+      await waitForSelector('[data-testid="training-music-btn"]');
+      await waitForSelector('[data-testid="training-skip-song-btn"]');
+      const initialAudio = await page.evaluate(() => {
+        const a = document.querySelector('audio');
+        return a ? {src: a.src, muted: a.muted} : null;
+      });
+      expect(initialAudio).not.toBeNull();
+
+      await jsClick('[data-testid="training-music-btn"]');
+      await page.waitForFunction(() => {
+        const a = document.querySelector('audio');
+        return Boolean(a && a.muted);
+      });
+      await expect(page.getByTestId('training-music-btn')).toContainText('Music Off');
+      await jsClick('[data-testid="training-music-btn"]');
+      await page.waitForFunction(() => {
+        const a = document.querySelector('audio');
+        return Boolean(a && !a.muted);
+      });
+      await expect(page.getByTestId('training-music-btn')).toContainText('Music On');
+
+      await jsClick('[data-testid="training-skip-song-btn"]');
+      await page.waitForFunction((previousSrc) => {
+        const a = document.querySelector('audio');
+        return Boolean(a && a.src !== previousSrc);
+      }, initialAudio!.src);
+
+      // Conclude directly from the open pause menu.
+      await jsClick('[data-testid="training-conclude-btn"]');
+    } else {
+      await jsClick('[data-testid="menu-button"]');
+      await jsClick('[data-testid="training-conclude-btn"]');
+    }
     await waitForSelector('[data-testid="training-assessment"]');
 
     const assessmentText = (await page
@@ -112,8 +169,8 @@ test('Mid-week Training opens the exact Training List for the real squad and run
   await page.getByTestId('training-filter-All').click();
   await expect(page.getByTestId('training-card-b_fredrick')).toContainText('73');
 
-  // One 1v1 session: OVR assessment, fitness drop to 60%, morale +6.
-  await runSession('b_fredrick');
+  // One 1v1 session: pause controls, focus guard, OVR assessment, fitness drop, morale +6.
+  await runSession('b_fredrick', true);
   await expect(page.getByTestId('training-count')).toHaveText('1');
   await expect(page.getByTestId('training-in-training')).toContainText(
     'IN TRAINING (1)',

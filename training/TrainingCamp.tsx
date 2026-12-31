@@ -1,13 +1,13 @@
 // tslint:disable
 /* eslint-disable */
 import {
-  Activity,
   Award,
   Gamepad,
   Home,
   Info,
   Play,
   RotateCw,
+  SkipForward,
   Trophy,
   Volume2,
   VolumeX,
@@ -73,6 +73,9 @@ export interface TrainingCampProps {
   onRecall: (playerId: string) => void;
   onRestSquad: () => void;
   onClose: () => void;
+  musicMuted?: boolean;
+  onToggleMusicMute?: () => void;
+  onSkipSong?: () => void;
 }
 
 interface CustomWindow extends Window {
@@ -162,11 +165,11 @@ const GUIDE_TABS: readonly ('controller' | 'keyboard' | 'drills')[] = [
 const FOCUS_RING =
   'ring-2 ring-[#ffe36e] ring-offset-2 ring-offset-[#1b202b] scale-[1.01]';
 
-// Pause menu flat focus index map (8 items across strictly 4 rows):
+// Pause menu flat focus index map (9 items across strictly 4 rows):
 // Row 1 (full-width): 0 = Resume
 // Row 2 (2-col):      1 = Select Drill,  2 = Conclude Training
 // Row 3 (2-col):      3 = Switch Player, 4 = Controls & Guide
-// Row 4 (3-col):      5 = SFX,           6 = Music,            7 = Assist
+// Row 4 (4-col):      5 = SFX,           6 = Music,            7 = Skip Song, 8 = Assist
 function movePauseFocus(idx: number, dir: 'up' | 'down' | 'left' | 'right'): number {
   switch (idx) {
     case 0:
@@ -189,7 +192,7 @@ function movePauseFocus(idx: number, dir: 'up' | 'down' | 'left' | 'right'): num
     case 4:
       if (dir === 'up') return 2;
       if (dir === 'left') return 3;
-      if (dir === 'down') return 7;
+      if (dir === 'down') return 8;
       return 4;
     case 5:
       if (dir === 'up') return 3;
@@ -203,7 +206,12 @@ function movePauseFocus(idx: number, dir: 'up' | 'down' | 'left' | 'right'): num
     case 7:
       if (dir === 'up') return 4;
       if (dir === 'left') return 6;
+      if (dir === 'right') return 8;
       return 7;
+    case 8:
+      if (dir === 'up') return 4;
+      if (dir === 'left') return 7;
+      return 8;
     default:
       return 0;
   }
@@ -220,8 +228,12 @@ export default function TrainingCamp({
   onRecall,
   onRestSquad,
   onClose,
+  musicMuted: externalMusicMuted,
+  onToggleMusicMute,
+  onSkipSong,
 }: TrainingCampProps) {
   const isMobile = useIsMobile();
+  const trainingRootRef = useRef<HTMLDivElement>(null);
   const sharedInputRef = useRef<InputSnapshot>(createInitialInputSnapshot());
   const touchRef = useRef(createTouchState());
   const showTouchControls = useTouchMode(touchRef);
@@ -305,16 +317,27 @@ export default function TrainingCamp({
   const [isDrillPickerOpen, setIsDrillPickerOpen] = useState(false);
   const [guideTab, setGuideTab] = useState<'controller' | 'keyboard' | 'drills'>('controller');
   const [sfxMuted, setSfxMuted] = useState(false);
-  const [musicMuted, setMusicMuted] = useState(false);
+  const [localMusicMuted, setLocalMusicMuted] = useState(false);
+  const musicMuted = externalMusicMuted ?? localMusicMuted;
   const [assistOn, setAssistOn] = useState(false);
   const [hud, setHud] = useState<LiveHudSnapshot>(INITIAL_HUD);
   const [resultBanner, setResultBanner] = useState<DrillSummary | null>(null);
   const [command, setCommand] = useState<GameCommand | null>(null);
   const [gpConnected, setGpConnected] = useState(false);
 
+  // True only while live gameplay is accepting pass/shoot input (no menu overlay open).
+  const gameplayLive =
+    gameState.status === 'PLAYING' &&
+    !isGameMenuOpen &&
+    !isHowToPlayOpen &&
+    !isDrillPickerOpen;
+  const gameplayLiveRef = useRef(gameplayLive);
+  gameplayLiveRef.current = gameplayLive;
+  const lastGamepadAPressRef = useRef(0);
+
   // Gamepad UI Focus states
   const [rosterFocusId, setRosterFocusId] = useState<string>('tab:All');
-  const [pauseFocus, setPauseFocus] = useState<number>(0); // 0..7
+  const [pauseFocus, setPauseFocus] = useState<number>(0); // 0..8
   const [drillFocus, setDrillFocus] = useState<number>(0); // 0..4 drills, 5=Free Roam/Close
   const [resultFocus, setResultFocus] = useState<number>(1); // 0=Retry, 1=Next Drill
   const [victoryFocus, setVictoryFocus] = useState<number>(0); // 0=Training List
@@ -404,6 +427,77 @@ export default function TrainingCamp({
     if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = window.setTimeout(() => setRosterNotice(''), 3200);
   }, []);
+
+  // Keep DOM focus off HUD/overlay buttons during live play so gamepad A (pass)
+  // or keyboard Space cannot trigger a stale button's click and open the menu.
+  const blurTrainingControls = useCallback(() => {
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      trainingRootRef.current?.contains(active) &&
+      active.matches('button, [role="button"], a, input, select, textarea')
+    ) {
+      active.blur();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (gameplayLive) blurTrainingControls();
+  }, [gameplayLive, blurTrainingControls]);
+
+  // When the overlay mounts, clear any focused hub button underneath it so
+  // Space/Enter cannot activate the hidden control during a training session.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body) {
+      active.blur();
+    }
+  }, []);
+
+  const handleTrainingMouseDown = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('button')) event.preventDefault();
+    },
+    [],
+  );
+
+  const handleTrainingClickCapture = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.detail !== 0) return;
+      const target = event.target as HTMLElement | null;
+      const btn = target?.closest('button');
+      if (!btn) return;
+      const gp = pollStandardGamepad();
+      const gamepadAClick =
+        gp.pass || performance.now() - lastGamepadAPressRef.current < 350;
+      // Gamepad A / keyboard activation must never trigger a DOM button. The
+      // controller loop owns those actions for gameplay, menus, and overlays.
+      if (gamepadAClick) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      // During live play, also block native keyboard clicks on any focused HUD
+      // button (Space = shoot, Enter = confirm); gameplay input owns them.
+      if (gameplayLiveRef.current && document.activeElement === btn) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    [],
+  );
+
+  const handleTrainingClick = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      if (!gameplayLiveRef.current) return;
+      const target = event.target as HTMLElement | null;
+      const btn = target?.closest('button');
+      if (btn && document.activeElement === btn) btn.blur();
+    },
+    [],
+  );
 
   // Reset touch state safely on status / menu / mode changes
   useTouchReset(touchRef, gameState.status, showTouchControls, isGameMenuOpen);
@@ -536,6 +630,7 @@ export default function TrainingCamp({
       levelStartScoreRef.current = score;
       prevLevelRef.current = level;
       runWonRef.current = false;
+      blurTrainingControls();
       Object.assign(sharedInputRef.current, createInitialInputSnapshot());
       setIsGameMenuOpen(false);
       setIsHowToPlayOpen(false);
@@ -552,7 +647,7 @@ export default function TrainingCamp({
       setGameKey((prev) => prev + 1);
       gameAudio.playConfirmSelect();
     },
-    [],
+    [blurTrainingControls],
   );
 
   const initGame = useCallback(() => {
@@ -662,6 +757,7 @@ export default function TrainingCamp({
   }, [roster, onRestSquad, setRosterFocusBoth]);
 
   const handleToggleMenu = useCallback(() => {
+    blurTrainingControls();
     if (isHowToPlayOpen) {
       setIsHowToPlayOpen(false);
       return;
@@ -676,7 +772,7 @@ export default function TrainingCamp({
       return !open;
     });
     gameAudio.playCrispClick();
-  }, [isHowToPlayOpen, isDrillPickerOpen]);
+  }, [blurTrainingControls, isHowToPlayOpen, isDrillPickerOpen]);
 
   const handleOpenDrillPicker = useCallback(() => {
     setIsGameMenuOpen(false);
@@ -691,6 +787,7 @@ export default function TrainingCamp({
   }, [activePlayer.position, hud.drillMedals]);
 
   const handleConcludeNow = useCallback(() => {
+    blurTrainingControls();
     setIsGameMenuOpen(false);
     setIsHowToPlayOpen(false);
     setIsDrillPickerOpen(false);
@@ -706,10 +803,11 @@ export default function TrainingCamp({
       score: total,
       level: allowed.length,
     }));
-  }, []);
+  }, [blurTrainingControls]);
 
   const handleSwitchPlayer = useCallback(() => {
     const justCompletedSession = gameStateRef.current.status === 'VICTORY';
+    blurTrainingControls();
     setIsGameMenuOpen(false);
     setIsHowToPlayOpen(false);
     setIsDrillPickerOpen(false);
@@ -721,9 +819,10 @@ export default function TrainingCamp({
     setRosterFocusBoth(`card:${selectedPlayerId}`);
     setGameState((prev) => ({...prev, status: 'START'}));
     gameAudio.playCrispClick();
-  }, [selectedPlayerId, setRosterFocusBoth]);
+  }, [blurTrainingControls, selectedPlayerId, setRosterFocusBoth]);
 
   const handleQuitToMenu = useCallback(() => {
+    blurTrainingControls();
     setIsGameMenuOpen(false);
     setIsHowToPlayOpen(false);
     setIsDrillPickerOpen(false);
@@ -731,7 +830,7 @@ export default function TrainingCamp({
     setSessionAssessment(null);
     setGameState((prev) => ({...prev, status: 'START'}));
     onClose();
-  }, [onClose]);
+  }, [blurTrainingControls, onClose]);
 
   const handleDrillComplete = useCallback(
     (summary: DrillSummary) => {
@@ -766,9 +865,18 @@ export default function TrainingCamp({
   }, []);
 
   const handleToggleMusic = useCallback(() => {
-    setMusicMuted((m) => !m);
+    if (onToggleMusicMute) {
+      onToggleMusicMute();
+    } else {
+      setLocalMusicMuted((m) => !m);
+    }
     gameAudio.playCrispClick();
-  }, []);
+  }, [onToggleMusicMute]);
+
+  const handleSkipSong = useCallback(() => {
+    onSkipSong?.();
+    gameAudio.playCrispClick();
+  }, [onSkipSong]);
 
   const handleToggleAssist = useCallback(() => {
     setAssistOn((a) => !a);
@@ -826,6 +934,7 @@ export default function TrainingCamp({
     handleQuitToMenu,
     handleToggleSfx,
     handleToggleMusic,
+    handleSkipSong,
     handleToggleAssist,
     handleStartSelectedDrill,
     getRosterEl,
@@ -864,6 +973,7 @@ export default function TrainingCamp({
     handleQuitToMenu,
     handleToggleSfx,
     handleToggleMusic,
+    handleSkipSong,
     handleToggleAssist,
     handleStartSelectedDrill,
     getRosterEl,
@@ -910,6 +1020,7 @@ export default function TrainingCamp({
       }
 
       const aPressed = gp.pass && !prev.pass;
+      if (gp.pass) lastGamepadAPressRef.current = performance.now();
       const bPressed = gp.shot && !prev.shot;
       const xPressed = gp.lob && !prev.lob;
       const yPressed = gp.interact && !prev.interact;
@@ -1025,6 +1136,9 @@ export default function TrainingCamp({
               u.handleToggleMusic();
               break;
             case 7:
+              u.handleSkipSong();
+              break;
+            case 8:
               u.handleToggleAssist();
               break;
           }
@@ -1255,6 +1369,10 @@ export default function TrainingCamp({
 
   return (
     <div
+      ref={trainingRootRef}
+      onMouseDown={handleTrainingMouseDown}
+      onClickCapture={handleTrainingClickCapture}
+      onClick={handleTrainingClick}
       className="fixed inset-0 z-50 overflow-hidden touch-none flex flex-col text-white select-none"
       style={{backgroundColor: TOKENS.page, fontFamily: THEME.bodyFont}}>
       <BackgroundMusic
@@ -2084,12 +2202,13 @@ export default function TrainingCamp({
               </button>
             </div>
 
-            {/* Row 4: Compact 3-column toggles (SFX / Music / Assist) */}
-            <div className="w-full grid grid-cols-3 gap-1.5">
+            {/* Row 4: Compact 4-column toggles (SFX / Music / Skip Song / Assist) */}
+            <div className="w-full grid grid-cols-2 min-[420px]:grid-cols-4 gap-1.5">
               <button
                 type="button"
                 onClick={handleToggleSfx}
-                className={`min-h-[44px] px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-white font-bold text-[11px] sm:text-xs transition-all flex items-center justify-center gap-1 ${
+                data-testid="training-sfx-btn"
+                className={`min-h-[44px] px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-white font-bold text-[10px] sm:text-[11px] transition-all flex items-center justify-center gap-1 ${
                   gamepadActive && pauseFocus === 5 ? FOCUS_RING : ''
                 }`}>
                 {sfxMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
@@ -2098,17 +2217,29 @@ export default function TrainingCamp({
               <button
                 type="button"
                 onClick={handleToggleMusic}
-                className={`min-h-[44px] px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-white font-bold text-[11px] sm:text-xs transition-all flex items-center justify-center gap-1 ${
+                data-testid="training-music-btn"
+                className={`min-h-[44px] px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-white font-bold text-[10px] sm:text-[11px] transition-all flex items-center justify-center gap-1 ${
                   gamepadActive && pauseFocus === 6 ? FOCUS_RING : ''
                 }`}>
-                <Activity size={14} />
-                <span>BGM {musicMuted ? 'Off' : 'On'}</span>
+                {musicMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                <span>Music {musicMuted ? 'Off' : 'On'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSkipSong}
+                data-testid="training-skip-song-btn"
+                className={`min-h-[44px] px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-white font-bold text-[10px] sm:text-[11px] transition-all flex items-center justify-center gap-1 ${
+                  gamepadActive && pauseFocus === 7 ? FOCUS_RING : ''
+                }`}>
+                <SkipForward size={14} />
+                <span>Skip Song</span>
               </button>
               <button
                 type="button"
                 onClick={handleToggleAssist}
-                className={`min-h-[44px] px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-white font-bold text-[11px] sm:text-xs transition-all flex items-center justify-center gap-1 ${
-                  gamepadActive && pauseFocus === 7 ? FOCUS_RING : ''
+                data-testid="training-assist-btn"
+                className={`min-h-[44px] px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/20 text-white font-bold text-[10px] sm:text-[11px] transition-all flex items-center justify-center gap-1 ${
+                  gamepadActive && pauseFocus === 8 ? FOCUS_RING : ''
                 }`}>
                 <Zap size={14} />
                 <span>Assist {assistOn ? 'On' : 'Off'}</span>

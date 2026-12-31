@@ -77,6 +77,7 @@ import {COUNTRY_FLAG_IMAGE_FILES, renderMiniFlagSvg} from './flagAssets';
 export {COUNTRY_FLAG_IMAGE_FILES, renderMiniFlagSvg};
 import {getCardTheme, getPlayerPhotoUrls} from './playerPortraits';
 const TrainingCamp = lazy(() => import('./training/TrainingCamp'));
+import {getTrainingPlayerAppearance} from './training/playerAppearance';
 import type {RosterPlayer as TrainingRosterPlayer} from './training/types';
 import BackgroundMusic from './utils/BackgroundMusic';
 import {
@@ -3991,6 +3992,8 @@ export default function App() {
 
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
+  const isTrainingOpenRef = useRef(isTrainingOpen);
+  isTrainingOpenRef.current = isTrainingOpen;
   const handleGamepadBackRef = useRef(handleGamepadBack);
   handleGamepadBackRef.current = handleGamepadBack;
 
@@ -4322,6 +4325,18 @@ export default function App() {
           const isJustPressed = (btnIndex: number) => {
             return buttons[btnIndex] && !prevButtons[btnIndex];
           };
+
+          // Training Camp owns its own gamepad loop (navigation, pause, pass/shoot).
+          // Never let the hub loop click focused DOM buttons, toggle fullscreen,
+          // switch tabs, or unwind overlays underneath the training overlay.
+          if (isTrainingOpenRef.current) {
+            prevButtonsRef.current = buttons;
+            activeDirRef.current = null;
+            dirStartTimeRef.current = 0;
+            lastRepeatTimeRef.current = 0;
+            animId = requestAnimationFrame(pollGamepad);
+            return;
+          }
 
           // 1. Start Screen Bypass: If on Title Splash screen, any button or stick input advances to Career Menu
           if (gameStateRef.current.status === 'START' && !isNationSelectOpen && !isStartMenuOpen) {
@@ -5709,6 +5724,8 @@ export default function App() {
   // Keyboard navigation & Esc key handling for shared menu + Any-Key Start & Fullscreen
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Training Camp handles its own keyboard input (movement, pass, pause, menus).
+      if (isTrainingOpenRef.current) return;
       // Start Screen: Press any key to advance to Career Menu
       if (gameStateRef.current.status === 'START') {
         if (isNationSelectOpen && !isManagerSetupOpen) {
@@ -8464,33 +8481,6 @@ export default function App() {
   );
   const trainingRoster = useMemo<TrainingRosterPlayer[]>(() => {
     const fedTeam = currentFederation === 'USA' ? 'usa' : 'nigeria';
-    const fairUsaNames = new Set([
-      'Matt Turner',
-      'Peyton Miller',
-      'Josh Wynder',
-      'Frankie Westfield',
-      'Benjamin Cremaschi',
-      'Rokas Pukstas',
-      'Christian Pulisic',
-      'Cavan Sullivan',
-      'Chris Brady',
-      'Mathis Albert',
-      'Cole Campbell',
-      'Julian Hall',
-      'Caleb Wiley',
-      'Adri Mehmeti',
-      'Harbor Miller',
-      'Luca Bombino',
-      'Cooper Sanchez',
-      'Ervin Torres',
-      'Diego Kochen',
-      'Ricardo Pepi',
-    ]);
-    const mixedNigeriaNames = new Set([
-      'Maduka Okoye',
-      'William Troost-Ekong',
-      'Emmanuel Fernandez',
-    ]);
     return trainingAllSquad
       .filter((p) => (p.injuryWeeks || 0) === 0)
       .map((p) => {
@@ -8506,14 +8496,11 @@ export default function App() {
           .map((n) => normalizeCountryName(n))
           .filter(Boolean);
         if (flags.length === 0) flags.push(fedTeam === 'usa' ? 'USA' : 'Nigeria');
-        const skinTone =
-          fedTeam === 'usa'
-            ? fairUsaNames.has(p.name)
-              ? '#d9a47f'
-              : '#6b4226'
-            : mixedNigeriaNames.has(p.name)
-              ? '#b07a52'
-              : '#6b4226';
+        const {skinTone, hairColor} = getTrainingPlayerAppearance(
+          p.name,
+          fedTeam,
+          p.id,
+        );
         return {
           id: p.id,
           teamId: fedTeam,
@@ -8522,7 +8509,7 @@ export default function App() {
           club: p.club,
           jerseyNumber: String(p.jerseyNumber),
           skinTone,
-          hairColor: '#181414',
+          hairColor,
           baseOverall: p.ovr,
           potential: p.potential,
           flags,
@@ -8681,14 +8668,6 @@ export default function App() {
           nowPlayingTimerRef.current = window.setTimeout(() => setShowNowPlaying(false), 2500);
         }}
       />
-      {nowPlaying && showNowPlaying && (
-        <div className="fixed bottom-4 right-4 z-[80] max-w-[320px] rounded-xl border border-white/15 bg-slate-950/90 backdrop-blur-md px-4 py-3 shadow-2xl">
-          <div className="text-[9px] font-black uppercase tracking-[0.18em] text-emerald-300 mb-1">Now Playing</div>
-          <div className="text-sm font-black text-white leading-tight">{nowPlaying.title}</div>
-          <div className="text-[11px] text-slate-300 mt-0.5">{nowPlaying.artist}</div>
-        </div>
-      )}
-
       {/* Asset Preloader Shield */}
       {!assetsReady && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-emerald-950 text-emerald-200">
@@ -13942,8 +13921,20 @@ export default function App() {
         onRecall={handleTrainingRecall}
         onRestSquad={handleTrainingRestSquad}
         onClose={() => setIsTrainingOpen(false)}
+        musicMuted={isMusicMuted}
+        onToggleMusicMute={() => setIsMusicMuted((prev) => !prev)}
+        onSkipSong={() => setMusicSkipRequest((request) => request + 1)}
       />
       </Suspense>
+    )}
+    {nowPlaying && (showNowPlaying || isTrainingOpen) && (
+      <div
+        data-testid="now-playing-ribbon"
+        className="fixed bottom-4 right-4 z-[80] max-w-[320px] rounded-xl border border-white/15 bg-slate-950/90 backdrop-blur-md px-4 py-3 shadow-2xl pointer-events-none">
+        <div className="text-[9px] font-black uppercase tracking-[0.18em] text-emerald-300 mb-1">Now Playing</div>
+        <div className="text-sm font-black text-white leading-tight">{nowPlaying.title}</div>
+        <div className="text-[11px] text-slate-300 mt-0.5">{nowPlaying.artist}</div>
+      </div>
     )}
     </>
   );
