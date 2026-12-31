@@ -217,6 +217,9 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
       .locator('xpath=following-sibling::div');
     await expect(otherPositions).toHaveText('LW');
     await expect(modal).toContainText('Nigeria / England');
+    await expect(modal).toContainText('Committed (Not Cap-Locked)');
+    await expect(modal).toContainText('Mandatory Caps');
+    await expect(modal).toContainText('1/3');
   });
 
   test('Ayodele Thomas is scoutable with portrait, 68 OVR and 84 POT', async ({page}) => {
@@ -341,7 +344,8 @@ test.describe('Eagle Scout 27 onboarding smoke test', () => {
     await okonkwo.locator('button').first().click({button: 'right'});
     const modal = page.getByTestId('player-bio-modal');
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText('3 · Locked');
+    await expect(modal).toContainText('Committed (Cap-Locked)');
+    await expect(modal).not.toContainText('Mandatory Caps');
     await expect(modal).toContainText('Nigeria / England');
   });
 

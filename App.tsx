@@ -51,7 +51,6 @@ import {
   getChemistryScore,
   getConnectedCountries,
   getPitchChemistryLinks,
-  isCommittedToFederation,
   LEGACY_CONNECTED_COUNTRIES,
   normalizeCountryName,
   type ChemistryLinkColor,
@@ -11518,6 +11517,10 @@ export default function App() {
           );
           const alternatePositions = getAlternatePositions(bioPlayer);
           const connectedCountries = getConnectedCountries(bioPlayer);
+          const commitmentStatus = bioPlayer.isCapLocked
+            ? 'Committed (Cap-Locked)'
+            : 'Committed (Not Cap-Locked)';
+          const mandatoryCaps = Math.min(bioPlayer.caps || 0, 3);
 
           return (
             <div className="absolute inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
@@ -11597,7 +11600,10 @@ export default function App() {
                             ? alternatePositions.map(formatPositionName).join(', ')
                             : 'None listed',
                         ],
-                        ['Caps', `${bioPlayer.caps}${bioPlayer.isCapLocked ? ' · Locked' : ''}`],
+                        ['Commitment', commitmentStatus],
+                        ...(bioPlayer.isCapLocked
+                          ? []
+                          : [['Mandatory Caps', `${mandatoryCaps}/3`]]),
                         [
                           'Connected Countries',
                           connectedCountries.length
